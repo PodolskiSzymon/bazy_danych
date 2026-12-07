@@ -1,0 +1,83 @@
+// Organizm 14: Zgłoszenie wyniku rekrutacji – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG14_ReportOutcome {
+  ReportOutcomeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ReportOutcomeName VARCHAR2(40) [not null, unique, note: 'Nazwa wyniku']
+  Note: 'Wynik rekrutacji według kandydata. Szacunek: do 20 wierszy.'
+}
+
+Table ORG14_RecruitmentReport {
+  RecruitmentReportKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CandidatePseudonymKey NUMBER(9) [not null, note: 'Kto zgłasza']
+  JobPostingKey NUMBER(9) [not null, note: 'Którego ogłoszenia dotyczy']
+  ReportOutcomeKey NUMBER(2) [not null, note: 'Wynik']
+  RecruitmentStageKey NUMBER(2) [not null, note: 'Na którym etapie się skończyło']
+  ReportChannelKey NUMBER(1) [not null, note: 'Jak zgłoszono']
+  ReminderKey NUMBER(10) [note: 'Przypomnienie, po którym przyszło zgłoszenie']
+  ReportedAt TIMESTAMP [not null, note: 'Kiedy zgłoszono']
+  Note: 'Zgłoszenie wyniku rekrutacji – tylko dopisujemy, nie poprawiamy. Szacunek: do 500000000 wierszy.'
+}
+
+Table ORG14_Reminder {
+  ReminderKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ApplicationKey NUMBER(10) [not null, note: 'Aplikacja, o którą pytamy']
+  ReminderStatusKey NUMBER(2) [not null, note: 'Co się stało z przypomnieniem']
+  ReminderNumber NUMBER(1) [not null, note: 'Które to przypomnienie (1, 2…)']
+  SentAt TIMESTAMP [not null, note: 'Kiedy zlecono']
+  indexes {
+    (ApplicationKey, ReminderNumber) [unique, name: 'ORG14_Reminder_UN']
+  }
+  Note: 'Przypomnienie wysłane kandydatowi przez platformę na naszą prośbę. Szacunek: do 1000000000 wierszy. Warunek: ReminderNumber >= 1.'
+}
+
+Table ORG14_RecruitmentStage {
+  RecruitmentStageKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RecruitmentStageName VARCHAR2(40) [not null, unique, note: 'Nazwa etapu']
+  StageRank NUMBER(2) [not null, note: 'Kolejność etapów']
+  Note: 'Etap rekrutacji. Szacunek: do 20 wierszy.'
+}
+
+Table ORG14_ReportChannel {
+  ReportChannelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ReportChannelName VARCHAR2(40) [not null, unique, note: 'Nazwa kanału']
+  Note: 'Jak przyszło zgłoszenie. Szacunek: do 9 wierszy.'
+}
+
+Table ORG14_ReminderStatus {
+  ReminderStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ReminderStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu przypomnienia']
+  Note: 'Los przypomnienia. Szacunek: do 20 wierszy.'
+}
+
+Table ORG13_CandidatePseudonym {
+  CandidatePseudonymKey NUMBER(9) [pk, not null]
+  Note: 'Tabela z organizmu 13 – tu pokazany tylko klucz.'
+}
+
+Table ORG08_JobPosting {
+  JobPostingKey NUMBER(9) [pk, not null]
+  Note: 'Tabela z organizmu 8 – tu pokazany tylko klucz.'
+}
+
+Table ORG13_Application {
+  ApplicationKey NUMBER(10) [pk, not null]
+  Note: 'Tabela z organizmu 13 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_14 {
+  ORG14_ReportOutcome
+  ORG14_RecruitmentReport
+  ORG14_Reminder
+  ORG14_RecruitmentStage
+  ORG14_ReportChannel
+  ORG14_ReminderStatus
+}
+
+Ref: ORG14_RecruitmentReport.CandidatePseudonymKey > ORG13_CandidatePseudonym.CandidatePseudonymKey
+Ref: ORG14_RecruitmentReport.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG14_RecruitmentReport.ReportOutcomeKey > ORG14_ReportOutcome.ReportOutcomeKey
+Ref: ORG14_RecruitmentReport.RecruitmentStageKey > ORG14_RecruitmentStage.RecruitmentStageKey
+Ref: ORG14_RecruitmentReport.ReportChannelKey > ORG14_ReportChannel.ReportChannelKey
+Ref: ORG14_RecruitmentReport.ReminderKey > ORG14_Reminder.ReminderKey
+Ref: ORG14_Reminder.ApplicationKey > ORG13_Application.ApplicationKey
+Ref: ORG14_Reminder.ReminderStatusKey > ORG14_ReminderStatus.ReminderStatusKey

@@ -1,0 +1,98 @@
+// Organizm 7: Powiązanie kont z firmą – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG07_MatchMethod {
+  MatchMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  MatchMethodName VARCHAR2(40) [not null, unique, note: 'Nazwa sposobu dopasowania']
+  Note: 'Sposób, w jaki dopasowaliśmy konto do firmy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG07_LinkEvidence {
+  LinkEvidenceKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AccountEmployerLinkKey NUMBER(8) [not null, note: 'Powiązanie']
+  EvidenceTypeKey NUMBER(2) [not null, note: 'Rodzaj dowodu']
+  EvidenceValue VARCHAR2(250) [not null, note: 'Treść dowodu, np. „ten sam NIP w koncie i w KRS”']
+  Note: 'Dowód, na którym opiera się powiązanie. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG07_AccountEmployerLink {
+  AccountEmployerLinkKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerAccountKey NUMBER(7) [not null, note: 'Konto']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  MatchMethodKey NUMBER(2) [not null, note: 'Sposób dopasowania']
+  MatchConfidence NUMBER(3,2) [not null, note: 'Pewność od 0 do 1']
+  LinkedAt TIMESTAMP [not null, note: 'Kiedy połączono']
+  UnlinkedAt TIMESTAMP [note: 'Kiedy cofnięto (puste = obowiązuje)']
+  IsActive NUMBER(1) [not null, note: '1 = powiązanie obowiązuje']
+  Note: 'Powiązanie konta na platformie z firmą z rejestru – przypisanie w czasie; aktywne jest najwyżej jedno na konto. Szacunek: do 10000000 wierszy. Unikalne, gdy IsActive = 1: EmployerAccountKey. Warunek: MatchConfidence BETWEEN 0 AND 1. Warunek: UnlinkedAt IS NULL OR UnlinkedAt >= LinkedAt. Warunek: IsActive = 1 OR UnlinkedAt IS NOT NULL.'
+}
+
+Table ORG07_AgencyClient {
+  AgencyClientKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AgencyEmployerKey NUMBER(7) [not null, note: 'Agencja rekrutacyjna']
+  ClientEmployerKey NUMBER(7) [not null, note: 'Firma, dla której agencja rekrutuje']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsActive NUMBER(1) [not null, note: '1 = współpraca trwa']
+  indexes {
+    (AgencyEmployerKey, ClientEmployerKey, ValidFrom) [unique, name: 'ORG07_AgencyClient_UN']
+  }
+  Note: 'Agencja rekrutacyjna i firma, dla której rekrutuje – dwa klucze do tej samej tabeli, przypisanie w czasie. Szacunek: do 500000 wierszy. Unikalne, gdy IsActive = 1: AgencyEmployerKey, ClientEmployerKey. Warunek: AgencyEmployerKey <> ClientEmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsActive = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG07_EvidenceType {
+  EvidenceTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EvidenceTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju dowodu']
+  Note: 'Rodzaj dowodu powiązania. Szacunek: do 20 wierszy.'
+}
+
+Table ORG07_LinkChange {
+  LinkChangeKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AccountEmployerLinkKey NUMBER(8) [not null, note: 'Powiązanie']
+  LinkChangeTypeKey NUMBER(2) [not null, note: 'Co zmieniono']
+  ChangedAt TIMESTAMP [not null, note: 'Kiedy']
+  ChangeReason VARCHAR2(300) [note: 'Dlaczego']
+  SystemUserKey NUMBER(7) [note: 'Kto zmienił (puste = program)']
+  Note: 'Zmiana powiązania – historia połączeń i rozłączeń, z autorem. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG07_LinkChangeType {
+  LinkChangeTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  LinkChangeTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju zmiany']
+  Note: 'Rodzaj zmiany powiązania. Szacunek: do 20 wierszy.'
+}
+
+Table ORG05_EmployerAccount {
+  EmployerAccountKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 5 – tu pokazany tylko klucz.'
+}
+
+Table ORG06_Employer {
+  EmployerKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
+}
+
+Table ORG19_SystemUser {
+  SystemUserKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 19 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_07 {
+  ORG07_MatchMethod
+  ORG07_LinkEvidence
+  ORG07_AccountEmployerLink
+  ORG07_AgencyClient
+  ORG07_EvidenceType
+  ORG07_LinkChange
+  ORG07_LinkChangeType
+}
+
+Ref: ORG07_LinkEvidence.AccountEmployerLinkKey > ORG07_AccountEmployerLink.AccountEmployerLinkKey
+Ref: ORG07_LinkEvidence.EvidenceTypeKey > ORG07_EvidenceType.EvidenceTypeKey
+Ref: ORG07_AccountEmployerLink.EmployerAccountKey > ORG05_EmployerAccount.EmployerAccountKey
+Ref: ORG07_AccountEmployerLink.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG07_AccountEmployerLink.MatchMethodKey > ORG07_MatchMethod.MatchMethodKey
+Ref: ORG07_AgencyClient.AgencyEmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG07_AgencyClient.ClientEmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG07_LinkChange.AccountEmployerLinkKey > ORG07_AccountEmployerLink.AccountEmployerLinkKey
+Ref: ORG07_LinkChange.LinkChangeTypeKey > ORG07_LinkChangeType.LinkChangeTypeKey
+Ref: ORG07_LinkChange.SystemUserKey > ORG19_SystemUser.SystemUserKey

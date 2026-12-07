@@ -1,0 +1,106 @@
+// Organizm 18: Trust Score i publikacja – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG18_ScoringMethodType {
+  ScoringMethodTypeKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju metody']
+  Note: 'Rodzaj metody liczenia wyniku. Szacunek: do 9 wierszy.'
+}
+
+Table ORG18_ScoringMethod {
+  ScoringMethodKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodTypeKey NUMBER(1) [not null, note: 'Rodzaj metody']
+  MethodVersion VARCHAR2(20) [not null, note: 'Wersja']
+  ValidFrom DATE [not null, note: 'Od kiedy używana']
+  ValidTo DATE [note: 'Do kiedy (puste = obecna)']
+  IsCurrent NUMBER(1) [not null, note: '1 = metoda używana teraz']
+  indexes {
+    (ScoringMethodTypeKey, MethodVersion) [unique, name: 'ORG18_ScoringMethod_UN']
+  }
+  Note: 'Metoda liczenia wyniku w konkretnej wersji; używana teraz jest jedna. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: jeden wiersz. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG18_ScoringWeight {
+  ScoringWeightKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodKey NUMBER(3) [not null, note: 'Metoda']
+  SignalTypeKey NUMBER(3) [not null, note: 'Sygnał']
+  WeightValue NUMBER(5,3) [not null, note: 'Waga']
+  indexes {
+    (ScoringMethodKey, SignalTypeKey) [unique, name: 'ORG18_ScoringWeight_UN']
+  }
+  Note: 'Waga sygnału w danej metodzie – tabela łącząca z wartością. Szacunek: do 50000 wierszy.'
+}
+
+Table ORG18_TrustScore {
+  TrustScoreKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalSnapshotKey NUMBER(10) [not null, note: 'Na jakich danych liczono']
+  ScoringMethodKey NUMBER(3) [not null, note: 'Jaką metodą']
+  ScoreValue NUMBER(3) [not null, note: 'Wynik od 0 do 100']
+  ScoreConfidence NUMBER(3,2) [not null, note: 'Pewność od 0 do 1']
+  CalculatedAt TIMESTAMP [not null, note: 'Kiedy policzono']
+  Note: 'Wynik roboczy – każde przeliczenie to nowy wiersz. Szacunek: do 2000000000 wierszy. Warunek: ScoreValue BETWEEN 0 AND 100. Warunek: ScoreConfidence BETWEEN 0 AND 1.'
+}
+
+Table ORG18_ScoreReason {
+  ScoreReasonKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  TrustScoreKey NUMBER(10) [not null, note: 'Wynik']
+  SignalTypeKey NUMBER(3) [not null, note: 'Którego sygnału dotyczy']
+  ReasonRank NUMBER(1) [not null, note: 'Kolejność ważności']
+  ReasonText VARCHAR2(300) [not null, note: 'Tekst, np. „to samo ogłoszenie 7 razy w 9 miesięcy”']
+  indexes {
+    (TrustScoreKey, ReasonRank) [unique, name: 'ORG18_ScoreReason_UN']
+  }
+  Note: 'Powód wyniku pokazywany kandydatowi i firmie. Szacunek: do 6000000000 wierszy.'
+}
+
+Table ORG18_PublishedScore {
+  PublishedScoreKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Której firmy dotyczy']
+  TrustScoreKey NUMBER(10) [not null, note: 'Który wynik pokazujemy']
+  PublicationStatusKey NUMBER(2) [not null, note: 'Stan publikacji']
+  PublishedFrom TIMESTAMP [not null, note: 'Od kiedy']
+  PublishedTo TIMESTAMP [note: 'Do kiedy (puste = widoczny teraz)']
+  IsCurrent NUMBER(1) [not null, note: '1 = publikacja aktualna']
+  Note: 'Wynik pokazany publicznie – osobno od wyniku roboczego; dla firmy aktualna jest jedna publikacja. Szacunek: do 100000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerKey. Warunek: PublishedTo IS NULL OR PublishedTo >= PublishedFrom. Warunek: IsCurrent = 1 OR PublishedTo IS NOT NULL.'
+}
+
+Table ORG18_PublicationStatus {
+  PublicationStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicationStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu publikacji']
+  Note: 'Stan publikacji wyniku. Szacunek: do 20 wierszy.'
+}
+
+Table ORG17_SignalSnapshot {
+  SignalSnapshotKey NUMBER(10) [pk, not null]
+  Note: 'Tabela z organizmu 17 – tu pokazany tylko klucz.'
+}
+
+Table ORG17_SignalType {
+  SignalTypeKey NUMBER(3) [pk, not null]
+  Note: 'Tabela z organizmu 17 – tu pokazany tylko klucz.'
+}
+
+Table ORG06_Employer {
+  EmployerKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_18 {
+  ORG18_ScoringMethodType
+  ORG18_ScoringMethod
+  ORG18_ScoringWeight
+  ORG18_TrustScore
+  ORG18_ScoreReason
+  ORG18_PublishedScore
+  ORG18_PublicationStatus
+}
+
+Ref: ORG18_ScoringMethod.ScoringMethodTypeKey > ORG18_ScoringMethodType.ScoringMethodTypeKey
+Ref: ORG18_ScoringWeight.ScoringMethodKey > ORG18_ScoringMethod.ScoringMethodKey
+Ref: ORG18_ScoringWeight.SignalTypeKey > ORG17_SignalType.SignalTypeKey
+Ref: ORG18_TrustScore.SignalSnapshotKey > ORG17_SignalSnapshot.SignalSnapshotKey
+Ref: ORG18_TrustScore.ScoringMethodKey > ORG18_ScoringMethod.ScoringMethodKey
+Ref: ORG18_ScoreReason.TrustScoreKey > ORG18_TrustScore.TrustScoreKey
+Ref: ORG18_ScoreReason.SignalTypeKey > ORG17_SignalType.SignalTypeKey
+Ref: ORG18_PublishedScore.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG18_PublishedScore.TrustScoreKey > ORG18_TrustScore.TrustScoreKey
+Ref: ORG18_PublishedScore.PublicationStatusKey > ORG18_PublicationStatus.PublicationStatusKey

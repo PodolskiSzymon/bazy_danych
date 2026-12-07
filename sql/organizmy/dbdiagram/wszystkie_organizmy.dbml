@@ -1,0 +1,1528 @@
+// Cały model Ghost-Job Scanner – wszystkie organizmy. Wklej na https://dbdiagram.io.
+
+Table ORG01_PlatformType {
+  PlatformTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PlatformTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju platformy']
+  Note: 'Rodzaj platformy – czym w szerszym kontekście jest źródło ofert. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_PlatformClassification {
+  PlatformClassificationKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  PlatformTypeKey NUMBER(2) [not null, note: 'Rodzaj']
+  IsMainType NUMBER(1) [not null, note: '1 = rodzaj główny, 0 = dodatkowy']
+  indexes {
+    (SourcePlatformKey, PlatformTypeKey) [unique, name: 'ORG01_PlatformClassification_UN']
+  }
+  Note: 'Rodzaj platformy – jedna platforma bywa kilku rodzajów naraz; tabela łącząca platformy z rodzajami. Szacunek: do 10000 wierszy. Unikalne, gdy IsMainType = 1: SourcePlatformKey.'
+}
+
+Table ORG01_SourcePlatform {
+  SourcePlatformKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformName VARCHAR2(50) [not null, unique, note: 'Nazwa platformy, np. pracuj.pl']
+  MainHomePage VARCHAR2(100) [not null, note: 'Adres strony głównej']
+  AddedDate DATE [not null, note: 'Kiedy dodaliśmy platformę jako źródło']
+  Note: 'Platforma, z której pochodzą dane, np. pracuj.pl albo OLX – ta sama tabela co na schemacie z zajęć. Szacunek: do 5000 wierszy.'
+}
+
+Table ORG01_PlatformDomain {
+  PlatformDomainKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  DomainName VARCHAR2(100) [not null, note: 'Domena, np. it.pracuj.pl']
+  IsMainDomain NUMBER(1) [not null, note: '1 = główny adres platformy']
+  ValidFrom DATE [not null, note: 'Od kiedy adres należy do platformy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = adres aktualny, 0 = już nie']
+  Note: 'Adres, pod którym działa platforma – z historią: adres może przestać działać albo przejść do innej platformy. Szacunek: do 20000 wierszy. Unikalne, gdy IsCurrent = 1: DomainName. Unikalne, gdy IsCurrent = 1 AND IsMainDomain = 1: SourcePlatformKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG01_PlatformMarket {
+  PlatformMarketKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  CountryKey NUMBER(3) [not null, note: 'Kraj']
+  ValidFrom DATE [note: 'Od kiedy platforma działa w tym kraju (puste = nie wiemy)']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = platforma działa tu teraz']
+  Note: 'Kraj, w którym platforma publikuje oferty – przypisanie w czasie: platforma wchodzi do kraju i z niego wychodzi. Szacunek: do 20000 wierszy. Unikalne, gdy IsCurrent = 1: SourcePlatformKey, CountryKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG01_PartnerAgreement {
+  PartnerAgreementKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  AgreementStatusKey NUMBER(2) [not null, note: 'Etap umowy']
+  SignedDate DATE [note: 'Data podpisania']
+  ValidFrom DATE [not null, note: 'Od kiedy obowiązuje']
+  ValidTo DATE [note: 'Do kiedy obowiązuje (puste = bez końca)']
+  IsCurrent NUMBER(1) [not null, note: '1 = etap aktualny']
+  HasDataProcessingAgreement NUMBER(1) [not null, note: '1 = podpisano umowę powierzenia danych osobowych (RODO)']
+  Note: 'Etap umowy o współpracy z platformą. Każdy etap to nowy wiersz, aktualny jest jeden. Szacunek: do 2000 wierszy. Unikalne, gdy IsCurrent = 1: SourcePlatformKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG01_AgreementStatus {
+  AgreementStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AgreementStatusName VARCHAR2(30) [not null, unique, note: 'Nazwa etapu umowy']
+  Note: 'Etap umowy z platformą. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_Country {
+  CountryKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CountryCode CHAR(2) [not null, unique, note: 'Kod kraju ISO 3166, np. PL']
+  CountryName VARCHAR2(60) [not null, note: 'Nazwa kraju']
+  Note: 'Kraj – słownik używany też w organizmach 6 i 8. Szacunek: do 300 wierszy. Warunek: REGEXP_LIKE(CountryCode, \'^[A-Z]{2}$\').'
+}
+
+Table ORG01_APIType {
+  APITypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APITypeName VARCHAR2(20) [not null, unique, note: 'Nazwa rodzaju API']
+  Note: 'Rodzaj API – jak na schemacie z zajęć. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_DataFormat {
+  DataFormatKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  DataFormatName VARCHAR2(15) [not null, unique, note: 'Nazwa formatu']
+  MimeType VARCHAR2(60) [not null, unique, note: 'Typ MIME, np. application/json']
+  Note: 'Format danych – jak na schemacie z zajęć, z typem MIME. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_AuthMethod {
+  AuthMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AuthMethodName VARCHAR2(40) [not null, unique, note: 'Nazwa sposobu uwierzytelnienia']
+  Note: 'Sposób uwierzytelnienia przy połączeniu z API. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_PlatformAPI {
+  PlatformAPIKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma, do której należy API']
+  APITypeKey NUMBER(2) [not null, note: 'Rodzaj API']
+  DataFormatKey NUMBER(2) [not null, note: 'Format domyślny']
+  AuthMethodKey NUMBER(2) [not null, note: 'Jak się uwierzytelniamy']
+  APIDirectionKey NUMBER(1) [not null, note: 'Kto zaczyna przesyłanie danych']
+  PlatformAPIName VARCHAR2(60) [not null, note: 'Nazwa API, np. „Partner API”']
+  DocumentationURL VARCHAR2(200) [note: 'Adres dokumentacji API']
+  Note: 'Kanał wymiany danych z jedną platformą – tabela ze schematu z zajęć, rozszerzona. Szacunek: do 10000 wierszy.'
+}
+
+Table ORG01_APIDirection {
+  APIDirectionKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIDirectionName VARCHAR2(40) [not null, unique, note: 'Nazwa kierunku']
+  Note: 'Kierunek przesyłania danych. Szacunek: do 9 wierszy.'
+}
+
+Table ORG01_APIVersion {
+  APIVersionKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PlatformAPIKey NUMBER(5) [not null, note: 'API, którego to wersja']
+  VersionLabel VARCHAR2(10) [not null, note: 'Oznaczenie wersji, np. v2']
+  ReleaseDate DATE [not null, note: 'Kiedy wersja weszła']
+  RetirementDate DATE [note: 'Kiedy platforma wyłączy tę wersję']
+  IsInUse NUMBER(1) [not null, note: '1 = z tej wersji korzysta teraz nasz program']
+  indexes {
+    (PlatformAPIKey, VersionLabel) [unique, name: 'ORG01_APIVersion_UN']
+  }
+  Note: 'Wersja API. Endpointy różnią się między wersjami, a stare wersje platforma wyłącza. Szacunek: do 30000 wierszy. Unikalne, gdy IsInUse = 1: PlatformAPIKey. Warunek: RetirementDate IS NULL OR RetirementDate >= ReleaseDate.'
+}
+
+Table ORG01_EnvironmentType {
+  EnvironmentTypeKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EnvironmentTypeName VARCHAR2(30) [not null, unique, note: 'Nazwa środowiska']
+  Note: 'Rodzaj środowiska API. Szacunek: do 9 wierszy.'
+}
+
+Table ORG01_APIEnvironment {
+  APIEnvironmentKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIVersionKey NUMBER(5) [not null, note: 'Wersja API']
+  EnvironmentTypeKey NUMBER(1) [not null, note: 'Rodzaj środowiska']
+  BaseURL VARCHAR2(200) [not null, note: 'Adres bazowy, np. https://api.platforma.example/v2']
+  RequestLimitPerMinute NUMBER(6) [note: 'Ile zapytań na minutę pozwala platforma']
+  indexes {
+    (APIVersionKey, EnvironmentTypeKey) [unique, name: 'ORG01_APIEnvironment_UN']
+  }
+  Note: 'Środowisko danej wersji API z własnym adresem i limitem zapytań. Szacunek: do 60000 wierszy.'
+}
+
+Table ORG01_HTTPMethod {
+  HTTPMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  HTTPMethodName VARCHAR2(10) [not null, unique, note: 'Nazwa metody']
+  Note: 'Metoda HTTP endpointu. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_DataSubject {
+  DataSubjectKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  DataSubjectName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju danych']
+  Note: 'Czego dotyczą dane z endpointu – łączy endpointy z dalszymi organizmami. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_APIEndpoint {
+  APIEndpointKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIVersionKey NUMBER(5) [not null, note: 'Wersja API']
+  HTTPMethodKey NUMBER(2) [not null, note: 'Metoda HTTP']
+  DataSubjectKey NUMBER(2) [not null, note: 'Czego dotyczą zwracane dane']
+  EndpointPath VARCHAR2(200) [not null, note: 'Ścieżka, np. /v2/jobs']
+  IsPaginated NUMBER(1) [not null, note: '1 = wyniki są dzielone na strony']
+  EndpointDescription VARCHAR2(300) [note: 'Co robi endpoint']
+  indexes {
+    (APIVersionKey, HTTPMethodKey, EndpointPath) [unique, name: 'ORG01_APIEndpoint_UN']
+  }
+  Note: 'Jedno zapytanie w danej wersji API. Szacunek: do 300000 wierszy.'
+}
+
+Table ORG01_EndpointResponse {
+  EndpointResponseKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIEndpointKey NUMBER(6) [not null, note: 'Endpoint']
+  HTTPStatusCode CHAR(3) [not null, note: 'Kod odpowiedzi HTTP, np. 200, 404, 429 – tekst, bo to kod, a nie liczba']
+  DataFormatKey NUMBER(2) [not null, note: 'Format tej odpowiedzi']
+  IsErrorResponse NUMBER(1) [not null, note: '1 = odpowiedź z błędem']
+  ResponseDescription VARCHAR2(200) [note: 'Kiedy pojawia się ta odpowiedź']
+  indexes {
+    (APIEndpointKey, HTTPStatusCode, DataFormatKey) [unique, name: 'ORG01_EndpointResponse_UN']
+  }
+  Note: 'Jedna możliwa odpowiedź endpointu: kod HTTP i format. Szacunek: do 2000000 wierszy. Warunek: REGEXP_LIKE(HTTPStatusCode, \'^[1-5][0-9]{2}$\').'
+}
+
+Table ORG01_FieldDataType {
+  FieldDataTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  FieldDataTypeName VARCHAR2(30) [not null, unique, note: 'Nazwa typu']
+  Note: 'Typ danych pola w odpowiedzi. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_EndpointData {
+  EndpointDataKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EndpointResponseKey NUMBER(7) [not null, note: 'Odpowiedź, w której jest pole']
+  ParentEndpointDataKey NUMBER(8) [note: 'Pole nadrzędne, gdy pole jest zagnieżdżone']
+  DataName VARCHAR2(50) [not null, note: 'Nazwa pola u platformy, np. salary_from']
+  DataPath VARCHAR2(200) [not null, note: 'Pełna ścieżka pola, np. salary.from']
+  FieldDataTypeKey NUMBER(2) [not null, note: 'Typ danych pola']
+  IsRequired NUMBER(1) [not null, note: '1 = platforma zawsze podaje to pole']
+  ExampleValue VARCHAR2(200) [note: 'Przykładowa wartość']
+  indexes {
+    (EndpointResponseKey, DataPath) [unique, name: 'ORG01_EndpointData_UN']
+  }
+  Note: 'Jedno pole w odpowiedzi endpointu – odpowiednik PlatformAPIData ze schematu z zajęć. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG01_CanonicalField {
+  CanonicalFieldKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CanonicalFieldName VARCHAR2(60) [not null, unique, note: 'Nazwa, np. „Wynagrodzenie od”']
+  DataSubjectKey NUMBER(2) [not null, note: 'Czego dotyczy']
+  CanonicalFieldDescription VARCHAR2(300) [note: 'Opis']
+  Note: 'Nasza jedna nazwa danej, niezależna od platformy. Szacunek: do 1000 wierszy.'
+}
+
+Table ORG01_FieldMapping {
+  FieldMappingKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EndpointDataKey NUMBER(8) [not null, note: 'Pole platformy']
+  CanonicalFieldKey NUMBER(4) [not null, note: 'Nasza nazwa']
+  TransformationRule VARCHAR2(300) [note: 'Jak przeliczyć wartość, np. „grosze na złote: /100”']
+  indexes {
+    (EndpointDataKey, CanonicalFieldKey) [unique, name: 'ORG01_FieldMapping_UN']
+  }
+  Note: 'Przypisanie pola platformy do naszej nazwy, z regułą przeliczenia. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG04_DeliveryMode {
+  DeliveryModeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  DeliveryModeName VARCHAR2(40) [not null, unique, note: 'Nazwa sposobu dostawy']
+  Note: 'Sposób, w jaki dane do nas trafiły. Szacunek: do 20 wierszy.'
+}
+
+Table ORG04_DeliveryStatus {
+  DeliveryStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  DeliveryStatusName VARCHAR2(30) [not null, unique, note: 'Nazwa wyniku']
+  Note: 'Wynik dostawy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG04_DataDelivery {
+  DataDeliveryKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIEndpointKey NUMBER(6) [not null, note: 'Którym endpointem przyszły dane']
+  DeliveryModeKey NUMBER(2) [not null, note: 'Sposób dostawy']
+  DeliveryStatusKey NUMBER(2) [not null, note: 'Wynik dostawy']
+  StartedAt TIMESTAMP [not null, note: 'Początek']
+  FinishedAt TIMESTAMP [note: 'Koniec']
+  RecordsReceived NUMBER(7) [note: 'Ile rekordów przyszło']
+  RecordsAccepted NUMBER(7) [note: 'Ile rekordów przyjęliśmy']
+  Note: 'Jedna dostawa danych jednym endpointem. Szacunek: do 1000000000 wierszy. Warunek: RecordsAccepted <= RecordsReceived. Warunek: FinishedAt IS NULL OR FinishedAt >= StartedAt.'
+}
+
+Table ORG04_RawRecord {
+  RawRecordKey NUMBER(12) [pk, not null, note: 'Klucz główny – numer wiersza']
+  DataDeliveryKey NUMBER(10) [not null, note: 'Dostawa']
+  ExternalRecordId VARCHAR2(100) [not null, note: 'Numer rekordu u platformy']
+  RecordPayload CLOB [not null, note: 'Treść rekordu bez zmian (np. JSON)']
+  PayloadHash VARCHAR2(64) [not null, note: 'Skrót SHA-256 treści – do wykrywania duplikatów']
+  ReceivedAt TIMESTAMP [not null, note: 'Kiedy rekord przyszedł']
+  Note: 'Rekord dokładnie w takiej postaci, w jakiej przyszedł od platformy. Szacunek: do 100000000000 wierszy.'
+}
+
+Table ORG04_DeliveryError {
+  DeliveryErrorKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  DataDeliveryKey NUMBER(10) [not null, note: 'Dostawa']
+  RawRecordKey NUMBER(12) [note: 'Którego rekordu dotyczy (puste = całej dostawy)']
+  ErrorTypeKey NUMBER(2) [not null, note: 'Rodzaj błędu']
+  ErrorMessage VARCHAR2(400) [note: 'Treść błędu']
+  OccurredAt TIMESTAMP [not null, note: 'Kiedy wystąpił']
+  Note: 'Błąd dostawy albo pojedynczego rekordu. Szacunek: do 1000000000 wierszy.'
+}
+
+Table ORG04_ErrorType {
+  ErrorTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ErrorTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju błędu']
+  Note: 'Rodzaj błędu przy odbiorze danych. Szacunek: do 50 wierszy.'
+}
+
+Table ORG05_AccountType {
+  AccountTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AccountTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju konta']
+  Note: 'Kto prowadzi konto. Szacunek: do 20 wierszy.'
+}
+
+Table ORG05_AccountStatus {
+  AccountStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AccountStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu']
+  Note: 'Stan konta na platformie. Szacunek: do 20 wierszy.'
+}
+
+Table ORG05_EmployerAccount {
+  EmployerAccountKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  ExternalAccountId VARCHAR2(50) [not null, note: 'Numer konta w serwisie']
+  AccountTypeKey NUMBER(2) [not null, note: 'Kto prowadzi konto']
+  FirstSeenAt TIMESTAMP [not null, note: 'Kiedy pierwszy raz dostaliśmy to konto']
+  indexes {
+    (SourcePlatformKey, ExternalAccountId) [unique, name: 'ORG05_EmployerAccount_UN']
+  }
+  Note: 'Konto na jednej platformie – to, co się nie zmienia. Szacunek: do 5000000 wierszy.'
+}
+
+Table ORG05_EmployerAccountVersion {
+  EmployerAccountVersionKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerAccountKey NUMBER(7) [not null, note: 'Konto']
+  AccountName VARCHAR2(200) [not null, note: 'Nazwa konta']
+  DeclaredNIP VARCHAR2(10) [note: 'NIP wpisany przez właściciela konta (niesprawdzony)']
+  WebsiteURL VARCHAR2(200) [note: 'Strona www podana w koncie']
+  AccountStatusKey NUMBER(2) [not null, note: 'Stan konta w tej wersji']
+  IsVerifiedByPlatform NUMBER(1) [not null, note: '1 = platforma sama sprawdziła firmę']
+  ValidFrom TIMESTAMP [not null, note: 'Od kiedy dane są takie']
+  ValidTo TIMESTAMP [note: 'Do kiedy (puste = wersja aktualna)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja aktualna']
+  RawRecordKey NUMBER(12) [note: 'Rekord, z którego pochodzi ta wersja']
+  Note: 'Wersja danych konta – każda zmiana to nowy wiersz, aktualny jest jeden. Szacunek: do 20000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerAccountKey. Warunek: ValidTo IS NULL OR ValidTo > ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG06_LegalForm {
+  LegalFormKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  LegalFormName VARCHAR2(60) [not null, unique, note: 'Pełna nazwa formy prawnej']
+  LegalFormShortName VARCHAR2(20) [note: 'Skrót, np. sp. z o.o.']
+  LegalFormCode CHAR(3) [unique, note: 'Kod szczególnej formy prawnej z rejestru REGON, np. 117 – tekst, bo kody zaczynają się od zera (019, 048, 099)']
+  Note: 'Forma prawna podmiotu. Szacunek: do 99 wierszy. Warunek: REGEXP_LIKE(LegalFormCode, \'^[0-9]{3}$\').'
+}
+
+Table ORG06_PKDClassification {
+  PKDClassificationKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PKDClassificationName VARCHAR2(20) [not null, unique, note: 'Nazwa klasyfikacji']
+  ValidFrom DATE [not null, note: 'Od kiedy obowiązuje']
+  Note: 'Wersja klasyfikacji PKD – wybierana z listy, a nie wpisywana. Szacunek: do 9 wierszy.'
+}
+
+Table ORG06_PKDCode {
+  PKDCodeKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PKDSymbol VARCHAR2(7) [not null, note: 'Symbol, np. 52.10.B']
+  PKDName VARCHAR2(250) [not null, note: 'Nazwa działalności']
+  PKDClassificationKey NUMBER(1) [not null, note: 'Wersja klasyfikacji']
+  indexes {
+    (PKDSymbol, PKDClassificationKey) [unique, name: 'ORG06_PKDCode_UN']
+  }
+  Note: 'Rodzaj działalności z klasyfikacji PKD. Szacunek: do 2000 wierszy. Warunek: REGEXP_LIKE(PKDSymbol, \'^[0-9]{2}\\.[0-9]{2}\\.[A-Z]$\').'
+}
+
+Table ORG06_EmployerIdentifier {
+  EmployerIdentifierKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  IdentifierTypeKey NUMBER(2) [not null, note: 'Rodzaj numeru']
+  IdentifierValue VARCHAR2(30) [not null, note: 'Numer – tekst, bo może zaczynać się od zera']
+  IsChecksumValid NUMBER(1) [not null, note: '1 = numer przeszedł kontrolę sumy kontrolnej']
+  indexes {
+    (IdentifierTypeKey, IdentifierValue) [unique, name: 'ORG06_EmployerIdentifier_UN']
+  }
+  Note: 'Numer identyfikacyjny firmy – NIP, REGON, KRS albo numer zagraniczny. Szacunek: do 15000000 wierszy.'
+}
+
+Table ORG06_Employer {
+  EmployerKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  OfficialName VARCHAR2(250) [not null, note: 'Nazwa urzędowa']
+  LegalFormKey NUMBER(2) [not null, note: 'Forma prawna']
+  CountryKey NUMBER(3) [not null, note: 'Kraj rejestracji']
+  EmployerStatusKey NUMBER(2) [not null, note: 'Aktualny status']
+  RegistrationDate DATE [note: 'Data wpisu do rejestru']
+  Note: 'Podmiot prawny – jeden wiersz to jedna prawdziwa firma. Dla niego liczymy Trust Score. Szacunek: do 5000000 wierszy.'
+}
+
+Table ORG06_EmployerPKD {
+  EmployerPKDKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  PKDCodeKey NUMBER(4) [not null, note: 'Kod PKD']
+  IsMainActivity NUMBER(1) [not null, note: '1 = działalność główna']
+  ValidFrom DATE [note: 'Od kiedy firma prowadzi tę działalność (puste = nie wiemy)']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = działalność prowadzona teraz']
+  Note: 'Rodzaj działalności firmy – przypisanie w czasie firmy do kodu PKD. Szacunek: do 20000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerKey, PKDCodeKey. Unikalne, gdy IsCurrent = 1 AND IsMainActivity = 1: EmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG06_IdentifierType {
+  IdentifierTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  IdentifierTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju numeru']
+  ValueFormat VARCHAR2(60) [not null, note: 'Jak wygląda poprawny numer']
+  Note: 'Rodzaj numeru identyfikacyjnego. Szacunek: do 20 wierszy.'
+}
+
+Table ORG06_RegistryCheck {
+  RegistryCheckKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  PublicRegistryKey NUMBER(2) [not null, note: 'Rejestr']
+  CheckedAt TIMESTAMP [not null, note: 'Kiedy sprawdzono']
+  WasFound NUMBER(1) [not null, note: '1 = rejestr znalazł firmę']
+  ReportedStatusKey NUMBER(2) [note: 'Status podany przez rejestr']
+  ReportedName VARCHAR2(250) [note: 'Nazwa podana przez rejestr']
+  Note: 'Jedno sprawdzenie firmy w jednym rejestrze. Nowe sprawdzenie to nowy wiersz. Szacunek: do 300000000 wierszy.'
+}
+
+Table ORG06_EmployerStatus {
+  EmployerStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa statusu']
+  Note: 'Status firmy w rejestrze. Szacunek: do 20 wierszy.'
+}
+
+Table ORG06_PublicRegistry {
+  PublicRegistryKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicRegistryName VARCHAR2(60) [not null, unique, note: 'Nazwa rejestru']
+  IdentifierTypeKey NUMBER(2) [not null, note: 'Po jakim numerze pytamy rejestr']
+  DailyQueryLimit NUMBER(7) [note: 'Ile zapytań dziennie pozwala rejestr']
+  Note: 'Rejestr państwowy, w którym sprawdzamy firmy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG07_MatchMethod {
+  MatchMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  MatchMethodName VARCHAR2(40) [not null, unique, note: 'Nazwa sposobu dopasowania']
+  Note: 'Sposób, w jaki dopasowaliśmy konto do firmy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG07_LinkEvidence {
+  LinkEvidenceKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AccountEmployerLinkKey NUMBER(8) [not null, note: 'Powiązanie']
+  EvidenceTypeKey NUMBER(2) [not null, note: 'Rodzaj dowodu']
+  EvidenceValue VARCHAR2(250) [not null, note: 'Treść dowodu, np. „ten sam NIP w koncie i w KRS”']
+  Note: 'Dowód, na którym opiera się powiązanie. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG07_AccountEmployerLink {
+  AccountEmployerLinkKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerAccountKey NUMBER(7) [not null, note: 'Konto']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  MatchMethodKey NUMBER(2) [not null, note: 'Sposób dopasowania']
+  MatchConfidence NUMBER(3,2) [not null, note: 'Pewność od 0 do 1']
+  LinkedAt TIMESTAMP [not null, note: 'Kiedy połączono']
+  UnlinkedAt TIMESTAMP [note: 'Kiedy cofnięto (puste = obowiązuje)']
+  IsActive NUMBER(1) [not null, note: '1 = powiązanie obowiązuje']
+  Note: 'Powiązanie konta na platformie z firmą z rejestru – przypisanie w czasie; aktywne jest najwyżej jedno na konto. Szacunek: do 10000000 wierszy. Unikalne, gdy IsActive = 1: EmployerAccountKey. Warunek: MatchConfidence BETWEEN 0 AND 1. Warunek: UnlinkedAt IS NULL OR UnlinkedAt >= LinkedAt. Warunek: IsActive = 1 OR UnlinkedAt IS NOT NULL.'
+}
+
+Table ORG07_AgencyClient {
+  AgencyClientKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AgencyEmployerKey NUMBER(7) [not null, note: 'Agencja rekrutacyjna']
+  ClientEmployerKey NUMBER(7) [not null, note: 'Firma, dla której agencja rekrutuje']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsActive NUMBER(1) [not null, note: '1 = współpraca trwa']
+  indexes {
+    (AgencyEmployerKey, ClientEmployerKey, ValidFrom) [unique, name: 'ORG07_AgencyClient_UN']
+  }
+  Note: 'Agencja rekrutacyjna i firma, dla której rekrutuje – dwa klucze do tej samej tabeli, przypisanie w czasie. Szacunek: do 500000 wierszy. Unikalne, gdy IsActive = 1: AgencyEmployerKey, ClientEmployerKey. Warunek: AgencyEmployerKey <> ClientEmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsActive = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG07_EvidenceType {
+  EvidenceTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EvidenceTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju dowodu']
+  Note: 'Rodzaj dowodu powiązania. Szacunek: do 20 wierszy.'
+}
+
+Table ORG07_LinkChange {
+  LinkChangeKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AccountEmployerLinkKey NUMBER(8) [not null, note: 'Powiązanie']
+  LinkChangeTypeKey NUMBER(2) [not null, note: 'Co zmieniono']
+  ChangedAt TIMESTAMP [not null, note: 'Kiedy']
+  ChangeReason VARCHAR2(300) [note: 'Dlaczego']
+  SystemUserKey NUMBER(7) [note: 'Kto zmienił (puste = program)']
+  Note: 'Zmiana powiązania – historia połączeń i rozłączeń, z autorem. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG07_LinkChangeType {
+  LinkChangeTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  LinkChangeTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju zmiany']
+  Note: 'Rodzaj zmiany powiązania. Szacunek: do 20 wierszy.'
+}
+
+Table ORG08_PostingStatus {
+  PostingStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PostingStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu']
+  Note: 'Stan ogłoszenia. Szacunek: do 20 wierszy.'
+}
+
+Table ORG08_SeniorityLevel {
+  SeniorityLevelKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SeniorityLevelName VARCHAR2(40) [not null, unique, note: 'Nazwa poziomu']
+  SeniorityRank NUMBER(2) [not null, note: 'Kolejność poziomów (1 = najniższy)']
+  Note: 'Poziom stanowiska. Szacunek: do 20 wierszy.'
+}
+
+Table ORG08_JobPosting {
+  JobPostingKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerAccountKey NUMBER(7) [not null, note: 'Konto, które opublikowało ogłoszenie']
+  ExternalPostingId VARCHAR2(50) [not null, note: 'Numer ogłoszenia w serwisie']
+  PostingTitle VARCHAR2(200) [not null, note: 'Tytuł (aktualny)']
+  PostingStatusKey NUMBER(2) [not null, note: 'Stan ogłoszenia']
+  VacancyCount NUMBER(3) [note: 'Ilu osób szuka']
+  PublishedDate DATE [not null, note: 'Data pierwszej publikacji']
+  ExpiryDate DATE [note: 'Planowana data końca']
+  RawRecordKey NUMBER(12) [note: 'Rekord, z którego powstało ogłoszenie']
+  indexes {
+    (EmployerAccountKey, ExternalPostingId) [unique, name: 'ORG08_JobPosting_UN']
+  }
+  Note: 'Ogłoszenie o pracę opublikowane przez konto na platformie. Szacunek: do 100000000 wierszy. Warunek: ExpiryDate IS NULL OR ExpiryDate >= PublishedDate. Warunek: VacancyCount > 0.'
+}
+
+Table ORG08_PostingSeniority {
+  PostingSeniorityKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  SeniorityLevelKey NUMBER(2) [not null, note: 'Poziom']
+  indexes {
+    (JobPostingKey, SeniorityLevelKey) [unique, name: 'ORG08_PostingSeniority_UN']
+  }
+  Note: 'Poziom stanowiska w ogłoszeniu – tabela łącząca, bo ogłoszenie bywa dla kilku poziomów naraz. Szacunek: do 150000000 wierszy.'
+}
+
+Table ORG08_WorkMode {
+  WorkModeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  WorkModeName VARCHAR2(30) [not null, unique, note: 'Nazwa trybu pracy']
+  Note: 'Tryb pracy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG08_PostingWorkMode {
+  PostingWorkModeKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  WorkModeKey NUMBER(2) [not null, note: 'Tryb pracy']
+  indexes {
+    (JobPostingKey, WorkModeKey) [unique, name: 'ORG08_PostingWorkMode_UN']
+  }
+  Note: 'Tryb pracy w ogłoszeniu – tabela łącząca, bo ogłoszenie daje kilka trybów do wyboru. Szacunek: do 150000000 wierszy.'
+}
+
+Table ORG08_PostingLocation {
+  PostingLocationKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  LocationKey NUMBER(6) [not null, note: 'Miejscowość']
+  IsMainLocation NUMBER(1) [not null, note: '1 = główne miejsce pracy']
+  indexes {
+    (JobPostingKey, LocationKey) [unique, name: 'ORG08_PostingLocation_UN']
+  }
+  Note: 'Miejsce pracy w ogłoszeniu – tabela łącząca ogłoszenia z miejscowościami. Szacunek: do 200000000 wierszy. Unikalne, gdy IsMainLocation = 1: JobPostingKey.'
+}
+
+Table ORG08_Location {
+  LocationKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CityName VARCHAR2(80) [not null, note: 'Nazwa miejscowości']
+  SIMCCode CHAR(7) [unique, note: 'Identyfikator miejscowości z rejestru TERYT (SIMC), np. 0950463 – Kraków (puste za granicą)']
+  RegionKey NUMBER(3) [note: 'Województwo albo region (puste, gdy nie wiemy)']
+  CountryKey NUMBER(3) [not null, note: 'Kraj']
+  Note: 'Miejscowość – z urzędowym kodem TERYT, gdy leży w Polsce. Szacunek: do 200000 wierszy. Warunek: REGEXP_LIKE(SIMCCode, \'^[0-9]{7}$\').'
+}
+
+Table ORG08_Region {
+  RegionKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RegionName VARCHAR2(80) [not null, note: 'Nazwa, np. małopolskie']
+  RegionCode CHAR(2) [note: 'Kod województwa z rejestru TERYT, np. 12 (puste za granicą)']
+  CountryKey NUMBER(3) [not null, note: 'Kraj']
+  indexes {
+    (CountryKey, RegionName) [unique, name: 'ORG08_Region_UN1']
+    (CountryKey, RegionCode) [unique, name: 'ORG08_Region_UN2']
+  }
+  Note: 'Województwo albo region – wybierane z listy, a nie wpisywane. Szacunek: do 500 wierszy. Warunek: REGEXP_LIKE(RegionCode, \'^[0-9]{2}$\').'
+}
+
+Table ORG09_Currency {
+  CurrencyKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CurrencyCode CHAR(3) [not null, unique, note: 'Kod waluty ISO 4217, np. PLN']
+  CurrencyName VARCHAR2(40) [not null, note: 'Nazwa waluty']
+  Note: 'Waluta. Szacunek: do 300 wierszy. Warunek: REGEXP_LIKE(CurrencyCode, \'^[A-Z]{3}$\').'
+}
+
+Table ORG09_ContractType {
+  ContractTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ContractTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju umowy']
+  Note: 'Rodzaj umowy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG09_SalaryPeriod {
+  SalaryPeriodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SalaryPeriodName VARCHAR2(20) [not null, unique, note: 'Nazwa okresu']
+  Note: 'Okres, za który podano kwotę. Szacunek: do 20 wierszy.'
+}
+
+Table ORG09_PostingSalary {
+  PostingSalaryKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  ContractTypeKey NUMBER(2) [not null, note: 'Rodzaj umowy']
+  SalaryFrom NUMBER(10,2) [note: 'Widełki od (puste = nie podano)']
+  SalaryTo NUMBER(10,2) [note: 'Widełki do']
+  CurrencyKey NUMBER(3) [note: 'Waluta (puste, gdy brak kwoty)']
+  SalaryPeriodKey NUMBER(2) [note: 'Za jaki okres (puste, gdy brak kwoty)']
+  IsGross NUMBER(1) [note: '1 = kwota brutto, 0 = netto']
+  ValidFrom TIMESTAMP [not null, note: 'Od kiedy ogłoszenie podawało te warunki']
+  ValidTo TIMESTAMP [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = warunki aktualne']
+  Note: 'Umowa z widełkami w ogłoszeniu – kilka umów na ogłoszenie, z historią zmian. Szacunek: do 300000000 wierszy. Unikalne, gdy IsCurrent = 1: JobPostingKey, ContractTypeKey. Warunek: SalaryFrom IS NULL OR SalaryTo IS NULL OR SalaryFrom <= SalaryTo. Warunek: SalaryFrom >= 0 AND SalaryTo >= 0. Warunek: (SalaryFrom IS NULL AND SalaryTo IS NULL) OR (CurrencyKey IS NOT NULL AND SalaryPeriodKey IS NOT NULL). Warunek: ValidTo IS NULL OR ValidTo > ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG09_PostingBenefit {
+  PostingBenefitKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  BenefitKey NUMBER(4) [not null, note: 'Benefit']
+  indexes {
+    (JobPostingKey, BenefitKey) [unique, name: 'ORG09_PostingBenefit_UN']
+  }
+  Note: 'Benefit w ogłoszeniu – tabela łącząca ogłoszenia z benefitami. Szacunek: do 500000000 wierszy.'
+}
+
+Table ORG09_Benefit {
+  BenefitKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BenefitName VARCHAR2(80) [not null, unique, note: 'Nazwa benefitu']
+  BenefitCategoryKey NUMBER(2) [not null, note: 'Grupa benefitu']
+  Note: 'Dodatek do pracy, np. prywatna opieka medyczna. Szacunek: do 1000 wierszy.'
+}
+
+Table ORG09_BenefitCategory {
+  BenefitCategoryKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BenefitCategoryName VARCHAR2(30) [not null, unique, note: 'Nazwa grupy']
+  Note: 'Grupa benefitów. Szacunek: do 20 wierszy.'
+}
+
+Table ORG10_RequirementLevel {
+  RequirementLevelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RequirementLevelName VARCHAR2(20) [not null, unique, note: 'Nazwa ważności']
+  Note: 'Ważność wymagania. Szacunek: do 9 wierszy.'
+}
+
+Table ORG10_PostingResponsibility {
+  PostingResponsibilityKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  ResponsibilityText VARCHAR2(400) [not null, note: 'Treść obowiązku']
+  ExtractionMethodKey NUMBER(2) [not null, note: 'Skąd wiemy']
+  Note: 'Obowiązek opisany w ogłoszeniu. Szacunek: do 500000000 wierszy.'
+}
+
+Table ORG10_ProficiencyLevel {
+  ProficiencyLevelKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ProficiencyLevelName VARCHAR2(40) [not null, note: 'Nazwa poziomu, np. B2']
+  SkillCategoryKey NUMBER(2) [not null, note: 'Dla jakiej grupy umiejętności']
+  ProficiencyRank NUMBER(2) [not null, note: 'Kolejność w skali (1 = najniższy)']
+  indexes {
+    (SkillCategoryKey, ProficiencyLevelName) [unique, name: 'ORG10_ProficiencyLevel_UN']
+  }
+  Note: 'Poziom znajomości – każda grupa umiejętności ma własną skalę. Szacunek: do 200 wierszy.'
+}
+
+Table ORG10_PostingRequirement {
+  PostingRequirementKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  SkillKey NUMBER(5) [not null, note: 'Umiejętność']
+  RequirementLevelKey NUMBER(1) [not null, note: 'Wymagane czy mile widziane']
+  ProficiencyLevelKey NUMBER(3) [note: 'Poziom (bywa niepodany)']
+  MinYearsExperience NUMBER(2) [note: 'Minimalne doświadczenie w latach']
+  ExtractionMethodKey NUMBER(2) [not null, note: 'Skąd wiemy']
+  indexes {
+    (JobPostingKey, SkillKey) [unique, name: 'ORG10_PostingRequirement_UN']
+  }
+  Note: 'Wymaganie w ogłoszeniu. Szacunek: do 500000000 wierszy. Warunek: MinYearsExperience >= 0.'
+}
+
+Table ORG10_ExtractionMethod {
+  ExtractionMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ExtractionMethodName VARCHAR2(40) [not null, unique, note: 'Nazwa źródła informacji']
+  Note: 'Skąd pochodzi informacja. Szacunek: do 20 wierszy.'
+}
+
+Table ORG10_SkillCategory {
+  SkillCategoryKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SkillCategoryName VARCHAR2(40) [not null, unique, note: 'Nazwa grupy']
+  Note: 'Grupa umiejętności. Szacunek: do 20 wierszy.'
+}
+
+Table ORG10_Skill {
+  SkillKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SkillName VARCHAR2(80) [not null, unique, note: 'Nazwa']
+  SkillCategoryKey NUMBER(2) [not null, note: 'Grupa']
+  Note: 'Umiejętność albo kwalifikacja. Szacunek: do 50000 wierszy.'
+}
+
+Table ORG10_SkillSynonym {
+  SkillSynonymKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SkillKey NUMBER(5) [not null, note: 'Umiejętność']
+  SynonymText VARCHAR2(80) [not null, unique, note: 'Zapis spotykany w ogłoszeniach']
+  Note: 'Inny zapis tej samej umiejętności. Szacunek: do 500000 wierszy.'
+}
+
+Table ORG11_EventSource {
+  EventSourceKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EventSourceName VARCHAR2(40) [not null, unique, note: 'Nazwa źródła zdarzenia']
+  Note: 'Kto powiedział nam o zdarzeniu. Szacunek: do 9 wierszy.'
+}
+
+Table ORG11_PostingEventType {
+  PostingEventTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PostingEventTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa zdarzenia']
+  Note: 'Rodzaj zdarzenia w życiu ogłoszenia. Szacunek: do 20 wierszy.'
+}
+
+Table ORG11_PostingEvent {
+  PostingEventKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  PostingEventTypeKey NUMBER(2) [not null, note: 'Co się stało']
+  EventSourceKey NUMBER(1) [not null, note: 'Skąd wiemy']
+  OccurredAt TIMESTAMP [not null, note: 'Kiedy']
+  DataDeliveryKey NUMBER(10) [note: 'W której dostawie przyszła informacja']
+  SystemUserKey NUMBER(7) [note: 'Kto wpisał zdarzenie ręcznie (puste = platforma albo program)']
+  Note: 'Zdarzenie w życiu ogłoszenia – tylko dopisujemy, nic nie zmieniamy. Szacunek: do 1000000000 wierszy.'
+}
+
+Table ORG11_PostingVersion {
+  PostingVersionKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  VersionNumber NUMBER(3) [not null, note: 'Numer wersji (1, 2, 3…)']
+  VersionTitle VARCHAR2(200) [not null, note: 'Tytuł w tej wersji']
+  OriginalText CLOB [not null, note: 'Treść tak, jak przyszła']
+  CleanText CLOB [note: 'Treść bez stopek i klauzul']
+  TextHash VARCHAR2(64) [not null, note: 'Skrót treści – szybkie porównanie wersji']
+  ValidFrom TIMESTAMP [not null, note: 'Od kiedy treść była taka']
+  ValidTo TIMESTAMP [note: 'Do kiedy (puste = aktualna)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja aktualna']
+  indexes {
+    (JobPostingKey, VersionNumber) [unique, name: 'ORG11_PostingVersion_UN']
+  }
+  Note: 'Wersja treści ogłoszenia – każda edycja to nowy wiersz, aktualna jest jedna. Szacunek: do 300000000 wierszy. Unikalne, gdy IsCurrent = 1: JobPostingKey. Warunek: ValidTo IS NULL OR ValidTo > ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG11_BoilerplatePattern {
+  BoilerplatePatternKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BoilerplateTypeKey NUMBER(2) [not null, note: 'Rodzaj fragmentu']
+  PatternText VARCHAR2(1000) [not null, note: 'Treść albo wzorzec fragmentu']
+  EmployerKey NUMBER(7) [note: 'Firma, której to fragment (puste = wzorzec ogólny)']
+  Note: 'Powtarzalny fragment tekstu do rozpoznania w ogłoszeniach. Szacunek: do 100000 wierszy.'
+}
+
+Table ORG11_VersionBoilerplate {
+  VersionBoilerplateKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PostingVersionKey NUMBER(9) [not null, note: 'Wersja ogłoszenia']
+  BoilerplatePatternKey NUMBER(6) [not null, note: 'Znaleziony fragment']
+  indexes {
+    (PostingVersionKey, BoilerplatePatternKey) [unique, name: 'ORG11_VersionBoilerplate_UN']
+  }
+  Note: 'Fragment znaleziony w wersji ogłoszenia – tabela łącząca. Szacunek: do 1000000000 wierszy.'
+}
+
+Table ORG11_BoilerplateType {
+  BoilerplateTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BoilerplateTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju fragmentu']
+  Note: 'Rodzaj powtarzalnego fragmentu. Szacunek: do 20 wierszy.'
+}
+
+Table ORG12_SimilarityType {
+  SimilarityTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SimilarityTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju powtórki']
+  Note: 'Rodzaj powtórki. Szacunek: do 20 wierszy.'
+}
+
+Table ORG12_SimilarityMethod {
+  SimilarityMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SimilarityMethodName VARCHAR2(60) [not null, unique, note: 'Nazwa metody']
+  Note: 'Metoda liczenia podobieństwa – nazwa wybierana z listy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG12_SimilarityMethodVersion {
+  SimilarityMethodVersionKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SimilarityMethodKey NUMBER(2) [not null, note: 'Metoda']
+  VersionLabel VARCHAR2(20) [not null, note: 'Wersja, np. 1.0']
+  ValidFrom DATE [not null, note: 'Od kiedy używana']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja używana teraz']
+  indexes {
+    (SimilarityMethodKey, VersionLabel) [unique, name: 'ORG12_SimilarityMethodVersion_UN']
+  }
+  Note: 'Wersja metody liczenia podobieństwa – z jednej wersji każdej metody korzystamy teraz. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: SimilarityMethodKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG12_SimilarityPair {
+  SimilarityPairKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  FirstJobPostingKey NUMBER(9) [not null, note: 'Pierwsze ogłoszenie (wcześniejsze)']
+  SecondJobPostingKey NUMBER(9) [not null, note: 'Drugie ogłoszenie']
+  SimilarityTypeKey NUMBER(2) [not null, note: 'Rodzaj powtórki']
+  SimilarityMethodVersionKey NUMBER(3) [not null, note: 'Metoda w konkretnej wersji']
+  SimilarityScore NUMBER(4,3) [not null, note: 'Podobieństwo od 0 do 1']
+  DetectedAt TIMESTAMP [not null, note: 'Kiedy wykryto']
+  indexes {
+    (FirstJobPostingKey, SecondJobPostingKey, SimilarityMethodVersionKey) [unique, name: 'ORG12_SimilarityPair_UN']
+  }
+  Note: 'Para podobnych ogłoszeń – dwa klucze obce do tej samej tabeli. Szacunek: do 2000000000 wierszy. Warunek: FirstJobPostingKey < SecondJobPostingKey. Warunek: SimilarityScore BETWEEN 0 AND 1.'
+}
+
+Table ORG12_FamilyMember {
+  FamilyMemberKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PostingFamilyKey NUMBER(8) [not null, note: 'Rodzina']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  AddedAt TIMESTAMP [not null, note: 'Kiedy dołączono do rodziny']
+  RemovedAt TIMESTAMP [note: 'Kiedy przeniesiono do innej rodziny (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = członkostwo aktualne']
+  Note: 'Ogłoszenie w rodzinie – przypisanie w czasie; w danej chwili ogłoszenie jest najwyżej w jednej rodzinie. Szacunek: do 100000000 wierszy. Unikalne, gdy IsCurrent = 1: JobPostingKey. Warunek: RemovedAt IS NULL OR RemovedAt >= AddedAt. Warunek: IsCurrent = 1 OR RemovedAt IS NOT NULL.'
+}
+
+Table ORG12_PostingFamily {
+  PostingFamilyKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  FamilyLabel VARCHAR2(200) [not null, note: 'Opis stanowiska, np. „Księgowa, Kraków”']
+  FirstSeenDate DATE [not null, note: 'Pierwsza publikacja']
+  LastSeenDate DATE [not null, note: 'Ostatnia publikacja']
+  Note: 'Rodzina ogłoszeń – to samo stanowisko jednej firmy w czasie. Szacunek: do 30000000 wierszy. Warunek: LastSeenDate >= FirstSeenDate.'
+}
+
+Table ORG12_FamilyLifecycle {
+  FamilyLifecycleKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PostingFamilyKey NUMBER(8) [not null, note: 'Rodzina']
+  CalculatedOn DATE [not null, note: 'Dzień obliczenia']
+  PublicationCount NUMBER(4) [not null, note: 'Ile razy publikowano']
+  VisibleDays NUMBER(5) [not null, note: 'Ile dni łącznie było widoczne']
+  GapCount NUMBER(4) [not null, note: 'Ile razy znikało i wracało']
+  RefreshCount NUMBER(5) [not null, note: 'Ile razy odświeżano']
+  PlatformCount NUMBER(3) [not null, note: 'Na ilu platformach']
+  SeniorityVariantCount NUMBER(2) [not null, note: 'Ile różnych poziomów stanowiska']
+  indexes {
+    (PostingFamilyKey, CalculatedOn) [unique, name: 'ORG12_FamilyLifecycle_UN']
+  }
+  Note: 'Historia rodziny policzona na dany dzień. Szacunek: do 1000000000 wierszy. Warunek: PublicationCount >= 0 AND VisibleDays >= 0 AND GapCount >= 0 AND RefreshCount >= 0 AND PlatformCount >= 0 AND SeniorityVariantCount >= 0.'
+}
+
+Table ORG13_CandidatePseudonym {
+  CandidatePseudonymKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma, która nadała pseudonim']
+  PseudonymValue VARCHAR2(64) [not null, note: 'Ciąg znaków od platformy']
+  FirstSeenAt TIMESTAMP [not null, note: 'Kiedy pierwszy raz się pojawił']
+  indexes {
+    (SourcePlatformKey, PseudonymValue) [unique, name: 'ORG13_CandidatePseudonym_UN']
+  }
+  Note: 'Kandydat znany tylko z pseudonimu nadanego przez platformę. Szacunek: do 100000000 wierszy.'
+}
+
+Table ORG13_Application {
+  ApplicationKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CandidatePseudonymKey NUMBER(9) [not null, note: 'Kandydat']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  AppliedAt TIMESTAMP [not null, note: 'Kiedy aplikował']
+  DataDeliveryKey NUMBER(10) [note: 'W której dostawie przyszła informacja']
+  indexes {
+    (CandidatePseudonymKey, JobPostingKey) [unique, name: 'ORG13_Application_UN']
+  }
+  Note: 'Aplikacja kandydata na ogłoszenie, potwierdzona przez platformę. Szacunek: do 1000000000 wierszy.'
+}
+
+Table ORG13_Consent {
+  ConsentKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CandidatePseudonymKey NUMBER(9) [not null, note: 'Kandydat']
+  ConsentTextVersionKey NUMBER(3) [not null, note: 'Treść zgody, którą widział']
+  IsGranted NUMBER(1) [not null, note: '1 = zgoda udzielona, 0 = wycofana']
+  DecidedAt TIMESTAMP [not null, note: 'Kiedy']
+  Note: 'Decyzja kandydata o zgodzie – udzielenie albo wycofanie to nowy wiersz. Szacunek: do 300000000 wierszy.'
+}
+
+Table ORG13_ApplicationStatusChange {
+  ApplicationStatusChangeKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ApplicationKey NUMBER(10) [not null, note: 'Aplikacja']
+  ApplicationStatusKey NUMBER(2) [not null, note: 'Nowy stan']
+  ChangedAt TIMESTAMP [not null, note: 'Kiedy']
+  IsCurrent NUMBER(1) [not null, note: '1 = stan aktualny']
+  Note: 'Zmiana stanu aplikacji – historia; aktualny stan jest jeden. Szacunek: do 5000000000 wierszy. Unikalne, gdy IsCurrent = 1: ApplicationKey.'
+}
+
+Table ORG13_ApplicationStatus {
+  ApplicationStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ApplicationStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu']
+  Note: 'Stan aplikacji. Szacunek: do 20 wierszy.'
+}
+
+Table ORG13_ConsentTextVersion {
+  ConsentTextVersionKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ConsentTypeKey NUMBER(2) [not null, note: 'Na co jest zgoda']
+  VersionLabel VARCHAR2(10) [not null, note: 'Oznaczenie wersji, np. 1.2']
+  ConsentText CLOB [not null, note: 'Pełna treść zgody']
+  ValidFrom DATE [not null, note: 'Od kiedy pokazywana']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja pokazywana teraz']
+  indexes {
+    (ConsentTypeKey, VersionLabel) [unique, name: 'ORG13_ConsentTextVersion_UN']
+  }
+  Note: 'Wersja treści zgody, którą kandydat zobaczył; aktualna jest jedna na rodzaj zgody. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: ConsentTypeKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG13_ConsentType {
+  ConsentTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ConsentTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa zgody']
+  Note: 'Na co kandydat się zgadza. Szacunek: do 20 wierszy.'
+}
+
+Table ORG14_ReportOutcome {
+  ReportOutcomeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ReportOutcomeName VARCHAR2(40) [not null, unique, note: 'Nazwa wyniku']
+  Note: 'Wynik rekrutacji według kandydata. Szacunek: do 20 wierszy.'
+}
+
+Table ORG14_RecruitmentReport {
+  RecruitmentReportKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CandidatePseudonymKey NUMBER(9) [not null, note: 'Kto zgłasza']
+  JobPostingKey NUMBER(9) [not null, note: 'Którego ogłoszenia dotyczy']
+  ReportOutcomeKey NUMBER(2) [not null, note: 'Wynik']
+  RecruitmentStageKey NUMBER(2) [not null, note: 'Na którym etapie się skończyło']
+  ReportChannelKey NUMBER(1) [not null, note: 'Jak zgłoszono']
+  ReminderKey NUMBER(10) [note: 'Przypomnienie, po którym przyszło zgłoszenie']
+  ReportedAt TIMESTAMP [not null, note: 'Kiedy zgłoszono']
+  Note: 'Zgłoszenie wyniku rekrutacji – tylko dopisujemy, nie poprawiamy. Szacunek: do 500000000 wierszy.'
+}
+
+Table ORG14_Reminder {
+  ReminderKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ApplicationKey NUMBER(10) [not null, note: 'Aplikacja, o którą pytamy']
+  ReminderStatusKey NUMBER(2) [not null, note: 'Co się stało z przypomnieniem']
+  ReminderNumber NUMBER(1) [not null, note: 'Które to przypomnienie (1, 2…)']
+  SentAt TIMESTAMP [not null, note: 'Kiedy zlecono']
+  indexes {
+    (ApplicationKey, ReminderNumber) [unique, name: 'ORG14_Reminder_UN']
+  }
+  Note: 'Przypomnienie wysłane kandydatowi przez platformę na naszą prośbę. Szacunek: do 1000000000 wierszy. Warunek: ReminderNumber >= 1.'
+}
+
+Table ORG14_RecruitmentStage {
+  RecruitmentStageKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RecruitmentStageName VARCHAR2(40) [not null, unique, note: 'Nazwa etapu']
+  StageRank NUMBER(2) [not null, note: 'Kolejność etapów']
+  Note: 'Etap rekrutacji. Szacunek: do 20 wierszy.'
+}
+
+Table ORG14_ReportChannel {
+  ReportChannelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ReportChannelName VARCHAR2(40) [not null, unique, note: 'Nazwa kanału']
+  Note: 'Jak przyszło zgłoszenie. Szacunek: do 9 wierszy.'
+}
+
+Table ORG14_ReminderStatus {
+  ReminderStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ReminderStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu przypomnienia']
+  Note: 'Los przypomnienia. Szacunek: do 20 wierszy.'
+}
+
+Table ORG15_CheckType {
+  CheckTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CheckTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa sprawdzenia']
+  Note: 'Rodzaj sprawdzenia. Szacunek: do 20 wierszy.'
+}
+
+Table ORG15_VerdictDecision {
+  VerdictDecisionKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  VerdictDecisionName VARCHAR2(20) [not null, unique, note: 'Nazwa decyzji']
+  Note: 'Decyzja o zgłoszeniu. Szacunek: do 9 wierszy.'
+}
+
+Table ORG15_ReportCheck {
+  ReportCheckKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
+  CheckTypeKey NUMBER(2) [not null, note: 'Rodzaj sprawdzenia']
+  CheckResultKey NUMBER(1) [not null, note: 'Wynik']
+  CheckedAt TIMESTAMP [not null, note: 'Kiedy sprawdzono']
+  CheckDetails VARCHAR2(400) [note: 'Szczegóły, np. „aplikacja 34 dni temu”']
+  Note: 'Wynik jednego sprawdzenia jednego zgłoszenia. Szacunek: do 3000000000 wierszy.'
+}
+
+Table ORG15_ReportVerdict {
+  ReportVerdictKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
+  VerdictDecisionKey NUMBER(1) [not null, note: 'Decyzja']
+  VerdictRuleSetKey NUMBER(3) [not null, note: 'Według której wersji reguł']
+  ReportWeight NUMBER(3,2) [not null, note: 'Waga od 0 do 1']
+  DecidedAt TIMESTAMP [not null, note: 'Kiedy oceniono']
+  IsCurrent NUMBER(1) [not null, note: '1 = ocena aktualna']
+  SystemUserKey NUMBER(7) [note: 'Kto ocenił (puste = program)']
+  Note: 'Ocena zgłoszenia – każda ponowna ocena to nowy wiersz, aktualna jest jedna. Szacunek: do 1000000000 wierszy. Unikalne, gdy IsCurrent = 1: RecruitmentReportKey. Warunek: ReportWeight BETWEEN 0 AND 1.'
+}
+
+Table ORG15_VerdictRuleSet {
+  VerdictRuleSetKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  VersionLabel VARCHAR2(20) [not null, unique, note: 'Wersja, np. 1.0']
+  RuleDescription VARCHAR2(300) [not null, note: 'Co mówią reguły']
+  ValidFrom DATE [not null, note: 'Od kiedy obowiązują']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = reguły używane teraz']
+  Note: 'Wersja reguł oceny zgłoszeń – wybierana z listy; aktualna jest jedna. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: jeden wiersz. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG15_CheckResult {
+  CheckResultKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CheckResultName VARCHAR2(30) [not null, unique, note: 'Nazwa wyniku']
+  Note: 'Wynik sprawdzenia. Szacunek: do 9 wierszy.'
+}
+
+Table ORG15_ReportDevice {
+  ReportDeviceKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RecruitmentReportKey NUMBER(9) [not null, unique, note: 'Zgłoszenie']
+  DeviceFingerprintKey NUMBER(9) [not null, note: 'Urządzenie']
+  Note: 'Urządzenie, z którego wysłano zgłoszenie – tabela łącząca. Szacunek: do 500000000 wierszy.'
+}
+
+Table ORG15_DeviceFingerprint {
+  DeviceFingerprintKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  FingerprintHash VARCHAR2(64) [not null, unique, note: 'Skrót cech urządzenia (bez samych cech)']
+  FirstSeenAt TIMESTAMP [not null, note: 'Kiedy pierwszy raz']
+  ExpiresAt DATE [not null, note: 'Kiedy usunąć – dane osobowe trzymamy krótko']
+  Note: 'Urządzenie zapisane tylko jako skrót cech. Szacunek: do 100000000 wierszy.'
+}
+
+Table ORG16_AlertType {
+  AlertTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AlertTypeName VARCHAR2(50) [not null, unique, note: 'Nazwa wzorca']
+  Note: 'Rodzaj podejrzanego wzorca. Szacunek: do 20 wierszy.'
+}
+
+Table ORG16_AlertStatus {
+  AlertStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AlertStatusName VARCHAR2(30) [not null, unique, note: 'Nazwa stanu']
+  Note: 'Stan alertu. Szacunek: do 20 wierszy.'
+}
+
+Table ORG16_AbuseAlert {
+  AbuseAlertKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  AlertTypeKey NUMBER(2) [not null, note: 'Rodzaj wzorca']
+  WindowStart TIMESTAMP [not null, note: 'Początek okresu fali']
+  WindowEnd TIMESTAMP [not null, note: 'Koniec okresu fali']
+  DetectedAt TIMESTAMP [not null, note: 'Kiedy wykryto']
+  ReportCount NUMBER(6) [not null, note: 'Ile zgłoszeń w fali']
+  Note: 'Alert o podejrzanej fali zgłoszeń dotyczącej jednej firmy. Szacunek: do 1000000 wierszy. Warunek: WindowEnd >= WindowStart.'
+}
+
+Table ORG16_AlertStatusChange {
+  AlertStatusChangeKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AbuseAlertKey NUMBER(7) [not null, note: 'Alert']
+  AlertStatusKey NUMBER(2) [not null, note: 'Nowy stan']
+  ChangedAt TIMESTAMP [not null, note: 'Kiedy']
+  ChangeComment VARCHAR2(300) [note: 'Uzasadnienie']
+  SystemUserKey NUMBER(7) [note: 'Kto zmienił (puste = program)']
+  IsCurrent NUMBER(1) [not null, note: '1 = stan aktualny']
+  Note: 'Zmiana stanu alertu – historia z autorem; aktualny stan jest jeden. Szacunek: do 5000000 wierszy. Unikalne, gdy IsCurrent = 1: AbuseAlertKey.'
+}
+
+Table ORG16_AlertReport {
+  AlertReportKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AbuseAlertKey NUMBER(7) [not null, note: 'Alert']
+  RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
+  indexes {
+    (AbuseAlertKey, RecruitmentReportKey) [unique, name: 'ORG16_AlertReport_UN']
+  }
+  Note: 'Zgłoszenie objęte alertem – tabela łącząca. Szacunek: do 50000000 wierszy.'
+}
+
+Table ORG17_SignalGroup {
+  SignalGroupKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalGroupName VARCHAR2(40) [not null, unique, note: 'Nazwa grupy']
+  Note: 'Grupa sygnałów. Szacunek: do 20 wierszy.'
+}
+
+Table ORG17_SignalSnapshot {
+  SignalSnapshotKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  SnapshotDate DATE [not null, note: 'Na jaki dzień']
+  indexes {
+    (EmployerKey, SnapshotDate) [unique, name: 'ORG17_SignalSnapshot_UN']
+  }
+  Note: 'Stan sygnałów jednej firmy na dany dzień. Szacunek: do 1000000000 wierszy.'
+}
+
+Table ORG17_SignalValue {
+  SignalValueKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalSnapshotKey NUMBER(10) [not null, note: 'Stan na dany dzień']
+  SignalTypeKey NUMBER(3) [not null, note: 'Rodzaj sygnału']
+  SignalNumericValue NUMBER(12,4) [not null, note: 'Wartość']
+  BasedOnCount NUMBER(7) [note: 'Na ilu danych opiera się wartość']
+  indexes {
+    (SignalSnapshotKey, SignalTypeKey) [unique, name: 'ORG17_SignalValue_UN']
+  }
+  Note: 'Wartość jednego sygnału w jednym stanie. Szacunek: do 10000000000 wierszy.'
+}
+
+Table ORG17_SignalType {
+  SignalTypeKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalTypeName VARCHAR2(80) [not null, unique, note: 'Nazwa sygnału']
+  SignalGroupKey NUMBER(2) [not null, note: 'Grupa']
+  MeasureUnitKey NUMBER(2) [not null, note: 'Jednostka']
+  HigherIsBetter NUMBER(1) [not null, note: '1 = im więcej, tym lepiej dla firmy']
+  SignalDescription VARCHAR2(300) [note: 'Jak liczymy']
+  Note: 'Rodzaj sygnału z jednostką i kierunkiem. Szacunek: do 200 wierszy.'
+}
+
+Table ORG17_MeasureUnit {
+  MeasureUnitKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  MeasureUnitName VARCHAR2(40) [not null, unique, note: 'Nazwa jednostki']
+  MeasureUnitSymbol VARCHAR2(10) [note: 'Skrót pokazywany przy wartości, np. %']
+  Note: 'Jednostka sygnału – wybierana z listy, a nie wpisywana. Szacunek: do 20 wierszy.'
+}
+
+Table ORG18_ScoringMethodType {
+  ScoringMethodTypeKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju metody']
+  Note: 'Rodzaj metody liczenia wyniku. Szacunek: do 9 wierszy.'
+}
+
+Table ORG18_ScoringMethod {
+  ScoringMethodKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodTypeKey NUMBER(1) [not null, note: 'Rodzaj metody']
+  MethodVersion VARCHAR2(20) [not null, note: 'Wersja']
+  ValidFrom DATE [not null, note: 'Od kiedy używana']
+  ValidTo DATE [note: 'Do kiedy (puste = obecna)']
+  IsCurrent NUMBER(1) [not null, note: '1 = metoda używana teraz']
+  indexes {
+    (ScoringMethodTypeKey, MethodVersion) [unique, name: 'ORG18_ScoringMethod_UN']
+  }
+  Note: 'Metoda liczenia wyniku w konkretnej wersji; używana teraz jest jedna. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: jeden wiersz. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG18_ScoringWeight {
+  ScoringWeightKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodKey NUMBER(3) [not null, note: 'Metoda']
+  SignalTypeKey NUMBER(3) [not null, note: 'Sygnał']
+  WeightValue NUMBER(5,3) [not null, note: 'Waga']
+  indexes {
+    (ScoringMethodKey, SignalTypeKey) [unique, name: 'ORG18_ScoringWeight_UN']
+  }
+  Note: 'Waga sygnału w danej metodzie – tabela łącząca z wartością. Szacunek: do 50000 wierszy.'
+}
+
+Table ORG18_TrustScore {
+  TrustScoreKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalSnapshotKey NUMBER(10) [not null, note: 'Na jakich danych liczono']
+  ScoringMethodKey NUMBER(3) [not null, note: 'Jaką metodą']
+  ScoreValue NUMBER(3) [not null, note: 'Wynik od 0 do 100']
+  ScoreConfidence NUMBER(3,2) [not null, note: 'Pewność od 0 do 1']
+  CalculatedAt TIMESTAMP [not null, note: 'Kiedy policzono']
+  Note: 'Wynik roboczy – każde przeliczenie to nowy wiersz. Szacunek: do 2000000000 wierszy. Warunek: ScoreValue BETWEEN 0 AND 100. Warunek: ScoreConfidence BETWEEN 0 AND 1.'
+}
+
+Table ORG18_ScoreReason {
+  ScoreReasonKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  TrustScoreKey NUMBER(10) [not null, note: 'Wynik']
+  SignalTypeKey NUMBER(3) [not null, note: 'Którego sygnału dotyczy']
+  ReasonRank NUMBER(1) [not null, note: 'Kolejność ważności']
+  ReasonText VARCHAR2(300) [not null, note: 'Tekst, np. „to samo ogłoszenie 7 razy w 9 miesięcy”']
+  indexes {
+    (TrustScoreKey, ReasonRank) [unique, name: 'ORG18_ScoreReason_UN']
+  }
+  Note: 'Powód wyniku pokazywany kandydatowi i firmie. Szacunek: do 6000000000 wierszy.'
+}
+
+Table ORG18_PublishedScore {
+  PublishedScoreKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Której firmy dotyczy']
+  TrustScoreKey NUMBER(10) [not null, note: 'Który wynik pokazujemy']
+  PublicationStatusKey NUMBER(2) [not null, note: 'Stan publikacji']
+  PublishedFrom TIMESTAMP [not null, note: 'Od kiedy']
+  PublishedTo TIMESTAMP [note: 'Do kiedy (puste = widoczny teraz)']
+  IsCurrent NUMBER(1) [not null, note: '1 = publikacja aktualna']
+  Note: 'Wynik pokazany publicznie – osobno od wyniku roboczego; dla firmy aktualna jest jedna publikacja. Szacunek: do 100000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerKey. Warunek: PublishedTo IS NULL OR PublishedTo >= PublishedFrom. Warunek: IsCurrent = 1 OR PublishedTo IS NOT NULL.'
+}
+
+Table ORG18_PublicationStatus {
+  PublicationStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicationStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu publikacji']
+  Note: 'Stan publikacji wyniku. Szacunek: do 20 wierszy.'
+}
+
+Table ORG19_Role {
+  RoleKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RoleName VARCHAR2(40) [not null, unique, note: 'Nazwa roli']
+  RoleDescription VARCHAR2(200) [not null, note: 'Co wolno tej roli']
+  Note: 'Rola użytkownika – decyduje, co wolno mu robić w systemie. Szacunek: do 20 wierszy.'
+}
+
+Table ORG19_UserRole {
+  UserRoleKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemUserKey NUMBER(7) [not null, note: 'Użytkownik']
+  RoleKey NUMBER(2) [not null, note: 'Rola']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = rola aktualna']
+  Note: 'Rola użytkownika – przypisanie w czasie; jedna osoba ma kilka ról. Szacunek: do 2000000 wierszy. Unikalne, gdy IsCurrent = 1: SystemUserKey, RoleKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG19_SystemUser {
+  SystemUserKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  UserLogin VARCHAR2(100) [not null, unique, note: 'Login, np. służbowy adres e-mail']
+  DisplayName VARCHAR2(100) [not null, note: 'Imię i nazwisko albo nazwa wyświetlana']
+  PasswordHash VARCHAR2(100) [note: 'Skrót hasła (np. bcrypt) – nigdy samo hasło; puste przy logowaniu przez zewnętrzny system']
+  CreatedAt TIMESTAMP [not null, note: 'Kiedy założono konto']
+  IsActive NUMBER(1) [not null, note: '1 = konto aktywne, 0 = wyłączone']
+  DeactivatedAt TIMESTAMP [note: 'Kiedy wyłączono (puste = aktywne)']
+  Note: 'Konto osoby, która loguje się do systemu – personel albo przedstawiciel firmy. Szacunek: do 1000000 wierszy. Warunek: DeactivatedAt IS NULL OR DeactivatedAt >= CreatedAt. Warunek: IsActive = 1 OR DeactivatedAt IS NOT NULL.'
+}
+
+Table ORG19_EmployerRepresentative {
+  EmployerRepresentativeKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemUserKey NUMBER(7) [not null, note: 'Użytkownik']
+  EmployerKey NUMBER(7) [not null, note: 'Firma, którą reprezentuje']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = reprezentuje teraz']
+  VerifiedAt TIMESTAMP [note: 'Kiedy potwierdziliśmy, że ta osoba reprezentuje firmę']
+  Note: 'Przedstawiciel firmy – przypisanie w czasie użytkownika do firmy. Szacunek: do 2000000 wierszy. Unikalne, gdy IsCurrent = 1: SystemUserKey, EmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+TableGroup organizm_01 {
+  ORG01_PlatformType
+  ORG01_PlatformClassification
+  ORG01_SourcePlatform
+  ORG01_PlatformDomain
+  ORG01_PlatformMarket
+  ORG01_PartnerAgreement
+  ORG01_AgreementStatus
+  ORG01_Country
+  ORG01_APIType
+  ORG01_DataFormat
+  ORG01_AuthMethod
+  ORG01_PlatformAPI
+  ORG01_APIDirection
+  ORG01_APIVersion
+  ORG01_EnvironmentType
+  ORG01_APIEnvironment
+  ORG01_HTTPMethod
+  ORG01_DataSubject
+  ORG01_APIEndpoint
+  ORG01_EndpointResponse
+  ORG01_FieldDataType
+  ORG01_EndpointData
+  ORG01_CanonicalField
+  ORG01_FieldMapping
+}
+
+TableGroup organizm_04 {
+  ORG04_DeliveryMode
+  ORG04_DeliveryStatus
+  ORG04_DataDelivery
+  ORG04_RawRecord
+  ORG04_DeliveryError
+  ORG04_ErrorType
+}
+
+TableGroup organizm_05 {
+  ORG05_AccountType
+  ORG05_AccountStatus
+  ORG05_EmployerAccount
+  ORG05_EmployerAccountVersion
+}
+
+TableGroup organizm_06 {
+  ORG06_LegalForm
+  ORG06_PKDClassification
+  ORG06_PKDCode
+  ORG06_EmployerIdentifier
+  ORG06_Employer
+  ORG06_EmployerPKD
+  ORG06_IdentifierType
+  ORG06_RegistryCheck
+  ORG06_EmployerStatus
+  ORG06_PublicRegistry
+}
+
+TableGroup organizm_07 {
+  ORG07_MatchMethod
+  ORG07_LinkEvidence
+  ORG07_AccountEmployerLink
+  ORG07_AgencyClient
+  ORG07_EvidenceType
+  ORG07_LinkChange
+  ORG07_LinkChangeType
+}
+
+TableGroup organizm_08 {
+  ORG08_PostingStatus
+  ORG08_SeniorityLevel
+  ORG08_JobPosting
+  ORG08_PostingSeniority
+  ORG08_WorkMode
+  ORG08_PostingWorkMode
+  ORG08_PostingLocation
+  ORG08_Location
+  ORG08_Region
+}
+
+TableGroup organizm_09 {
+  ORG09_Currency
+  ORG09_ContractType
+  ORG09_SalaryPeriod
+  ORG09_PostingSalary
+  ORG09_PostingBenefit
+  ORG09_Benefit
+  ORG09_BenefitCategory
+}
+
+TableGroup organizm_10 {
+  ORG10_RequirementLevel
+  ORG10_PostingResponsibility
+  ORG10_ProficiencyLevel
+  ORG10_PostingRequirement
+  ORG10_ExtractionMethod
+  ORG10_SkillCategory
+  ORG10_Skill
+  ORG10_SkillSynonym
+}
+
+TableGroup organizm_11 {
+  ORG11_EventSource
+  ORG11_PostingEventType
+  ORG11_PostingEvent
+  ORG11_PostingVersion
+  ORG11_BoilerplatePattern
+  ORG11_VersionBoilerplate
+  ORG11_BoilerplateType
+}
+
+TableGroup organizm_12 {
+  ORG12_SimilarityType
+  ORG12_SimilarityMethod
+  ORG12_SimilarityMethodVersion
+  ORG12_SimilarityPair
+  ORG12_FamilyMember
+  ORG12_PostingFamily
+  ORG12_FamilyLifecycle
+}
+
+TableGroup organizm_13 {
+  ORG13_CandidatePseudonym
+  ORG13_Application
+  ORG13_Consent
+  ORG13_ApplicationStatusChange
+  ORG13_ApplicationStatus
+  ORG13_ConsentTextVersion
+  ORG13_ConsentType
+}
+
+TableGroup organizm_14 {
+  ORG14_ReportOutcome
+  ORG14_RecruitmentReport
+  ORG14_Reminder
+  ORG14_RecruitmentStage
+  ORG14_ReportChannel
+  ORG14_ReminderStatus
+}
+
+TableGroup organizm_15 {
+  ORG15_CheckType
+  ORG15_VerdictDecision
+  ORG15_ReportCheck
+  ORG15_ReportVerdict
+  ORG15_VerdictRuleSet
+  ORG15_CheckResult
+  ORG15_ReportDevice
+  ORG15_DeviceFingerprint
+}
+
+TableGroup organizm_16 {
+  ORG16_AlertType
+  ORG16_AlertStatus
+  ORG16_AbuseAlert
+  ORG16_AlertStatusChange
+  ORG16_AlertReport
+}
+
+TableGroup organizm_17 {
+  ORG17_SignalGroup
+  ORG17_SignalSnapshot
+  ORG17_SignalValue
+  ORG17_SignalType
+  ORG17_MeasureUnit
+}
+
+TableGroup organizm_18 {
+  ORG18_ScoringMethodType
+  ORG18_ScoringMethod
+  ORG18_ScoringWeight
+  ORG18_TrustScore
+  ORG18_ScoreReason
+  ORG18_PublishedScore
+  ORG18_PublicationStatus
+}
+
+TableGroup organizm_19 {
+  ORG19_Role
+  ORG19_UserRole
+  ORG19_SystemUser
+  ORG19_EmployerRepresentative
+}
+
+Ref: ORG01_PlatformClassification.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PlatformClassification.PlatformTypeKey > ORG01_PlatformType.PlatformTypeKey
+Ref: ORG01_PlatformDomain.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PlatformMarket.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PlatformMarket.CountryKey > ORG01_Country.CountryKey
+Ref: ORG01_PartnerAgreement.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PartnerAgreement.AgreementStatusKey > ORG01_AgreementStatus.AgreementStatusKey
+Ref: ORG01_PlatformAPI.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PlatformAPI.APITypeKey > ORG01_APIType.APITypeKey
+Ref: ORG01_PlatformAPI.DataFormatKey > ORG01_DataFormat.DataFormatKey
+Ref: ORG01_PlatformAPI.AuthMethodKey > ORG01_AuthMethod.AuthMethodKey
+Ref: ORG01_PlatformAPI.APIDirectionKey > ORG01_APIDirection.APIDirectionKey
+Ref: ORG01_APIVersion.PlatformAPIKey > ORG01_PlatformAPI.PlatformAPIKey
+Ref: ORG01_APIEnvironment.APIVersionKey > ORG01_APIVersion.APIVersionKey
+Ref: ORG01_APIEnvironment.EnvironmentTypeKey > ORG01_EnvironmentType.EnvironmentTypeKey
+Ref: ORG01_APIEndpoint.APIVersionKey > ORG01_APIVersion.APIVersionKey
+Ref: ORG01_APIEndpoint.HTTPMethodKey > ORG01_HTTPMethod.HTTPMethodKey
+Ref: ORG01_APIEndpoint.DataSubjectKey > ORG01_DataSubject.DataSubjectKey
+Ref: ORG01_EndpointResponse.APIEndpointKey > ORG01_APIEndpoint.APIEndpointKey
+Ref: ORG01_EndpointResponse.DataFormatKey > ORG01_DataFormat.DataFormatKey
+Ref: ORG01_EndpointData.EndpointResponseKey > ORG01_EndpointResponse.EndpointResponseKey
+Ref: ORG01_EndpointData.ParentEndpointDataKey > ORG01_EndpointData.EndpointDataKey
+Ref: ORG01_EndpointData.FieldDataTypeKey > ORG01_FieldDataType.FieldDataTypeKey
+Ref: ORG01_CanonicalField.DataSubjectKey > ORG01_DataSubject.DataSubjectKey
+Ref: ORG01_FieldMapping.EndpointDataKey > ORG01_EndpointData.EndpointDataKey
+Ref: ORG01_FieldMapping.CanonicalFieldKey > ORG01_CanonicalField.CanonicalFieldKey
+Ref: ORG04_DataDelivery.APIEndpointKey > ORG01_APIEndpoint.APIEndpointKey
+Ref: ORG04_DataDelivery.DeliveryModeKey > ORG04_DeliveryMode.DeliveryModeKey
+Ref: ORG04_DataDelivery.DeliveryStatusKey > ORG04_DeliveryStatus.DeliveryStatusKey
+Ref: ORG04_RawRecord.DataDeliveryKey > ORG04_DataDelivery.DataDeliveryKey
+Ref: ORG04_DeliveryError.DataDeliveryKey > ORG04_DataDelivery.DataDeliveryKey
+Ref: ORG04_DeliveryError.RawRecordKey > ORG04_RawRecord.RawRecordKey
+Ref: ORG04_DeliveryError.ErrorTypeKey > ORG04_ErrorType.ErrorTypeKey
+Ref: ORG05_EmployerAccount.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG05_EmployerAccount.AccountTypeKey > ORG05_AccountType.AccountTypeKey
+Ref: ORG05_EmployerAccountVersion.EmployerAccountKey > ORG05_EmployerAccount.EmployerAccountKey
+Ref: ORG05_EmployerAccountVersion.AccountStatusKey > ORG05_AccountStatus.AccountStatusKey
+Ref: ORG05_EmployerAccountVersion.RawRecordKey > ORG04_RawRecord.RawRecordKey
+Ref: ORG06_PKDCode.PKDClassificationKey > ORG06_PKDClassification.PKDClassificationKey
+Ref: ORG06_EmployerIdentifier.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG06_EmployerIdentifier.IdentifierTypeKey > ORG06_IdentifierType.IdentifierTypeKey
+Ref: ORG06_Employer.LegalFormKey > ORG06_LegalForm.LegalFormKey
+Ref: ORG06_Employer.CountryKey > ORG01_Country.CountryKey
+Ref: ORG06_Employer.EmployerStatusKey > ORG06_EmployerStatus.EmployerStatusKey
+Ref: ORG06_EmployerPKD.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG06_EmployerPKD.PKDCodeKey > ORG06_PKDCode.PKDCodeKey
+Ref: ORG06_RegistryCheck.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG06_RegistryCheck.PublicRegistryKey > ORG06_PublicRegistry.PublicRegistryKey
+Ref: ORG06_RegistryCheck.ReportedStatusKey > ORG06_EmployerStatus.EmployerStatusKey
+Ref: ORG06_PublicRegistry.IdentifierTypeKey > ORG06_IdentifierType.IdentifierTypeKey
+Ref: ORG07_LinkEvidence.AccountEmployerLinkKey > ORG07_AccountEmployerLink.AccountEmployerLinkKey
+Ref: ORG07_LinkEvidence.EvidenceTypeKey > ORG07_EvidenceType.EvidenceTypeKey
+Ref: ORG07_AccountEmployerLink.EmployerAccountKey > ORG05_EmployerAccount.EmployerAccountKey
+Ref: ORG07_AccountEmployerLink.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG07_AccountEmployerLink.MatchMethodKey > ORG07_MatchMethod.MatchMethodKey
+Ref: ORG07_AgencyClient.AgencyEmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG07_AgencyClient.ClientEmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG07_LinkChange.AccountEmployerLinkKey > ORG07_AccountEmployerLink.AccountEmployerLinkKey
+Ref: ORG07_LinkChange.LinkChangeTypeKey > ORG07_LinkChangeType.LinkChangeTypeKey
+Ref: ORG07_LinkChange.SystemUserKey > ORG19_SystemUser.SystemUserKey
+Ref: ORG08_JobPosting.EmployerAccountKey > ORG05_EmployerAccount.EmployerAccountKey
+Ref: ORG08_JobPosting.PostingStatusKey > ORG08_PostingStatus.PostingStatusKey
+Ref: ORG08_JobPosting.RawRecordKey > ORG04_RawRecord.RawRecordKey
+Ref: ORG08_PostingSeniority.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG08_PostingSeniority.SeniorityLevelKey > ORG08_SeniorityLevel.SeniorityLevelKey
+Ref: ORG08_PostingWorkMode.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG08_PostingWorkMode.WorkModeKey > ORG08_WorkMode.WorkModeKey
+Ref: ORG08_PostingLocation.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG08_PostingLocation.LocationKey > ORG08_Location.LocationKey
+Ref: ORG08_Location.RegionKey > ORG08_Region.RegionKey
+Ref: ORG08_Location.CountryKey > ORG01_Country.CountryKey
+Ref: ORG08_Region.CountryKey > ORG01_Country.CountryKey
+Ref: ORG09_PostingSalary.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG09_PostingSalary.ContractTypeKey > ORG09_ContractType.ContractTypeKey
+Ref: ORG09_PostingSalary.CurrencyKey > ORG09_Currency.CurrencyKey
+Ref: ORG09_PostingSalary.SalaryPeriodKey > ORG09_SalaryPeriod.SalaryPeriodKey
+Ref: ORG09_PostingBenefit.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG09_PostingBenefit.BenefitKey > ORG09_Benefit.BenefitKey
+Ref: ORG09_Benefit.BenefitCategoryKey > ORG09_BenefitCategory.BenefitCategoryKey
+Ref: ORG10_PostingResponsibility.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG10_PostingResponsibility.ExtractionMethodKey > ORG10_ExtractionMethod.ExtractionMethodKey
+Ref: ORG10_ProficiencyLevel.SkillCategoryKey > ORG10_SkillCategory.SkillCategoryKey
+Ref: ORG10_PostingRequirement.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG10_PostingRequirement.SkillKey > ORG10_Skill.SkillKey
+Ref: ORG10_PostingRequirement.RequirementLevelKey > ORG10_RequirementLevel.RequirementLevelKey
+Ref: ORG10_PostingRequirement.ProficiencyLevelKey > ORG10_ProficiencyLevel.ProficiencyLevelKey
+Ref: ORG10_PostingRequirement.ExtractionMethodKey > ORG10_ExtractionMethod.ExtractionMethodKey
+Ref: ORG10_Skill.SkillCategoryKey > ORG10_SkillCategory.SkillCategoryKey
+Ref: ORG10_SkillSynonym.SkillKey > ORG10_Skill.SkillKey
+Ref: ORG11_PostingEvent.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG11_PostingEvent.PostingEventTypeKey > ORG11_PostingEventType.PostingEventTypeKey
+Ref: ORG11_PostingEvent.EventSourceKey > ORG11_EventSource.EventSourceKey
+Ref: ORG11_PostingEvent.DataDeliveryKey > ORG04_DataDelivery.DataDeliveryKey
+Ref: ORG11_PostingEvent.SystemUserKey > ORG19_SystemUser.SystemUserKey
+Ref: ORG11_PostingVersion.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG11_BoilerplatePattern.BoilerplateTypeKey > ORG11_BoilerplateType.BoilerplateTypeKey
+Ref: ORG11_BoilerplatePattern.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG11_VersionBoilerplate.PostingVersionKey > ORG11_PostingVersion.PostingVersionKey
+Ref: ORG11_VersionBoilerplate.BoilerplatePatternKey > ORG11_BoilerplatePattern.BoilerplatePatternKey
+Ref: ORG12_SimilarityMethodVersion.SimilarityMethodKey > ORG12_SimilarityMethod.SimilarityMethodKey
+Ref: ORG12_SimilarityPair.FirstJobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG12_SimilarityPair.SecondJobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG12_SimilarityPair.SimilarityTypeKey > ORG12_SimilarityType.SimilarityTypeKey
+Ref: ORG12_SimilarityPair.SimilarityMethodVersionKey > ORG12_SimilarityMethodVersion.SimilarityMethodVersionKey
+Ref: ORG12_FamilyMember.PostingFamilyKey > ORG12_PostingFamily.PostingFamilyKey
+Ref: ORG12_FamilyMember.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG12_PostingFamily.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG12_FamilyLifecycle.PostingFamilyKey > ORG12_PostingFamily.PostingFamilyKey
+Ref: ORG13_CandidatePseudonym.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG13_Application.CandidatePseudonymKey > ORG13_CandidatePseudonym.CandidatePseudonymKey
+Ref: ORG13_Application.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG13_Application.DataDeliveryKey > ORG04_DataDelivery.DataDeliveryKey
+Ref: ORG13_Consent.CandidatePseudonymKey > ORG13_CandidatePseudonym.CandidatePseudonymKey
+Ref: ORG13_Consent.ConsentTextVersionKey > ORG13_ConsentTextVersion.ConsentTextVersionKey
+Ref: ORG13_ApplicationStatusChange.ApplicationKey > ORG13_Application.ApplicationKey
+Ref: ORG13_ApplicationStatusChange.ApplicationStatusKey > ORG13_ApplicationStatus.ApplicationStatusKey
+Ref: ORG13_ConsentTextVersion.ConsentTypeKey > ORG13_ConsentType.ConsentTypeKey
+Ref: ORG14_RecruitmentReport.CandidatePseudonymKey > ORG13_CandidatePseudonym.CandidatePseudonymKey
+Ref: ORG14_RecruitmentReport.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG14_RecruitmentReport.ReportOutcomeKey > ORG14_ReportOutcome.ReportOutcomeKey
+Ref: ORG14_RecruitmentReport.RecruitmentStageKey > ORG14_RecruitmentStage.RecruitmentStageKey
+Ref: ORG14_RecruitmentReport.ReportChannelKey > ORG14_ReportChannel.ReportChannelKey
+Ref: ORG14_RecruitmentReport.ReminderKey > ORG14_Reminder.ReminderKey
+Ref: ORG14_Reminder.ApplicationKey > ORG13_Application.ApplicationKey
+Ref: ORG14_Reminder.ReminderStatusKey > ORG14_ReminderStatus.ReminderStatusKey
+Ref: ORG15_ReportCheck.RecruitmentReportKey > ORG14_RecruitmentReport.RecruitmentReportKey
+Ref: ORG15_ReportCheck.CheckTypeKey > ORG15_CheckType.CheckTypeKey
+Ref: ORG15_ReportCheck.CheckResultKey > ORG15_CheckResult.CheckResultKey
+Ref: ORG15_ReportVerdict.RecruitmentReportKey > ORG14_RecruitmentReport.RecruitmentReportKey
+Ref: ORG15_ReportVerdict.VerdictDecisionKey > ORG15_VerdictDecision.VerdictDecisionKey
+Ref: ORG15_ReportVerdict.VerdictRuleSetKey > ORG15_VerdictRuleSet.VerdictRuleSetKey
+Ref: ORG15_ReportVerdict.SystemUserKey > ORG19_SystemUser.SystemUserKey
+Ref: ORG15_ReportDevice.RecruitmentReportKey > ORG14_RecruitmentReport.RecruitmentReportKey
+Ref: ORG15_ReportDevice.DeviceFingerprintKey > ORG15_DeviceFingerprint.DeviceFingerprintKey
+Ref: ORG16_AbuseAlert.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG16_AbuseAlert.AlertTypeKey > ORG16_AlertType.AlertTypeKey
+Ref: ORG16_AlertStatusChange.AbuseAlertKey > ORG16_AbuseAlert.AbuseAlertKey
+Ref: ORG16_AlertStatusChange.AlertStatusKey > ORG16_AlertStatus.AlertStatusKey
+Ref: ORG16_AlertStatusChange.SystemUserKey > ORG19_SystemUser.SystemUserKey
+Ref: ORG16_AlertReport.AbuseAlertKey > ORG16_AbuseAlert.AbuseAlertKey
+Ref: ORG16_AlertReport.RecruitmentReportKey > ORG14_RecruitmentReport.RecruitmentReportKey
+Ref: ORG17_SignalSnapshot.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG17_SignalValue.SignalSnapshotKey > ORG17_SignalSnapshot.SignalSnapshotKey
+Ref: ORG17_SignalValue.SignalTypeKey > ORG17_SignalType.SignalTypeKey
+Ref: ORG17_SignalType.SignalGroupKey > ORG17_SignalGroup.SignalGroupKey
+Ref: ORG17_SignalType.MeasureUnitKey > ORG17_MeasureUnit.MeasureUnitKey
+Ref: ORG18_ScoringMethod.ScoringMethodTypeKey > ORG18_ScoringMethodType.ScoringMethodTypeKey
+Ref: ORG18_ScoringWeight.ScoringMethodKey > ORG18_ScoringMethod.ScoringMethodKey
+Ref: ORG18_ScoringWeight.SignalTypeKey > ORG17_SignalType.SignalTypeKey
+Ref: ORG18_TrustScore.SignalSnapshotKey > ORG17_SignalSnapshot.SignalSnapshotKey
+Ref: ORG18_TrustScore.ScoringMethodKey > ORG18_ScoringMethod.ScoringMethodKey
+Ref: ORG18_ScoreReason.TrustScoreKey > ORG18_TrustScore.TrustScoreKey
+Ref: ORG18_ScoreReason.SignalTypeKey > ORG17_SignalType.SignalTypeKey
+Ref: ORG18_PublishedScore.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG18_PublishedScore.TrustScoreKey > ORG18_TrustScore.TrustScoreKey
+Ref: ORG18_PublishedScore.PublicationStatusKey > ORG18_PublicationStatus.PublicationStatusKey
+Ref: ORG19_UserRole.SystemUserKey > ORG19_SystemUser.SystemUserKey
+Ref: ORG19_UserRole.RoleKey > ORG19_Role.RoleKey
+Ref: ORG19_EmployerRepresentative.SystemUserKey > ORG19_SystemUser.SystemUserKey
+Ref: ORG19_EmployerRepresentative.EmployerKey > ORG06_Employer.EmployerKey

@@ -17,7 +17,7 @@ Etap obecny: **model tabel** – po uwagach prowadzącego zaczynamy od źródła
 | `docs/img/` | Obrazy: cała struktura, każda warstwa, DFD poziomu 1, droga zgłoszenia |
 | `web/index.html` | Klikalna mapa: cała struktura → warstwa → szczegóły kafelka (otwórz w przeglądarce) |
 | `web/organizmy.html` | **Model tabel**: 17 organizmów (131 tabel) od platformy źródłowej do Trust Score i użytkowników systemu – diagramy jak w Data Modeler, opisy kolumn, szacunek liczby wierszy, przykład na danych przy każdej tabeli, warianty, pytania do prowadzącego, SQL, lista zmian po uwagach prowadzącego. Widok **Opisy** (`organizmy.html#opisy`): każdy organizm opisany prostym językiem i krótko dla technicznych – do czytania i druku |
-| `sql/organizmy/` | Skrypty Oracle: jeden plik na organizm (`01_…`, `04_…` – `19_…`), połączenia między organizmami (`99_…`) `usun_wszystkie_tabele.sql` i `przyklady_danych.sql` (wiersze z przykładów na stronie); w `data_modeler/` te same tabele bez przykładowych wierszy – do importu w Data Modeler |
+| `sql/organizmy/` | Skrypty Oracle: jeden plik na organizm (`01_…`, `04_…` – `19_…`), połączenia między organizmami (`99_…`) `usun_wszystkie_tabele.sql` i `przyklady_danych.sql` (wiersze z przykładów na stronie); w `data_modeler/` te same tabele bez przykładowych wierszy – do importu w Data Modeler; w `dbdiagram/` ten sam model w języku DBML – do wklejenia na dbdiagram.io |
 | `narzedzia/` | Źródło treści (`data.py`, `organizmy.py`, `opisy_organizmow.py`, `przyklady.py`) i generatory stron, rysunków oraz SQL |
 
 ## Model tabel – organizmy

@@ -1,0 +1,93 @@
+// Organizm 10: Wymagania i obowiązki – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG10_RequirementLevel {
+  RequirementLevelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RequirementLevelName VARCHAR2(20) [not null, unique, note: 'Nazwa ważności']
+  Note: 'Ważność wymagania. Szacunek: do 9 wierszy.'
+}
+
+Table ORG10_PostingResponsibility {
+  PostingResponsibilityKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  ResponsibilityText VARCHAR2(400) [not null, note: 'Treść obowiązku']
+  ExtractionMethodKey NUMBER(2) [not null, note: 'Skąd wiemy']
+  Note: 'Obowiązek opisany w ogłoszeniu. Szacunek: do 500000000 wierszy.'
+}
+
+Table ORG10_ProficiencyLevel {
+  ProficiencyLevelKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ProficiencyLevelName VARCHAR2(40) [not null, note: 'Nazwa poziomu, np. B2']
+  SkillCategoryKey NUMBER(2) [not null, note: 'Dla jakiej grupy umiejętności']
+  ProficiencyRank NUMBER(2) [not null, note: 'Kolejność w skali (1 = najniższy)']
+  indexes {
+    (SkillCategoryKey, ProficiencyLevelName) [unique, name: 'ORG10_ProficiencyLevel_UN']
+  }
+  Note: 'Poziom znajomości – każda grupa umiejętności ma własną skalę. Szacunek: do 200 wierszy.'
+}
+
+Table ORG10_PostingRequirement {
+  PostingRequirementKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  SkillKey NUMBER(5) [not null, note: 'Umiejętność']
+  RequirementLevelKey NUMBER(1) [not null, note: 'Wymagane czy mile widziane']
+  ProficiencyLevelKey NUMBER(3) [note: 'Poziom (bywa niepodany)']
+  MinYearsExperience NUMBER(2) [note: 'Minimalne doświadczenie w latach']
+  ExtractionMethodKey NUMBER(2) [not null, note: 'Skąd wiemy']
+  indexes {
+    (JobPostingKey, SkillKey) [unique, name: 'ORG10_PostingRequirement_UN']
+  }
+  Note: 'Wymaganie w ogłoszeniu. Szacunek: do 500000000 wierszy. Warunek: MinYearsExperience >= 0.'
+}
+
+Table ORG10_ExtractionMethod {
+  ExtractionMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ExtractionMethodName VARCHAR2(40) [not null, unique, note: 'Nazwa źródła informacji']
+  Note: 'Skąd pochodzi informacja. Szacunek: do 20 wierszy.'
+}
+
+Table ORG10_SkillCategory {
+  SkillCategoryKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SkillCategoryName VARCHAR2(40) [not null, unique, note: 'Nazwa grupy']
+  Note: 'Grupa umiejętności. Szacunek: do 20 wierszy.'
+}
+
+Table ORG10_Skill {
+  SkillKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SkillName VARCHAR2(80) [not null, unique, note: 'Nazwa']
+  SkillCategoryKey NUMBER(2) [not null, note: 'Grupa']
+  Note: 'Umiejętność albo kwalifikacja. Szacunek: do 50000 wierszy.'
+}
+
+Table ORG10_SkillSynonym {
+  SkillSynonymKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SkillKey NUMBER(5) [not null, note: 'Umiejętność']
+  SynonymText VARCHAR2(80) [not null, unique, note: 'Zapis spotykany w ogłoszeniach']
+  Note: 'Inny zapis tej samej umiejętności. Szacunek: do 500000 wierszy.'
+}
+
+Table ORG08_JobPosting {
+  JobPostingKey NUMBER(9) [pk, not null]
+  Note: 'Tabela z organizmu 8 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_10 {
+  ORG10_RequirementLevel
+  ORG10_PostingResponsibility
+  ORG10_ProficiencyLevel
+  ORG10_PostingRequirement
+  ORG10_ExtractionMethod
+  ORG10_SkillCategory
+  ORG10_Skill
+  ORG10_SkillSynonym
+}
+
+Ref: ORG10_PostingResponsibility.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG10_PostingResponsibility.ExtractionMethodKey > ORG10_ExtractionMethod.ExtractionMethodKey
+Ref: ORG10_ProficiencyLevel.SkillCategoryKey > ORG10_SkillCategory.SkillCategoryKey
+Ref: ORG10_PostingRequirement.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG10_PostingRequirement.SkillKey > ORG10_Skill.SkillKey
+Ref: ORG10_PostingRequirement.RequirementLevelKey > ORG10_RequirementLevel.RequirementLevelKey
+Ref: ORG10_PostingRequirement.ProficiencyLevelKey > ORG10_ProficiencyLevel.ProficiencyLevelKey
+Ref: ORG10_PostingRequirement.ExtractionMethodKey > ORG10_ExtractionMethod.ExtractionMethodKey
+Ref: ORG10_Skill.SkillCategoryKey > ORG10_SkillCategory.SkillCategoryKey
+Ref: ORG10_SkillSynonym.SkillKey > ORG10_Skill.SkillKey
