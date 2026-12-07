@@ -310,8 +310,8 @@ OPISY = {
              "Odpowiednik tabeli PlatformAPIData ze schematu prowadzącego. Jeden wiersz to jedno pole w jednej "
              "odpowiedzi, np. salary_from. Zapisujemy nazwę pola u platformy, pełną ścieżkę (np. salary.from), typ "
              "danych, to, czy platforma zawsze podaje to pole, i przykładową wartość. Pola bywają zagnieżdżone – pole "
-             "salary zawiera pola from, to i currency – dlatego pole może wskazywać swoje pole nadrzędne w tej samej "
-             "tabeli. W jednej odpowiedzi ścieżka nie może się powtórzyć."),
+             "salary zawiera pola from, to i currency – i to widać w ścieżce: salary.from to pole from wewnątrz "
+             "salary. W jednej odpowiedzi ścieżka nie może się powtórzyć."),
             ("FieldDataType", "Typy danych pola",
              "Osiem typów: tekst, liczba całkowita, liczba dziesiętna, prawda/fałsz, data, data i godzina, lista (kilka "
              "wartości w jednym polu) i obiekt (pole, które zawiera inne pola)."),
@@ -342,9 +342,9 @@ OPISY = {
              "program wie, z której wersji korzysta; przejście v1 → v2 to zmiana dwóch flag, bez kasowania wersji."),
             ("`HTTPStatusCode CHAR(3)` z `REGEXP_LIKE` zamiast `NUMBER(3)`",
              "kod jest tekstem, a format pilnuje CHECK; grupy odpowiedzi (4xx) przez `SUBSTR(HTTPStatusCode, 1, 1)`."),
-            ("`ParentEndpointDataKey` – klucz EndpointData do samej siebie",
-             "drzewo pól JSON/XML dowolnej głębokości; hierarchię czytamy przez `CONNECT BY` albo rekurencyjne `WITH`, a "
-             "`DataPath` (UQ w odpowiedzi) pozwala znaleźć pole bez rekurencji."),
+            ("Bez klucza obcego do tej samej tabeli – zagnieżdżenie pól tylko w `DataPath`",
+             "żadna tabela modelu nie wskazuje samej siebie; pole nadrzędne to początek ścieżki (`salary` dla "
+             "`salary.from`), a `DataPath` jest UQ w odpowiedzi, więc pole znajdujemy bez rekurencji."),
             ("Model kanoniczny: `CanonicalField` + `FieldMapping` (EndpointData M:N CanonicalField z regułą)",
              "dane z różnych platform są porównywalne; `TransformationRule` wykonuje program, baza go nie sprawdza."),
             ("Rozmiary kluczy z szacunku liczby wierszy",
@@ -354,8 +354,8 @@ OPISY = {
         "luki": [
             "Okresy tej samej domeny, rynku czy umowy nie powinny na siebie nachodzić – indeks pilnuje tylko „jednego "
             "aktualnego”, nienakładanie się dat wymaga wyzwalacza albo programu.",
-            "Pole nadrzędne powinno należeć do tej samej odpowiedzi, a drzewo pól nie może mieć cykli – wymaga "
-            "wyzwalacza.",
+            "Baza nie sprawdza, że pole nadrzędne z początku ścieżki (np. salary dla salary.from) też jest zapisane "
+            "w tej odpowiedzi – pilnuje tego program.",
             "Przypisanie pola do naszej nazwy powinno łączyć dane tego samego rodzaju (DataSubject endpointu = "
             "DataSubject nazwy) – nie jest wymuszone.",
             "`VersionLabel` to tekst (v1, v2, v10) – kolejność wersji brać z `ReleaseDate`.",

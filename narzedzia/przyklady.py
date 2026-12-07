@@ -192,20 +192,19 @@ p("EndpointResponse", "Przykład na danych – możliwe odpowiedzi trzech endpoi
 p("FieldDataType", "Przykład na danych – lista typów pól:",
   "W odpowiedzi GET /v2/jobs (`EndpointData`) pole salary ma typ 8 – Obiekt, bo zawiera inne pola, a salary.from – "
   "typ 3 – Liczba dziesiętna.")
-p("EndpointData", "Przykład na danych – pola w odpowiedziach (tu jest pętla z diagramu):",
-  "Pole salary to obiekt, w którym są pola from, to i currency. Każde z nich wskazuje na salary przez "
-  "`ParentEndpointDataKey` = 3 – to klucz obcy do tej samej tabeli, dlatego na diagramie linia wychodzi z tabeli i do "
-  "niej wraca. Pola na najwyższym poziomie mają tę kolumnę pustą, dlatego linia jest przerywana. Ścieżka "
-  "(`DataPath`) nie może się powtórzyć w jednej odpowiedzi.",
-  wiersze=[(1, 1, None, "id", "id", 1, 1, "1004567"),
-           (2, 1, None, "title", "title", 1, 1, "Magazynier/ka – praca od zaraz"),
-           (3, 1, None, "salary", "salary", 8, 0, None),
-           (4, 1, 3, "from", "salary.from", 3, 0, "5200"),
-           (5, 1, 3, "to", "salary.to", 3, 0, "6000"),
-           (6, 1, 3, "currency", "salary.currency", 1, 0, "PLN"),
-           (7, 4, None, "applied_at", "applied_at", 6, 1, "2026-11-04T17:20:00Z"),
-           (8, 5, None, "wynagrodzenie_min", "wynagrodzenie_min", 2, 0, "500000")],
-  pokaz=["EndpointDataKey", "EndpointResponseKey", "ParentEndpointDataKey", "DataName", "DataPath", "FieldDataTypeKey",
+p("EndpointData", "Przykład na danych – pola w odpowiedziach:",
+  "Pole salary to obiekt, w którym są pola from, to i currency. To, że są wewnątrz salary, widać w ścieżce "
+  "(`DataPath`): salary.from, salary.to, salary.currency – nie potrzeba do tego klucza obcego do tej samej tabeli. "
+  "Ścieżka nie może się powtórzyć w jednej odpowiedzi.",
+  wiersze=[(1, 1, "id", "id", 1, 1, "1004567"),
+           (2, 1, "title", "title", 1, 1, "Magazynier/ka – praca od zaraz"),
+           (3, 1, "salary", "salary", 8, 0, None),
+           (4, 1, "from", "salary.from", 3, 0, "5200"),
+           (5, 1, "to", "salary.to", 3, 0, "6000"),
+           (6, 1, "currency", "salary.currency", 1, 0, "PLN"),
+           (7, 4, "applied_at", "applied_at", 6, 1, "2026-11-04T17:20:00Z"),
+           (8, 5, "wynagrodzenie_min", "wynagrodzenie_min", 2, 0, "500000")],
+  pokaz=["EndpointDataKey", "EndpointResponseKey", "DataName", "DataPath", "FieldDataTypeKey",
          "ExampleValue"])
 p("CanonicalField", "Przykład na danych – nasze nazwy pól:",
   "Nasza nazwa jest jedna, niezależnie od platformy: „Wynagrodzenie od” (1) to i salary.from z pracuj.pl, i "
