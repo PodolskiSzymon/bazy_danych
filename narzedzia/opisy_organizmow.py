@@ -10,7 +10,7 @@ Po zmianie uruchom: python narzedzia/build_web.py
 """
 
 WSTEP = {
-    "lede": "Każdy z 23 organizmów opisany dwa razy: prostym językiem – dla osób, które nie znają baz danych – i krótko "
+    "lede": "Każdy z 10 organizmów opisany dwa razy: prostym językiem – dla osób, które nie znają baz danych – i krótko "
             "dla osób technicznych, z decyzjami projektowymi i ich skutkami.",
     "po_co": [
         "Ghost-Job Scanner wykrywa widmowe ogłoszenia o pracę (ang. ghost jobs). To ogłoszenia, za którymi nie stoi "
@@ -21,10 +21,10 @@ WSTEP = {
         "danych liczymy dla każdej firmy Trust Score – ocenę wiarygodności od 0 do 100 – i pokazujemy ją przy ogłoszeniu.",
         "Baza danych to miejsce, w którym system to wszystko zapisuje. Podzieliliśmy ją na organizmy – grupy tabel, z "
         "których każda opisuje jedną część systemu. Idą w kolejności, w jakiej płyną dane: od platformy, która je "
-        "dostarcza, do oceny firmy. Organizm 1 powstał z połączenia dawnych organizmów 1–3 (platforma, API i endpointy), "
-        "dlatego po numerze 1 jest od razu 4. Organizm 22 (odznaka przy ofercie i raporty publiczne) należy do oceny "
-        "firmy, a 19–21 i 23–25 to obsługa i zaplecze: użytkownicy i role, moderacja i odwołania, wnioski RODO, programy "
-        "z harmonogramem, zapytania do AI i dziennik audytu.",
+        "dostarcza, do oceny firmy. Jest ich 10: organizmy 1–8 idą za danymi (źródło, firma, ogłoszenie, kandydat, "
+        "weryfikacja, ocena i publikacja), a 9 i 10 to obsługa i zaplecze: użytkownicy, moderacja, wnioski RODO, "
+        "programy z harmonogramem, zapytania do AI i dziennik audytu. Każdy organizm składa się z kilku części – "
+        "opis prostym językiem idzie po kolei przez te części.",
     ],
     "przyklad": "W każdym opisie wracamy do tego samego zmyślonego przykładu. Firma „Przykład Logistyka sp. z o.o.” z "
                 "Krakowa co miesiąc publikuje na pracuj.pl to samo ogłoszenie „Magazynier/ka”, a agencja „Kadry Przykład” "
@@ -136,7 +136,7 @@ WNIOSKI = [
      "klasyfikacji PKD, nazwę metody podobieństwa i wersję reguł oceny.",
      ["MeasureUnit", "Region", "PKDClassification", "SimilarityMethod", "VerdictRuleSet"]),
     ("Użytkownicy i role",
-     "Prowadzący poprawiał tabelę użytkowników z rolą wpisywaną tekstem. Dodaliśmy organizm 19: konta użytkowników, role "
+     "Prowadzący poprawiał tabelę użytkowników z rolą wpisywaną tekstem. Dodaliśmy organizm 9: konta użytkowników, role "
      "z listy, role przypisane w czasie (jedna osoba ma kilka ról) i przedstawicieli firm. Decyzje moderatorów mają teraz "
      "autora.", ["SystemUser", "Role", "UserRole", "EmployerRepresentative", "AlertStatusChange"]),
     ("Spójne nazewnictwo",
@@ -163,9 +163,9 @@ KONWENCJE = [
 
 # Decyzje wspólne dla wszystkich organizmów: (decyzja, skutek).
 WSPOLNE = [
-    ("Organizm 1 połączony z dawnych 1–3, pozostałe na razie osobne (klucze między nimi czekają w pliku 99)",
-     "źródło danych działa jako całość z kluczami obcymi; pozostałe organizmy da się założyć, poprawić i usunąć osobno, "
-     "a spójności między nimi baza pilnuje dopiero po uruchomieniu pliku 99."),
+    ("10 organizmów; klucze obce wewnątrz organizmu w jego pliku, klucze między organizmami w pliku 99",
+     "każdy organizm działa jako całość z kluczami obcymi i da się go założyć, poprawić i usunąć osobno; spójności "
+     "między organizmami baza pilnuje po uruchomieniu pliku 99."),
     ("Klucze bez znaczenia, rozmiar z szacunku liczby wierszy",
      "kod urzędowy może się zmienić albo powtórzyć, numer wiersza – nie; klucz obcy jest tak mały, jak się da, co ma "
      "znaczenie w tabelach z miliardami wierszy."),
@@ -203,7 +203,7 @@ OPISY = {
             "nazywamy platformami. Ten organizm opisuje całe źródło danych: platformy, kanały, którymi przekazują nam "
             "dane (API), wersje tych kanałów i dokładnie to, co każde zapytanie zwraca – pole po polu.",
             "To rozwinięty schemat z zajęć (SourcePlatform, PlatformAPI, APIType, DataFormat, PlatformAPIData). "
-            "Wcześniej były to trzy osobne organizmy, teraz to jeden: wszystkie jego tabele są połączone kluczami. Od "
+            "Wszystkie jego tabele są połączone kluczami. Od "
             "tego organizmu zaczyna się cała baza – przy każdej informacji w systemie można zapytać, z której platformy "
             "i którym zapytaniem przyszła, i odpowiedź zawsze prowadzi tutaj.",
         ],
@@ -244,7 +244,7 @@ OPISY = {
              "sprawdza, na jakiej stronie go otwarto – po adresie rozpoznajemy platformę."),
             ("Country", "Kraje",
              "Lista krajów z dwuliterowym kodem, np. PL – Polska, DE – Niemcy. Kod jest tekstem i nie jest numerem "
-             "wiersza. Z tej samej listy korzystają organizm 6 (kraj, w którym firma jest zarejestrowana) i organizm 8 "
+             "wiersza. Z tej samej listy korzystają organizm 3 (kraj, w którym firma jest zarejestrowana) i organizm 4 "
              "(kraj miejsca pracy)."),
             ("PlatformMarket", "Kraje, w których działa platforma",
              "Jedna platforma może działać w kilku krajach (OLX: Polska, Rumunia, Portugalia), a w jednym kraju działa "
@@ -300,7 +300,7 @@ OPISY = {
             ("DataSubject", "Rodzaje danych",
              "Czego dotyczą dane z endpointu: konto firmy, ogłoszenie, zdarzenie ogłoszenia (np. jego wygaśnięcie), "
              "aplikacja kandydata albo status aplikacji. Ta lista mówi, do którego organizmu trafią dane: konta firm do "
-             "organizmu 5, ogłoszenia do 8, zdarzenia do 11, a aplikacje i ich statusy do 13."),
+             "organizmu 2, ogłoszenia do 8, zdarzenia do 11, a aplikacje i ich statusy do 13."),
             ("EndpointResponse", "Możliwe odpowiedzi endpointu",
              "Ten sam endpoint odpowiada różnie: kodem 200 z danymi, kodem 404, gdy czegoś nie ma, kodem 429, gdy "
              "wysłaliśmy za dużo zapytań. Jeden wiersz to jedna możliwa odpowiedź: kod i format danych (ten sam kod może "
@@ -324,12 +324,12 @@ OPISY = {
              "platforma podaje wartość inaczej niż my, np. „grosze na złote: podziel przez 100”. Ta sama para „pole – "
              "nasza nazwa” nie może się powtórzyć."),
         ],
-        "skrot": "Połączone dawne ORG01–ORG03: SourcePlatform (PK NUMBER(4)) → PlatformAPI → APIVersion → APIEndpoint → "
+        "skrot": "SourcePlatform (PK NUMBER(4)) → PlatformAPI → APIVersion → APIEndpoint → "
                  "EndpointResponse → EndpointData, ze słownikami, rodzajami platform M:N, historią domen, rynków i umów "
-                 "oraz modelem kanonicznym pól. Prowadzą do niego klucze z ORG04 (APIEndpoint), ORG05 i ORG13 "
-                 "(SourcePlatform) oraz ORG06 i ORG08 (Country).",
+                 "oraz modelem kanonicznym pól. Prowadzą do niego klucze z ORG02 (APIEndpoint), ORG02 i ORG06 "
+                 "(SourcePlatform) oraz ORG03 i ORG04 (Country).",
         "decyzje": [
-            ("Połączenie dawnych organizmów 1–3 w jeden (przedrostek `ORG01_`)",
+            ("Platforma, API i endpointy w jednym organizmie (przedrostek `ORG01_`)",
              "klucze obce między platformą, API i endpointami są założone w bazie – schemat z zajęć działa jako całość; "
              "w pliku 99 zostały tylko klucze do innych organizmów."),
             ("Rodzaj platformy jako M:N (`PlatformClassification`) zamiast kolumny `SourcePlatform.PlatformTypeKey`",
@@ -395,7 +395,7 @@ OPISY = {
              "Jeden wiersz to jeden rekord z jednej dostawy, zapisany dokładnie tak, jak przysłała go platforma (np. "
              "tekst w formacie JSON). Zapisujemy numer rekordu u platformy, pełną treść, czas otrzymania i skrót "
              "treści. Skrót (SHA-256) to krótki ciąg znaków obliczany z treści: identyczne rekordy mają identyczny skrót, "
-             "więc po nim szybko rozpoznajemy duplikaty. Treści nigdy nie zmieniamy. Z tej tabeli korzystają organizmy 5 "
+             "więc po nim szybko rozpoznajemy duplikaty. Treści nigdy nie zmieniamy. Z tej tabeli korzystają organizm 2 "
              "i 8 – wersja danych konta i ogłoszenie wskazują rekord, z którego powstały."),
             ("DeliveryError", "Błędy przy odbiorze",
              "Błąd może dotyczyć całej dostawy (np. platforma odrzuciła nasz klucz API) – wtedy pole rekordu jest puste "
@@ -406,8 +406,8 @@ OPISY = {
              "zapytań, brak odpowiedzi platformy i nieznana wersja API."),
         ],
         "skrot": "Warstwa pochodzenia danych: DataDelivery (N:1 APIEndpoint z ORG01) 1:N RawRecord i 1:N DeliveryError. "
-                 "RawRecord to niezmienne źródło dla ORG05 (EmployerAccountVersion) i ORG08 (JobPosting); DataDelivery "
-                 "wskazują też ORG11 i ORG13.",
+                 "RawRecord to niezmienne źródło dla ORG02 (EmployerAccountVersion) i ORG04 (JobPosting); DataDelivery "
+                 "wskazują też ORG05 i ORG06.",
         "decyzje": [
             ("Surowy rekord w `RecordPayload CLOB` bez zmian",
              "ponowne przetworzenie po poprawce programu bez ponownego pobierania; koszt to miejsce w bazie (pytanie do "
@@ -438,7 +438,7 @@ OPISY = {
             "Na każdej platformie ogłoszenia publikuje jakieś konto – profil z nazwą, a czasem z numerem NIP i adresem "
             "strony www. Ten organizm opisuje takie konta. Ważne: konto to jeszcze nie firma. Za kontem może stać "
             "firma, agencja rekrutacyjna, osoba prywatna albo urząd, a dane w koncie wpisał sam właściciel i nikt ich "
-            "nie sprawdził. Którą prawdziwą firmę reprezentuje konto, ustalamy dopiero w organizmach 6 i 7.",
+            "nie sprawdził. Którą prawdziwą firmę reprezentuje konto, ustalamy dopiero w organizmie 3.",
             "Zapisujemy też każdą zmianę danych konta: nazwy, NIP-u, strony, stanu konta. Firma może zmienić nazwę konta, "
             "żeby kandydaci nie kojarzyli jej ze złymi opiniami, a platforma może konto zawiesić i przywrócić – stare "
             "dane zostają w historii.",
@@ -464,12 +464,12 @@ OPISY = {
              "Każda zmiana nazwy, NIP-u, strony www, stanu konta albo tego, czy platforma sprawdziła firmę, to nowy wiersz "
              "z datą „od kiedy”, „do kiedy” i flagą „aktualna”. Baza pilnuje, żeby konto miało tylko jedną aktualną "
              "wersję, a wersja zamknięta miała datę końca. NIP zapisujemy dokładnie tak, jak wpisał go właściciel konta "
-             "– nikt go jeszcze nie sprawdził. Przy wersji zapisujemy też surowy rekord z organizmu 4, z którego ją "
+             "– nikt go jeszcze nie sprawdził. Przy wersji zapisujemy też surowy rekord z organizmu 2, z którego ją "
              "odczytaliśmy."),
         ],
         "skrot": "EmployerAccount (N:1 SourcePlatform z ORG01) jako trwały identyfikator konta i EmployerAccountVersion "
                  "jako historia wszystkich zmiennych atrybutów (nazwa, NIP, www, stan, weryfikacja) z flagą aktualnej "
-                 "wersji i odnośnikiem do RawRecord (ORG04). Konto wskazują ORG07 i ORG08.",
+                 "wersji i odnośnikiem do RawRecord (ORG02). Konto wskazują ORG03 i ORG04.",
         "decyzje": [
             ("Klucz naturalny UQ(SourcePlatformKey, ExternalAccountId)",
              "powtórna dostawa tego samego konta trafia w istniejący wiersz (`MERGE` po kluczu naturalnym)."),
@@ -479,7 +479,7 @@ OPISY = {
              "aktualne dane to `IsCurrent = 1`, bez szukania najnowszej daty; widok „konto + aktualna wersja” to proste "
              "złączenie."),
             ("`DeclaredNIP` jako niesprawdzony tekst bez CHECK formatu",
-             "błędne wpisy zostają (same są sygnałem); sprawdzenie i dopasowanie do firmy są w ORG06 i ORG07."),
+             "błędne wpisy zostają (same są sygnałem); sprawdzenie i dopasowanie do firmy są w ORG03."),
             ("`RawRecordKey` w wersji (opcjonalny)",
              "każdą wersję da się odtworzyć ze źródła; wersje wpisane ręcznie mają NULL."),
         ],
@@ -510,7 +510,7 @@ OPISY = {
             ("Employer", "Firmy",
              "Jeden wiersz to jeden prawdziwy podmiot prawny, niezależnie od tego, ile ma kont na platformach. "
              "Zapisujemy nazwę urzędową, formę prawną, kraj rejestracji (z listy krajów w organizmie 1), aktualny status "
-             "i datę wpisu do rejestru. Dla tego wiersza liczymy Trust Score (organizmy 17 i 18)."),
+             "i datę wpisu do rejestru. Dla tego wiersza liczymy Trust Score (organizm 8)."),
             ("LegalForm", "Formy prawne",
              "Pełna nazwa, skrót i urzędowy kod z rejestru REGON, np. „Spółka z ograniczoną odpowiedzialnością” – „sp. z "
              "o.o.” – 117. Kod jest tekstem, bo zaczyna się od zera (019, 048, 099) – zapisany jako liczba straciłby to "
@@ -554,7 +554,7 @@ OPISY = {
         ],
         "skrot": "Employer jako podmiot prawny i cel Trust Score: identyfikatory w modelu „wiersz na numer”, PKD jako "
                  "przypisanie w czasie, historia sprawdzeń w rejestrach, kody urzędowe jako tekst; Country z ORG01. "
-                 "Employer ma najwięcej przychodzących kluczy w modelu (ORG07, ORG11, ORG12, ORG16–ORG19).",
+                 "Employer ma najwięcej przychodzących kluczy w modelu (ORG03, ORG05, ORG07, ORG08 i ORG09).",
         "decyzje": [
             ("`LegalFormCode CHAR(3)` (kod REGON) obok `LegalFormKey`",
              "kod urzędowy z zerem na początku jest tekstem z CHECK `REGEXP_LIKE(LegalFormCode, '^[0-9]{3}$')`; klucz "
@@ -601,8 +601,8 @@ OPISY = {
                     "od 1 listopada.",
         "tabele": [
             ("AccountEmployerLink", "Powiązania kont z firmami",
-             "Jeden wiersz to jedno twierdzenie „to konto należy do tej firmy” – konto z organizmu 5, firma z "
-             "organizmu 6. Zapisujemy sposób dopasowania, pewność od 0 do 1, kiedy połączyliśmy, kiedy cofnęliśmy i "
+             "Jeden wiersz to jedno twierdzenie „to konto należy do tej firmy” – konto z organizmu 2, firma z "
+             "organizmu 3. Zapisujemy sposób dopasowania, pewność od 0 do 1, kiedy połączyliśmy, kiedy cofnęliśmy i "
              "flagę „obowiązuje”. Cofniętego powiązania nie usuwamy. Baza pilnuje, żeby pewność była w zakresie 0–1, "
              "data cofnięcia nie była wcześniejsza niż data połączenia i żeby konto miało w danej chwili najwyżej jedno "
              "obowiązujące powiązanie."),
@@ -618,18 +618,18 @@ OPISY = {
              "przez firmę."),
             ("LinkChange", "Historia zmian powiązań",
              "Każda zmiana powiązania to nowy wiersz: co zmieniono, kiedy, dlaczego i kto to zrobił (użytkownik z "
-             "organizmu 19; puste, gdy zmienił program). Nic nie znika – nawet błędne połączenie zostaje w historii "
+             "organizmu 9; puste, gdy zmienił program). Nic nie znika – nawet błędne połączenie zostaje w historii "
              "razem z datą i powodem cofnięcia."),
             ("LinkChangeType", "Rodzaje zmian",
              "Cztery warianty: połączono, rozłączono, przeniesiono do innej firmy i zmieniono pewność."),
             ("AgencyClient", "Agencje i ich klienci",
-             "Agencja rekrutacyjna publikuje ogłoszenia dla wielu firm. Agencja jest w bazie zwykłą firmą z organizmu 6, "
+             "Agencja rekrutacyjna publikuje ogłoszenia dla wielu firm. Agencja jest w bazie zwykłą firmą z organizmu 3, "
              "więc ta tabela łączy dwie firmy ze sobą: jeden wiersz mówi „agencja A rekrutuje dla firmy B od … do …”, z "
              "flagą „współpraca trwa”. Baza nie pozwoli zapisać firmy jako agencji samej siebie, daty końca wcześniejszej "
              "niż data początku ani dwóch trwających współprac tej samej pary."),
         ],
-        "skrot": "AccountEmployerLink jako przypisanie w czasie (EmployerAccount z ORG05 ↔ Employer z ORG06) z pewnością, "
-                 "dowodami 1:N i dziennikiem zmian z autorem (SystemUser z ORG19); AgencyClient jako relacja "
+        "skrot": "AccountEmployerLink jako przypisanie w czasie (EmployerAccount z ORG02 ↔ Employer z ORG03) z pewnością, "
+                 "dowodami 1:N i dziennikiem zmian z autorem (SystemUser z ORG09); AgencyClient jako relacja "
                  "Employer–Employer w czasie (dwa klucze do tej samej tabeli).",
         "decyzje": [
             ("Powiązanie z `MatchConfidence` (0–1) i `MatchMethod`",
@@ -650,7 +650,7 @@ OPISY = {
         "luki": [
             "Okresy tej samej pary agencja–klient nie powinny na siebie nachodzić – wyzwalacz (jedną trwającą wymusza "
             "indeks).",
-            "Klucz do SystemUser (ORG19) jest w pliku 99 – do czasu połączenia organizmów baza nie sprawdza, czy autor "
+            "Klucz do SystemUser (ORG09) jest w pliku 99 – do czasu połączenia organizmów baza nie sprawdza, czy autor "
             "istnieje.",
         ],
     },
@@ -660,8 +660,8 @@ OPISY = {
             "jakich poziomów stanowiska dotyczy, w jakich trybach się pracuje, ilu osób firma szuka i w których "
             "miejscowościach.",
             "Samo ogłoszenie nie mówi jeszcze, czy praca naprawdę istnieje. Zapisujemy je dokładnie, żeby później "
-            "porównywać kolejne publikacje tego samego stanowiska (organizmy 11 i 12) i zestawiać je ze zgłoszeniami "
-            "kandydatów (organizmy 13–16). Warunki zatrudnienia i wymagania są w osobnych organizmach 9 i 10.",
+            "porównywać kolejne publikacje tego samego stanowiska (organizm 5) i zestawiać je ze zgłoszeniami "
+            "kandydatów (organizmy 6 i 7). Warunki zatrudnienia są w tym samym organizmie, a wymagania – w organizmie 5.",
         ],
         "przyklad": "Konto 77120 z pracuj.pl publikuje 3 listopada ogłoszenie numer 1004567 „Magazynier/ka – praca od "
                     "zaraz”. Ogłoszenie jest aktywne, firma szuka 3 osób, a ogłoszenie ma wygasnąć 3 grudnia. Poziomu "
@@ -671,9 +671,9 @@ OPISY = {
                     "3 listopada, z którego je odczytaliśmy.",
         "tabele": [
             ("JobPosting", "Ogłoszenia",
-             "Jeden wiersz to jedno ogłoszenie opublikowane przez jedno konto (konto z organizmu 5). Zapisujemy numer "
+             "Jeden wiersz to jedno ogłoszenie opublikowane przez jedno konto (konto z organizmu 2). Zapisujemy numer "
              "ogłoszenia w serwisie, aktualny tytuł, stan, liczbę poszukiwanych osób, datę pierwszej publikacji, "
-             "planowaną datę końca i surowy rekord, z którego powstało (organizm 4). Poziomów i trybów pracy tu nie ma, "
+             "planowaną datę końca i surowy rekord, z którego powstało (organizm 2). Poziomów i trybów pracy tu nie ma, "
              "bo jedno ogłoszenie ma ich kilka – są w osobnych tabelach. Baza pilnuje, żeby data końca nie była przed "
              "datą publikacji, a liczba osób była większa od zera."),
             ("PostingStatus", "Stany ogłoszenia",
@@ -704,13 +704,13 @@ OPISY = {
              "Województwo wybieramy z listy, a nie wpisujemy – inaczej „Małopolska” i „małopolskie” byłyby dwoma "
              "różnymi regionami. W jednym kraju nazwa i kod nie mogą się powtórzyć."),
         ],
-        "skrot": "JobPosting (N:1 EmployerAccount z ORG05, opcjonalnie RawRecord z ORG04) z bieżącymi atrybutami "
+        "skrot": "JobPosting (N:1 EmployerAccount z ORG02, opcjonalnie RawRecord z ORG02) z bieżącymi atrybutami "
                  "ogłoszenia; poziomy, tryby pracy i lokalizacje jako M:N; Location z kodem TERYT SIMC i Region z kodem "
                  "województwa (oba N:1 Country z ORG01). JobPosting to najczęściej wskazywana tabela modelu "
-                 "(ORG09–ORG14).",
+                 "(ORG04, ORG05 i ORG06).",
         "decyzje": [
             ("Ogłoszenie przypięte do konta, nie do firmy",
-             "firmę ustala się przez AccountEmployerLink (ORG07), więc przeniesienie konta do innej firmy nie wymaga "
+             "firmę ustala się przez AccountEmployerLink (ORG03), więc przeniesienie konta do innej firmy nie wymaga "
              "zmian w ogłoszeniach."),
             ("Poziom i tryb pracy jako M:N (`PostingSeniority`, `PostingWorkMode`) zamiast kolumn w JobPosting",
              "„Mid/Senior” i „hybrydowa albo zdalna” zapisujemy bez łączenia tekstów; brak informacji to brak wierszy, "
@@ -718,15 +718,15 @@ OPISY = {
             ("`SIMCCode CHAR(7)` UNIQUE i `RegionCode CHAR(2)` z REGEXP CHECK",
              "jednoznaczne miejscowości bez sztucznego UQ na nazwie; kody urzędowe są tekstem i nie są kluczem."),
             ("`SeniorityLevel.SeniorityRank`",
-             "poziomy porównujemy liczbowo; to podstawa licznika `SeniorityVariantCount` w ORG12."),
-            ("`PostingTitle` przechowuje tylko bieżący tytuł; wersje treści i tytułów są w ORG11",
+             "poziomy porównujemy liczbowo; to podstawa licznika `SeniorityVariantCount` w ORG05."),
+            ("`PostingTitle` przechowuje tylko bieżący tytuł; wersje treści i tytułów są w ORG05",
              "tytuł jest zapisany dwa razy (tu i w `PostingVersion.VersionTitle`) – pytanie do prowadzącego."),
         ],
         "luki": [
             "`ExternalPostingId` jest unikalny w obrębie konta, a nie całej platformy – pełna unikalność wymagałaby "
             "SourcePlatformKey w JobPosting albo wyzwalacza.",
             "Region miejscowości powinien leżeć w tym samym kraju co miejscowość – wymaga wyzwalacza.",
-            "`PostingStatusKey` powinien wynikać z ostatniego zdarzenia w ORG11 – program musi aktualizować oba miejsca.",
+            "`PostingStatusKey` powinien wynikać z ostatniego zdarzenia w ORG05 – program musi aktualizować oba miejsca.",
         ],
     },
     9: {
@@ -735,7 +735,7 @@ OPISY = {
             "dodatkami. Ten organizm zapisuje te informacje osobno dla każdego ogłoszenia, razem z historią zmian "
             "widełek.",
             "Warunki są ważne dla oceny firmy. Brak widełek wynagrodzenia albo ich zmiana – między kolejnymi publikacjami "
-            "albo przy edycji tego samego ogłoszenia – to sygnały, które liczymy w organizmie 17.",
+            "albo przy edycji tego samego ogłoszenia – to sygnały, które liczymy w organizmie 8.",
         ],
         "przyklad": "Ogłoszenie „Magazynier/ka” na pracuj.pl daje do wyboru dwie umowy: umowę o pracę za 5 200–6 000 zł "
                     "brutto miesięcznie albo umowę zlecenie za 32–36 zł brutto za godzinę. To dwa wiersze – po jednym "
@@ -746,7 +746,7 @@ OPISY = {
                     "widełek też jest informacją.",
         "tabele": [
             ("PostingSalary", "Umowy i wynagrodzenia w ogłoszeniu",
-             "Jeden wiersz to jeden rodzaj umowy w jednym ogłoszeniu (ogłoszenie z organizmu 8) z widełkami: kwota od, "
+             "Jeden wiersz to jeden rodzaj umowy w jednym ogłoszeniu (ogłoszenie z organizmu 4) z widełkami: kwota od, "
              "kwota do, waluta, okres (np. miesięcznie), to, czy kwota jest brutto, oraz daty od–do i flaga "
              "„aktualne”. Jedno ogłoszenie może mieć kilka umów, ale każdy rodzaj umowy jest aktualny tylko raz. Kwoty "
              "mogą być puste, gdy firma nie podała widełek. Baza pilnuje, żeby kwoty nie były ujemne, kwota „od” nie "
@@ -768,7 +768,7 @@ OPISY = {
             ("BenefitCategory", "Grupy benefitów",
              "Pięć grup: zdrowie, sport i rekreacja, rozwój, elastyczność i finanse."),
         ],
-        "skrot": "PostingSalary (N:1 JobPosting z ORG08) – wiele umów na ogłoszenie, każda z widełkami i historią "
+        "skrot": "PostingSalary (N:1 JobPosting z ORG04) – wiele umów na ogłoszenie, każda z widełkami i historią "
                  "(`ValidFrom`/`ValidTo`/`IsCurrent`); benefity jako M:N JobPosting–Benefit przez PostingBenefit; "
                  "słowniki walut (kod ISO), rodzajów umów, okresów i grup benefitów.",
         "decyzje": [
@@ -784,10 +784,10 @@ OPISY = {
              "walut nie modelujemy."),
             ("Benefit jako słownik z grupą",
              "benefity są porównywalne między firmami; nowe nazwy z tekstu ogłoszeń trzeba dopisać do słownika albo "
-             "przypisywać jak SkillSynonym w ORG10."),
+             "przypisywać jak SkillSynonym w ORG05."),
         ],
         "luki": [
-            "Benefity (tu) oraz wymagania i obowiązki (ORG10) nie mają historii zmian – przy edycji ogłoszenia program "
+            "Benefity (tu) oraz wymagania i obowiązki (ORG05) nie mają historii zmian – przy edycji ogłoszenia program "
             "je nadpisuje (do decyzji: czy też je wersjonować).",
         ],
     },
@@ -808,7 +808,7 @@ OPISY = {
                     "przyjmowanie dostaw”.",
         "tabele": [
             ("PostingRequirement", "Wymagania w ogłoszeniu",
-             "Jeden wiersz to jedno wymaganie w jednym ogłoszeniu (ogłoszenie z organizmu 8): która umiejętność, czy "
+             "Jeden wiersz to jedno wymaganie w jednym ogłoszeniu (ogłoszenie z organizmu 4): która umiejętność, czy "
              "jest wymagana, czy mile widziana, na jakim poziomie (jeśli podano), ile lat doświadczenia (jeśli podano, "
              "nie mniej niż zero) i skąd to wiemy. Ta sama umiejętność może wystąpić w ogłoszeniu tylko raz."),
             ("RequirementLevel", "Ważność wymagania", "Dwa warianty: wymagane i mile widziane."),
@@ -833,7 +833,7 @@ OPISY = {
              "Obowiązki to zwykle zdania, a nie wartości z listy, więc zapisujemy je jako tekst: jeden wiersz to jedno "
              "zdanie z ogłoszenia i informacja, skąd je mamy."),
         ],
-        "skrot": "Wymagania jako M:N JobPosting (ORG08) – Skill przez PostingRequirement z atrybutami (ważność, poziom, "
+        "skrot": "Wymagania jako M:N JobPosting (ORG04) – Skill przez PostingRequirement z atrybutami (ważność, poziom, "
                  "lata doświadczenia, źródło informacji); słownik umiejętności z grupami, skalami poziomów dla każdej "
                  "grupy i synonimami; obowiązki jako tekst.",
         "decyzje": [
@@ -847,7 +847,7 @@ OPISY = {
              "rozstrzygnąć ręcznie."),
             ("`ExtractionMethod` przy wymaganiu i obowiązku",
              "sygnały można liczyć tylko z pewnych źródeł albo porównać jakość AI z regułami."),
-            ("`MinYearsExperience` obok poziomów z ORG08, z CHECK `MinYearsExperience >= 0`",
+            ("`MinYearsExperience` obok poziomów z ORG04, z CHECK `MinYearsExperience >= 0`",
              "sprzeczności typu junior + 5 lat wykrywa zwykłe zapytanie."),
             ("Obowiązki jako zdania (`PostingResponsibility`)",
              "pełna informacja, ale bez porównań słownikowych – pytanie do prowadzącego."),
@@ -874,9 +874,9 @@ OPISY = {
                     "zgodę na przyszłe rekrutacje.",
         "tabele": [
             ("PostingEvent", "Zdarzenia ogłoszenia",
-             "Jeden wiersz to jedno zdarzenie w życiu ogłoszenia (ogłoszenie z organizmu 8): co się stało, kiedy, skąd o "
-             "tym wiemy, w której dostawie przyszła informacja (organizm 4) i – jeśli zdarzenie wpisał człowiek – kto "
-             "(użytkownik z organizmu 19). Do tej tabeli tylko dopisujemy: niczego nie zmieniamy ani nie usuwamy."),
+             "Jeden wiersz to jedno zdarzenie w życiu ogłoszenia (ogłoszenie z organizmu 4): co się stało, kiedy, skąd o "
+             "tym wiemy, w której dostawie przyszła informacja (organizm 2) i – jeśli zdarzenie wpisał człowiek – kto "
+             "(użytkownik z organizmu 9). Do tej tabeli tylko dopisujemy: niczego nie zmieniamy ani nie usuwamy."),
             ("PostingEventType", "Rodzaje zdarzeń",
              "Siedem wariantów: opublikowano, edytowano treść, odświeżono (podbito – ogłoszenie wraca na górę listy), "
              "wygasło, zamknięto przed terminem, opublikowano ponownie i usunięto."),
@@ -890,7 +890,7 @@ OPISY = {
              "może się powtórzyć, aktualna jest jedna wersja, a koniec wersji musi być później niż jej początek."),
             ("BoilerplatePattern", "Powtarzalne fragmenty tekstu",
              "Fragment, który powtarza się w wielu ogłoszeniach, np. klauzula RODO albo stopka „O nas”. Fragment może "
-             "być ogólny albo należeć do jednej firmy (firma z organizmu 6). Zapisujemy jego rodzaj i treść albo wzorzec, "
+             "być ogólny albo należeć do jednej firmy (firma z organizmu 3). Zapisujemy jego rodzaj i treść albo wzorzec, "
              "po którym program go rozpoznaje."),
             ("BoilerplateType", "Rodzaje fragmentów",
              "Cztery warianty: stopka „O nas”, klauzula RODO, zgoda na przyszłe rekrutacje i formatowanie HTML."),
@@ -898,14 +898,14 @@ OPISY = {
              "Jedna wersja treści zawiera kilka fragmentów, a ten sam fragment występuje w wielu wersjach. Jeden wiersz "
              "to para „wersja – znaleziony fragment”."),
         ],
-        "skrot": "Oś czasu ogłoszenia: PostingEvent (dziennik zdarzeń, tylko INSERT, opcjonalnie z DataDelivery z ORG04 i "
-                 "SystemUser z ORG19) i PostingVersion (wersje treści w CLOB ze skrótem, okresami i flagą aktualnej); "
-                 "powtarzalne fragmenty przez BoilerplatePattern (ogólny albo firmowy – Employer z ORG06) i "
+        "skrot": "Oś czasu ogłoszenia: PostingEvent (dziennik zdarzeń, tylko INSERT, opcjonalnie z DataDelivery z ORG02 i "
+                 "SystemUser z ORG09) i PostingVersion (wersje treści w CLOB ze skrótem, okresami i flagą aktualnej); "
+                 "powtarzalne fragmenty przez BoilerplatePattern (ogólny albo firmowy – Employer z ORG03) i "
                  "VersionBoilerplate (M:N).",
         "decyzje": [
             ("PostingEvent tylko do dopisywania",
              "pełna oś czasu dla sygnałów (odświeżenia, zniknięcia, powroty); stan bieżący w "
-             "`JobPosting.PostingStatusKey` (ORG08) trzeba aktualizować razem z dopisaniem zdarzenia."),
+             "`JobPosting.PostingStatusKey` (ORG04) trzeba aktualizować razem z dopisaniem zdarzenia."),
             ("`EventSource` i `SystemUserKey` w zdarzeniu",
              "odróżniamy zdarzenia od platformy, wykryte przez nas i wpisane ręcznie – z autorem; mają różną "
              "wiarygodność."),
@@ -916,7 +916,7 @@ OPISY = {
              "wzorce ogólne (NULL) i firmowe w jednej tabeli; dopasowanie wykonuje program, a wynik zapisuje w "
              "VersionBoilerplate."),
             ("Rodzaj „Zgoda na przyszłe rekrutacje” w `BoilerplateType`",
-             "obecność fragmentu staje się sygnałem zbierania CV na zapas (ORG17)."),
+             "obecność fragmentu staje się sygnałem zbierania CV na zapas (ORG08)."),
         ],
         "luki": [
             "Zasada „tylko dopisujemy” nie jest wymuszona schematem – wymusimy ją uprawnieniami (konto programu z "
@@ -944,7 +944,7 @@ OPISY = {
                     "31 odświeżeń, 2 platformy, 1 poziom stanowiska.",
         "tabele": [
             ("SimilarityPair", "Pary podobnych ogłoszeń",
-             "Jeden wiersz to dwa ogłoszenia (oba z organizmu 8), które są do siebie podobne: rodzaj powtórki, metoda w "
+             "Jeden wiersz to dwa ogłoszenia (oba z organizmu 4), które są do siebie podobne: rodzaj powtórki, metoda w "
              "konkretnej wersji, którą to policzyliśmy, podobieństwo od 0 do 1 i data wykrycia. Para jest zapisywana "
              "tylko raz – wcześniejsze ogłoszenie jest zawsze pierwsze – a ta sama para policzona tą samą wersją metody "
              "nie może się powtórzyć."),
@@ -960,7 +960,7 @@ OPISY = {
              "wersji każdej metody korzystamy w danej chwili. Dzięki wersjom wszystko można przeliczyć od nowa i porównać "
              "wyniki starej i nowej wersji."),
             ("PostingFamily", "Rodziny ogłoszeń",
-             "Jedna rodzina to jedno stanowisko jednej firmy (firma z organizmu 6) w czasie, np. „Księgowa, Kraków”. "
+             "Jedna rodzina to jedno stanowisko jednej firmy (firma z organizmu 3) w czasie, np. „Księgowa, Kraków”. "
              "Zapisujemy opis stanowiska oraz datę pierwszej i ostatniej publikacji. Ostatnia nie może być wcześniejsza "
              "niż pierwsza."),
             ("FamilyMember", "Ogłoszenia w rodzinach",
@@ -974,9 +974,9 @@ OPISY = {
              "Każde obliczenie to nowy wiersz, więc widać, jak rodzina zmienia się w czasie. Jednego dnia rodzina ma "
              "jeden wiersz, a liczby nie mogą być ujemne."),
         ],
-        "skrot": "Podobieństwo jako relacja dwóch ogłoszeń (SimilarityPair: dwa klucze do JobPosting z ORG08, CHECK "
+        "skrot": "Podobieństwo jako relacja dwóch ogłoszeń (SimilarityPair: dwa klucze do JobPosting z ORG04, CHECK "
                  "First < Second) liczona metodą w wersji (SimilarityMethod 1:N SimilarityMethodVersion); rodziny "
-                 "PostingFamily (Employer z ORG06) przez FamilyMember jako przypisanie w czasie i stany na dzień w "
+                 "PostingFamily (Employer z ORG03) przez FamilyMember jako przypisanie w czasie i stany na dzień w "
                  "FamilyLifecycle.",
         "decyzje": [
             ("CHECK `FirstJobPostingKey < SecondJobPostingKey` + UQ(First, Second, MethodVersion)",
@@ -995,8 +995,8 @@ OPISY = {
              "dane wyliczalne z członków rodziny trzymane dla wygody – program aktualizuje je przy dodaniu ogłoszenia."),
         ],
         "luki": [
-            "Ogłoszenia jednej rodziny powinny pochodzić z kont powiązanych z firmą rodziny (ścieżka przez ORG05 i "
-            "ORG07) – reguła tylko w programie.",
+            "Ogłoszenia jednej rodziny powinny pochodzić z kont powiązanych z firmą rodziny (ścieżka przez ORG02 i "
+            "ORG03) – reguła tylko w programie.",
         ],
     },
     13: {
@@ -1021,9 +1021,9 @@ OPISY = {
              "pierwszy raz się pojawił. Ta sama osoba na dwóch platformach to dla nas dwa różne pseudonimy – celowo ich "
              "nie łączymy. Na jednej platformie pseudonim nie może się powtórzyć."),
             ("Application", "Aplikacje",
-             "Jeden wiersz to jedna aplikacja jednego pseudonimu na jedno ogłoszenie (ogłoszenie z organizmu 8), "
+             "Jeden wiersz to jedna aplikacja jednego pseudonimu na jedno ogłoszenie (ogłoszenie z organizmu 4), "
              "potwierdzona przez platformę: kiedy wysłano aplikację i w której dostawie przyszła ta informacja "
-             "(organizm 4). Ten sam pseudonim może zaaplikować na jedno ogłoszenie tylko raz. Aplikacja ma własny numer, "
+             "(organizm 2). Ten sam pseudonim może zaaplikować na jedno ogłoszenie tylko raz. Aplikacja ma własny numer, "
              "bo odwołują się do niej przypomnienia – jak wizyta do lekarza w konkretnej placówce."),
             ("ApplicationStatusChange", "Historia stanów aplikacji",
              "Każda zmiana stanu aplikacji to nowy wiersz: nowy stan, data i flaga „aktualny”. Stan aktualny ma flagę 1 i "
@@ -1042,10 +1042,10 @@ OPISY = {
              "się powtórzyć, a pokazywana jest jedna wersja."),
             ("ConsentType", "Rodzaje zgód",
              "Na co kandydat się zgadza: przypomnienia o wyniku rekrutacji albo zbieranie cech urządzenia (potrzebne do "
-             "sprawdzenia zgłoszenia w organizmie 15)."),
+             "sprawdzenia zgłoszenia w organizmie 7)."),
         ],
         "skrot": "Minimum danych: kandydat tylko jako CandidatePseudonym (UQ w obrębie SourcePlatform z ORG01); "
-                 "Application (N:1 JobPosting z ORG08, opcjonalnie DataDelivery z ORG04) z historią stanów i flagą "
+                 "Application (N:1 JobPosting z ORG04, opcjonalnie DataDelivery z ORG02) z historią stanów i flagą "
                  "aktualnego; zgody jako dziennik decyzji wskazujący wersję tekstu.",
         "decyzje": [
             ("Brak danych osobowych – tylko pseudonim od platformy",
@@ -1061,12 +1061,12 @@ OPISY = {
              "rozliczalność RODO: wiadomo, na jaką treść wyrażono zgodę; wycofanie to nowy wiersz `IsGranted = 0`; "
              "pokazywaną wersję tekstu pilnuje indeks „jedna na rodzaj zgody”."),
             ("`Application.DataDeliveryKey`",
-             "pochodzenie potwierdzenia aplikacji – podstawa sprawdzenia „Dowód aplikacji” w ORG15."),
+             "pochodzenie potwierdzenia aplikacji – podstawa sprawdzenia „Dowód aplikacji” w ORG07."),
         ],
         "luki": [
             "Pseudonim aplikacji powinien pochodzić z tej samej platformy co ogłoszenie (platforma ogłoszenia jest dwa "
             "kroki dalej: JobPosting → EmployerAccount → SourcePlatform) – wymaga wyzwalacza.",
-            "Wysyłanie przypomnień tylko przy aktualnej zgodzie to reguła programu (ORG14) – baza jej nie sprawdza.",
+            "Wysyłanie przypomnień tylko przy aktualnej zgodzie to reguła programu (ORG06) – baza jej nie sprawdza.",
         ],
     },
     14: {
@@ -1075,7 +1075,7 @@ OPISY = {
             "albo zatrudnienie. Kandydat wysyła je przez nasz widżet – sam z siebie albo w odpowiedzi na "
             "przypomnienie. Ten organizm zapisuje zgłoszenia i przypomnienia.",
             "Pojedyncze zgłoszenie nie jest jeszcze dowodem – to jedna, niesprawdzona informacja. Dowodem staje się "
-            "dopiero wiele zgłoszeń po sprawdzeniu w organizmie 15. Zbieramy też sukcesy: każda firma komuś odmawia, "
+            "dopiero wiele zgłoszeń po sprawdzeniu w organizmie 7. Zbieramy też sukcesy: każda firma komuś odmawia, "
             "więc liczy się odsetek, a nie same porażki.",
         ],
         "przyklad": "30 dni po aplikacji, 4 grudnia, prosimy platformę o wysłanie przypomnienia numer 1 do osoby z "
@@ -1085,8 +1085,8 @@ OPISY = {
                     "zmienia się na „Kandydat odpowiedział”.",
         "tabele": [
             ("RecruitmentReport", "Zgłoszenia wyniku rekrutacji",
-             "Jeden wiersz to jedno zgłoszenie: kto zgłasza (pseudonim z organizmu 13), którego ogłoszenia dotyczy "
-             "(organizm 8), jaki był wynik, na którym etapie rekrutacja się skończyła, jak przyszło zgłoszenie, po "
+             "Jeden wiersz to jedno zgłoszenie: kto zgłasza (pseudonim z organizmu 6), którego ogłoszenia dotyczy "
+             "(organizm 4), jaki był wynik, na którym etapie rekrutacja się skończyła, jak przyszło zgłoszenie, po "
              "którym przypomnieniu (jeśli po przypomnieniu) i kiedy. Zgłoszeń tylko przybywa – niczego nie poprawiamy. "
              "Jeśli kandydat zmieni zdanie, przychodzi nowe zgłoszenie."),
             ("ReportOutcome", "Wyniki rekrutacji",
@@ -1100,31 +1100,31 @@ OPISY = {
              "Dwa warianty: formularz w widżecie (kandydat zgłasza sam z siebie) i odpowiedź na przypomnienie."),
             ("Reminder", "Przypomnienia",
              "Przypomnienie wysyła platforma na naszą prośbę – my nie znamy danych kontaktowych kandydata. Jeden wiersz "
-             "to jedno przypomnienie do jednej aplikacji (organizm 13), czyli do pary „kandydat – ogłoszenie”: jego "
+             "to jedno przypomnienie do jednej aplikacji (organizm 6), czyli do pary „kandydat – ogłoszenie”: jego "
              "numer (od 1), stan i data zlecenia. Ta sama aplikacja nie może mieć dwóch przypomnień o tym samym numerze."),
             ("ReminderStatus", "Stany przypomnienia",
              "Cztery warianty: zlecone platformie, dostarczone, bez odpowiedzi i „kandydat odpowiedział”."),
         ],
-        "skrot": "RecruitmentReport – zdarzenie od kandydata (CandidatePseudonym z ORG13) o ogłoszeniu (JobPosting z "
-                 "ORG08) z wynikiem, etapem i kanałem, opcjonalnie powiązane z Reminder; Reminder (N:1 Application z "
-                 "ORG13 – para kandydat i ogłoszenie) z numerem i stanem.",
+        "skrot": "RecruitmentReport – zdarzenie od kandydata (CandidatePseudonym z ORG06) o ogłoszeniu (JobPosting z "
+                 "ORG04) z wynikiem, etapem i kanałem, opcjonalnie powiązane z Reminder; Reminder (N:1 Application z "
+                 "ORG06 – para kandydat i ogłoszenie) z numerem i stanem.",
         "decyzje": [
             ("Zgłoszenia tylko do dopisywania",
              "zmiana zdania to nowy wiersz; do oceny bierzemy ostatnie zgłoszenie pary (pseudonim, ogłoszenie) albo "
              "wszystkie – pytanie do prowadzącego."),
             ("Zgłoszenie wskazuje pseudonim i ogłoszenie, a nie Application",
-             "zgłoszenie może przyjść, zanim platforma potwierdzi aplikację (ORG15: wynik „Za wcześnie”) albo bez niej "
-             "(ORG15 je odrzuci); powiązanie z aplikacją to złączenie po (pseudonim, ogłoszenie)."),
+             "zgłoszenie może przyjść, zanim platforma potwierdzi aplikację (ORG07: wynik „Za wcześnie”) albo bez niej "
+             "(ORG07 je odrzuci); powiązanie z aplikacją to złączenie po (pseudonim, ogłoszenie)."),
             ("`RecruitmentStage.StageRank`",
              "zestawienia typu „na którym etapie firmy milkną” bez porównywania tekstów."),
             ("Reminder z UQ(ApplicationKey, ReminderNumber) i CHECK `ReminderNumber >= 1`",
              "kolejne przypomnienia ponumerowane bez duplikatów; wysyła je platforma, więc nie przechowujemy kontaktu."),
         ],
         "luki": [
-            "Przypomnienie wolno zlecić tylko przy aktualnej zgodzie na przypomnienia (ORG13) – reguła programu.",
+            "Przypomnienie wolno zlecić tylko przy aktualnej zgodzie na przypomnienia (ORG06) – reguła programu.",
             "`ReminderKey` zgłoszenia powinien należeć do aplikacji tego samego pseudonimu i ogłoszenia – wymaga "
             "wyzwalacza.",
-            "Zasada „tylko dopisujemy” do wymuszenia uprawnieniami, jak w ORG11.",
+            "Zasada „tylko dopisujemy” do wymuszenia uprawnieniami, jak w ORG05.",
         ],
     },
     15: {
@@ -1145,7 +1145,7 @@ OPISY = {
                     "tylko jako skrót jego cech, z datą usunięcia za 90 dni.",
         "tabele": [
             ("ReportCheck", "Wyniki sprawdzeń",
-             "Jeden wiersz to wynik jednego sprawdzenia jednego zgłoszenia (zgłoszenie z organizmu 14): rodzaj "
+             "Jeden wiersz to wynik jednego sprawdzenia jednego zgłoszenia (zgłoszenie z organizmu 6): rodzaj "
              "sprawdzenia, wynik, data i szczegóły, np. „aplikacja 34 dni temu”. Nowy rodzaj sprawdzenia to nowy wiersz "
              "na liście rodzajów, a nie nowa tabela."),
             ("CheckType", "Rodzaje sprawdzeń",
@@ -1158,7 +1158,7 @@ OPISY = {
              "aplikacji)."),
             ("ReportVerdict", "Oceny zgłoszeń",
              "Jeden wiersz to jedna ocena zgłoszenia: decyzja, waga od 0 do 1 (ile zgłoszenie znaczy dla Trust Score), "
-             "wersja reguł, data, flaga „aktualna” i – jeśli oceniał człowiek – kto (użytkownik z organizmu 19). "
+             "wersja reguł, data, flaga „aktualna” i – jeśli oceniał człowiek – kto (użytkownik z organizmu 9). "
              "Zgłoszenie można ocenić ponownie, gdy przyjdą nowe dane albo zmienią się reguły – wtedy powstaje nowy "
              "wiersz z flagą 1, a stary dostaje flagę 0 i zostaje."),
             ("VerdictDecision", "Decyzje",
@@ -1176,8 +1176,8 @@ OPISY = {
              "z jednego urządzenia może przyjść wiele zgłoszeń – tak wykrywamy jedną osobę udającą wielu kandydatów."),
         ],
         "skrot": "Weryfikacja jako zestaw niezależnych testów (ReportCheck: zgłoszenie × rodzaj × wynik) i historia ocen "
-                 "(ReportVerdict z wagą, flagą aktualnej, wersją reguł z VerdictRuleSet i autorem z ORG19) dla "
-                 "RecruitmentReport z ORG14; urządzenia jako skróty z terminem usunięcia.",
+                 "(ReportVerdict z wagą, flagą aktualnej, wersją reguł z VerdictRuleSet i autorem z ORG09) dla "
+                 "RecruitmentReport z ORG06; urządzenia jako skróty z terminem usunięcia.",
         "decyzje": [
             ("Jedna tabela `ReportCheck` dla wszystkich rodzajów sprawdzeń",
              "nowe sprawdzenie bez zmiany schematu; szczegóły jako tekst (`CheckDetails`) zamiast osobnych kolumn – "
@@ -1193,7 +1193,7 @@ OPISY = {
              "nie przechowujemy cech urządzenia; usuwanie po terminie wymaga zadania okresowego (`DBMS_SCHEDULER`), a "
              "przed usunięciem urządzenia trzeba usunąć jego wiersze ReportDevice (albo dodać `ON DELETE CASCADE`)."),
             ("UNIQUE na `ReportDevice.RecruitmentReportKey`",
-             "urządzenie 1:N zgłoszenia – podstawa wzorca „jedno urządzenie, wiele pseudonimów” w ORG16."),
+             "urządzenie 1:N zgłoszenia – podstawa wzorca „jedno urządzenie, wiele pseudonimów” w ORG07."),
         ],
         "luki": [
             "Ocena „Przyjęte” powinna wymagać kompletu sprawdzeń – reguła programu, baza tego nie sprawdza.",
@@ -1214,11 +1214,11 @@ OPISY = {
                     "pseudonimów” z okresem 20:00–23:00 i liczbą 12 zgłoszeń, a w historii stanów – wpis „Nowy” (bez "
                     "autora, bo zrobił to program). Wszystkie 12 zgłoszeń zapisujemy przy alercie. Moderator przejmuje "
                     "alert (wpis „W moderacji” z jego kontem) i potwierdza nadużycie (wpis „Potwierdzone nadużycie” – "
-                    "teraz to on ma flagę „aktualny”). Te 12 zgłoszeń dostaje w organizmie 15 nową ocenę „Odrzucone”, "
+                    "teraz to on ma flagę „aktualny”). Te 12 zgłoszeń dostaje w organizmie 7 nową ocenę „Odrzucone”, "
                     "więc nie obniży wyniku firmy.",
         "tabele": [
             ("AbuseAlert", "Alerty o nadużyciach",
-             "Jeden wiersz to jeden alert o jednej firmie (firma z organizmu 6): rodzaj podejrzanego wzorca, początek i "
+             "Jeden wiersz to jeden alert o jednej firmie (firma z organizmu 3): rodzaj podejrzanego wzorca, początek i "
              "koniec okresu, w którym przyszły zgłoszenia, data wykrycia i liczba zgłoszeń. Stanu alertu tu nie ma – "
              "jest w historii stanów. Baza pilnuje, żeby koniec okresu nie był przed jego początkiem."),
             ("AlertType", "Rodzaje podejrzanych wzorców",
@@ -1228,13 +1228,13 @@ OPISY = {
              "Cztery warianty: nowy, w moderacji, potwierdzone nadużycie i fałszywy alarm."),
             ("AlertStatusChange", "Historia stanów alertu",
              "Każda zmiana stanu alertu to nowy wiersz: nowy stan, kiedy, uzasadnienie i kto zmienił (użytkownik z "
-             "organizmu 19; puste, gdy program). Aktualny stan ma flagę 1 i baza pilnuje, żeby był tylko jeden."),
+             "organizmu 9; puste, gdy program). Aktualny stan ma flagę 1 i baza pilnuje, żeby był tylko jeden."),
             ("AlertReport", "Zgłoszenia objęte alertem",
              "Jeden alert obejmuje wiele zgłoszeń, a jedno zgłoszenie może trafić do kilku alertów. Dlatego to osobna "
-             "tabela par „alert – zgłoszenie” (zgłoszenie z organizmu 14). Para nie może się powtórzyć."),
+             "tabela par „alert – zgłoszenie” (zgłoszenie z organizmu 6). Para nie może się powtórzyć."),
         ],
-        "skrot": "AbuseAlert (N:1 Employer z ORG06) – wykryty wzorzec w oknie czasowym; stan w AlertStatusChange (historia "
-                 "z autorem z ORG19 i flagą aktualnego); AlertReport jako M:N AbuseAlert–RecruitmentReport (ORG14).",
+        "skrot": "AbuseAlert (N:1 Employer z ORG03) – wykryty wzorzec w oknie czasowym; stan w AlertStatusChange (historia "
+                 "z autorem z ORG09 i flagą aktualnego); AlertReport jako M:N AbuseAlert–RecruitmentReport (ORG06).",
         "decyzje": [
             ("Alert zawsze dotyczy firmy (`EmployerKey` wymagany)",
              "proste zestawienia dla firmy; wzorce na poziomie platformy albo samego urządzenia nie mają gdzie trafić – "
@@ -1248,9 +1248,9 @@ OPISY = {
              "później."),
         ],
         "luki": [
-            "Zgłoszenia w alercie powinny dotyczyć ogłoszeń firmy z alertu (ścieżka przez ORG08, ORG05 i ORG07) – "
+            "Zgłoszenia w alercie powinny dotyczyć ogłoszeń firmy z alertu (ścieżka przez ORG04, ORG02 i ORG03) – "
             "reguła programu.",
-            "Potwierdzenie nadużycia nie zmienia samo ocen w ORG15 – program musi dopisać nowe ReportVerdict.",
+            "Potwierdzenie nadużycia nie zmienia samo ocen w ORG07 – program musi dopisać nowe ReportVerdict.",
         ],
     },
     17: {
@@ -1269,7 +1269,7 @@ OPISY = {
                     "dla zatrudnień, widełek i wieku firmy – lepiej.",
         "tabele": [
             ("SignalSnapshot", "Stany sygnałów na dany dzień",
-             "Jeden wiersz to stan jednej firmy (firma z organizmu 6) na jeden dzień. Sam wiersz zawiera tylko firmę i "
+             "Jeden wiersz to stan jednej firmy (firma z organizmu 3) na jeden dzień. Sam wiersz zawiera tylko firmę i "
              "datę – wartości sygnałów są w osobnej tabeli. Firma ma najwyżej jeden stan na dzień."),
             ("SignalValue", "Wartości sygnałów",
              "Jeden wiersz to wartość jednego sygnału w jednym stanie, np. „odsetek ogłoszeń będących powtórkami = 38”, "
@@ -1288,9 +1288,9 @@ OPISY = {
              "listy – wcześniej była wpisywana tekstem, więc „%”, „proc.” i „procent” byłyby trzema różnymi "
              "jednostkami."),
         ],
-        "skrot": "Sygnały w modelu EAV: SignalSnapshot (Employer z ORG06 × dzień, UQ) 1:N SignalValue (SignalType × "
+        "skrot": "Sygnały w modelu EAV: SignalSnapshot (Employer z ORG03 × dzień, UQ) 1:N SignalValue (SignalType × "
                  "wartość × liczba danych); SignalType z jednostką ze słownika MeasureUnit, kierunkiem "
-                 "(`HigherIsBetter`) i grupą. ORG18 wskazuje SignalSnapshot i SignalType.",
+                 "(`HigherIsBetter`) i grupą. ORG08 wskazuje SignalSnapshot i SignalType.",
         "decyzje": [
             ("Wartości w wierszach (EAV) zamiast kolumny na sygnał",
              "nowy sygnał bez `ALTER TABLE`; koszt: wszystkie wartości jako NUMBER(12,4) i zapytania z `PIVOT` do "
@@ -1300,7 +1300,7 @@ OPISY = {
             ("Słownik `MeasureUnit` zamiast wpisywanej z palca jednostki",
              "jednostka wybierana, a nie wpisywana; skrót do wyświetlania (`MeasureUnitSymbol`) w jednym miejscu."),
             ("`BasedOnCount`",
-             "wiarygodność zależy od liczby danych – metoda w ORG18 może pomijać sygnały poniżej progu."),
+             "wiarygodność zależy od liczby danych – metoda w ORG08 może pomijać sygnały poniżej progu."),
             ("`HigherIsBetter` jako flaga w słowniku",
              "metoda punktowania nie musi znać znaczenia sygnału – kierunek jest daną."),
         ],
@@ -1312,7 +1312,7 @@ OPISY = {
     18: {
         "o_czym": [
             "Trust Score to ocena wiarygodności firmy od 0 do 100. Nie jest stałą cechą firmy, tylko wynikiem "
-            "policzonym konkretną metodą, w konkretnym dniu, na konkretnym stanie sygnałów z organizmu 17. Dlatego przy "
+            "policzonym konkretną metodą, w konkretnym dniu, na konkretnym stanie sygnałów z organizmu 8. Dlatego przy "
             "każdym wyniku zapisujemy metodę, pewność (od 0 do 1) i 2–3 najważniejsze powody, które zobaczy kandydat i "
             "firma.",
             "To, co widzi kandydat, zapisujemy osobno od wyniku roboczego. Nie każdy wynik wolno od razu pokazać: przy "
@@ -1329,7 +1329,7 @@ OPISY = {
                     "flagę 0, a nowy wiersz – stan „Wycofany po odwołaniu”.",
         "tabele": [
             ("TrustScore", "Wyniki (robocze)",
-             "Jeden wiersz to jedno policzenie wyniku: na jakim stanie sygnałów (organizm 17), jaką metodą, wynik od 0 "
+             "Jeden wiersz to jedno policzenie wyniku: na jakim stanie sygnałów (organizm 8), jaką metodą, wynik od 0 "
              "do 100, pewność od 0 do 1 i kiedy policzono. Każde przeliczenie to nowy wiersz, więc widać historię "
              "oceny firmy. Baza pilnuje zakresów 0–100 i 0–1."),
             ("ScoringMethod", "Metody liczenia wyniku",
@@ -1341,13 +1341,13 @@ OPISY = {
              "danych)."),
             ("ScoringWeight", "Wagi sygnałów",
              "Każda metoda daje każdemu sygnałowi inną wagę. Jeden wiersz to waga jednego sygnału (rodzaj sygnału z "
-             "organizmu 17) w jednej metodzie. W jednej metodzie sygnał ma jedną wagę."),
+             "organizmu 8) w jednej metodzie. W jednej metodzie sygnał ma jedną wagę."),
             ("ScoreReason", "Powody wyniku",
              "2–3 powody wyniku, pokazywane kandydatowi i firmie, np. „to samo ogłoszenie 7 razy w 9 miesięcy”. Każdy "
              "powód ma numer kolejności i wskazuje sygnał, z którego wynika. W jednym wyniku numer powodu nie może się "
              "powtórzyć."),
             ("PublishedScore", "Wyniki pokazane publicznie",
-             "Jeden wiersz to jeden okres pokazywania wyniku dla jednej firmy (firma z organizmu 6): który wynik, w jakim "
+             "Jeden wiersz to jeden okres pokazywania wyniku dla jednej firmy (firma z organizmu 3): który wynik, w jakim "
              "stanie publikacji, od kiedy, do kiedy i flaga „aktualna”. Zapis jest osobno od wyniku roboczego, więc "
              "publikację można wstrzymać albo wycofać bez kasowania obliczeń. Baza pilnuje, żeby firma miała tylko jedną "
              "aktualną publikację."),
@@ -1355,8 +1355,8 @@ OPISY = {
              "Cztery warianty: opublikowany, za mało danych, wstrzymany do decyzji moderatora i wycofany po odwołaniu."),
         ],
         "skrot": "TrustScore to wynik metody (ScoringMethod z wersją i flagą używanej) na stanie sygnałów (SignalSnapshot "
-                 "z ORG17); wagi jako M:N metoda–SignalType (ScoringWeight); powody 1:N z rangą; publikacja oddzielona "
-                 "od wyniku roboczego (PublishedScore z firmą z ORG06, okresem i flagą aktualnej).",
+                 "z ORG08); wagi jako M:N metoda–SignalType (ScoringWeight); powody 1:N z rangą; publikacja oddzielona "
+                 "od wyniku roboczego (PublishedScore z firmą z ORG03, okresem i flagą aktualnej).",
         "decyzje": [
             ("Wynik wskazuje stan sygnałów i metodę",
              "pełna odtwarzalność: wiadomo, na jakich danych i jaką wersją metody policzono wynik; przeliczenie to nowy "
@@ -1385,12 +1385,12 @@ OPISY = {
             "przedstawiciele firm. Ten organizm zapisuje ich konta, role i to, którą firmę reprezentuje dana osoba.",
             "Konto służy nie tylko do logowania. Przy decyzjach w innych organizmach – połączeniu konta z firmą, ocenie "
             "zgłoszenia, zmianie stanu alertu, ręcznie wpisanym zdarzeniu – zapisujemy, kto je podjął. Rola decyduje, co "
-            "wolno danej osobie. Kandydaci nie mają tu kont – znamy ich tylko z pseudonimów (organizm 13).",
+            "wolno danej osobie. Kandydaci nie mają tu kont – znamy ich tylko z pseudonimów (organizm 6).",
         ],
         "przyklad": "Konto „moderator1@ghostjob.example” należy do osoby z zespołu moderacji. Od 1 listopada ma rolę "
                     "„Moderator”, a od 1 grudnia także „Analityk danych” – dwa wiersze ról, oba aktualne. To konto "
-                    "zapisujemy przy przeniesieniu konta OLX do agencji (organizm 7) i przy potwierdzeniu nadużycia "
-                    "(organizm 16). Osoba z działu HR firmy Przykład Logistyka zakłada konto, żeby odwołać się od "
+                    "zapisujemy przy przeniesieniu konta OLX do agencji (organizm 3) i przy potwierdzeniu nadużycia "
+                    "(organizm 7). Osoba z działu HR firmy Przykład Logistyka zakłada konto, żeby odwołać się od "
                     "oceny: dostaje rolę „Przedstawiciel firmy”, a w tabeli przedstawicieli – wiersz „reprezentuje "
                     "Przykład Logistyka od 10 grudnia”, z datą, kiedy to potwierdziliśmy. Gdy ta osoba przestanie tam "
                     "pracować, wiersz dostanie datę końca i flagę 0 – nie usuwamy go, bo jej odwołanie musi zostać w "
@@ -1410,14 +1410,14 @@ OPISY = {
              "„użytkownik – rola” z datą od, datą do i flagą „aktualna”. Baza pilnuje, żeby ta sama rola nie była "
              "aktualna dwa razy u jednej osoby i żeby rola zamknięta miała datę końca."),
             ("EmployerRepresentative", "Przedstawiciele firm",
-             "Osoba może reprezentować kilka firm (np. pracownik agencji), a firma (z organizmu 6) ma kilku "
+             "Osoba może reprezentować kilka firm (np. pracownik agencji), a firma (z organizmu 3) ma kilku "
              "przedstawicieli. Jeden wiersz to para „użytkownik – firma” z datą od, datą do, flagą „reprezentuje teraz” i "
              "datą, kiedy potwierdziliśmy, że ta osoba naprawdę reprezentuje firmę. Gdy przestaje, nie usuwamy wiersza, "
              "tylko go zamykamy – tak jak lekarz, który odchodzi z kliniki."),
         ],
         "skrot": "Nowy organizm z uwag prowadzącego o tabeli użytkowników: SystemUser (konto z flagą aktywności) ↔ Role "
-                 "przez UserRole (przypisanie w czasie) i SystemUser ↔ Employer (ORG06) przez EmployerRepresentative. "
-                 "SystemUser wskazują ORG07 (LinkChange), ORG11 (PostingEvent), ORG15 (ReportVerdict) i ORG16 "
+                 "przez UserRole (przypisanie w czasie) i SystemUser ↔ Employer (ORG03) przez EmployerRepresentative. "
+                 "SystemUser wskazują ORG03 (LinkChange), ORG05 (PostingEvent), ORG07 (ReportVerdict) i ORG07 "
                  "(AlertStatusChange).",
         "decyzje": [
             ("Rola jako słownik i M:N `UserRole` zamiast kolumny tekstowej „rola” w koncie",
@@ -1429,15 +1429,15 @@ OPISY = {
              "wyciek tabeli nie ujawnia haseł; gdy zespół wybierze logowanie przez zewnętrzny system, kolumna zostaje "
              "pusta."),
             ("Wyłączanie kont flagą `IsActive` i `DeactivatedAt` zamiast DELETE",
-             "klucze obce z decyzji w ORG07, ORG11, ORG15 i ORG16 dalej wskazują istniejące konto."),
+             "klucze obce z decyzji w ORG03, ORG05, ORG07 dalej wskazują istniejące konto."),
             ("`EmployerRepresentative.VerifiedAt`",
              "przedstawiciel niepotwierdzony nie powinien móc składać odwołań – reguła panelu firmy (moderacja i "
-             "odwołania, organizm 20)."),
+             "odwołania, organizm 9)."),
         ],
         "luki": [
             "Uprawnienia ról (co wolno której roli) są na razie tylko opisem w `RoleDescription` – rozpiszemy je razem "
             "z kontami programów i GRANT-ami.",
-            "Dziennik audytu jest w organizmie 25, ale wpisy dodają programy – baza nie zapisuje sama każdej zmiany.",
+            "Dziennik audytu jest w organizmie 10, ale wpisy dodają programy – baza nie zapisuje sama każdej zmiany.",
         ],
     },
     20: {
@@ -1446,10 +1446,10 @@ OPISY = {
             "falę zgłoszeń, a spadek wyniku czeka na decyzję człowieka. Każda taka sprawa trafia do kolejki moderatora. "
             "Ten organizm zapisuje sprawy, teczki z faktami, to, kto prowadzi sprawę, i decyzje z uzasadnieniem.",
             "Sprawa zawsze dotyczy jednej konkretnej rzeczy z innego organizmu: odwołania, alertu o nadużyciu (organizm "
-            "16), zgłoszenia kandydata (organizm 14) albo wstrzymanej publikacji wyniku (organizm 18). Kolejka moderatora "
+            "16), zgłoszenia kandydata (organizm 6) albo wstrzymanej publikacji wyniku (organizm 8). Kolejka moderatora "
             "to po prostu sprawy, które nie mają jeszcze decyzji.",
         ],
-        "przyklad": "10 grudnia osoba z działu HR Przykład Logistyka (przedstawiciel firmy z organizmu 19) odwołuje się od "
+        "przyklad": "10 grudnia osoba z działu HR Przykład Logistyka (przedstawiciel firmy z organizmu 9) odwołuje się od "
                     "wyniku 41: pisze, że dwie publikacje z marca i października dotyczyły innego magazynu, i dołącza "
                     "plik lista_magazynow.pdf. Powstaje sprawa 1 z terminem 24 grudnia, a program przygotowuje teczkę z "
                     "osią czasu publikacji. Wcześniej, 8 grudnia, alert o fali 12 zgłoszeń z jednego urządzenia stał się "
@@ -1460,8 +1460,8 @@ OPISY = {
              "Lista powodów, z których firma wybiera: błąd w danych, stanowisko już obsadzone, „to nie nasze ogłoszenie” "
              "albo inny powód. Dzięki liście wiemy, z jakich powodów firmy odwołują się najczęściej."),
             ("Appeal", "Odwołania firm",
-             "Jeden wiersz to jedno odwołanie od opublikowanego wyniku (organizm 18). Zapisujemy, kto się odwołuje – "
-             "przedstawiciel firmy z organizmu 19, a nie anonimowa osoba – powód z listy, treść i datę. Odwołania nie "
+             "Jeden wiersz to jedno odwołanie od opublikowanego wyniku (organizm 8). Zapisujemy, kto się odwołuje – "
+             "przedstawiciel firmy z organizmu 9, a nie anonimowa osoba – powód z listy, treść i datę. Odwołania nie "
              "poprawiamy; dowody firma dołącza jako pliki."),
             ("AppealAttachment", "Załączniki do odwołań",
              "Pliki, które firma dołącza do odwołania, np. listę magazynów. Sam plik leży poza bazą; w bazie zapisujemy "
@@ -1476,7 +1476,7 @@ OPISY = {
              "program Kompletowacz teczek spraw. Gdy pojawią się nowe fakty, powstaje nowa teczka, a stara zostaje z "
              "flagą 0 – aktualna jest jedna."),
             ("CaseAssignment", "Kto prowadzi sprawę",
-             "Przypisanie sprawy do moderatora (konto z organizmu 19), z datą od, datą do i flagą „prowadzi teraz”. "
+             "Przypisanie sprawy do moderatora (konto z organizmu 9), z datą od, datą do i flagą „prowadzi teraz”. "
              "Sprawa może przejść do innej osoby, np. na czas urlopu – wtedy stary wiersz zamykamy, a nie usuwamy. "
              "Sprawę prowadzi zawsze jedna osoba."),
             ("ModeratorDecision", "Decyzje moderatora",
@@ -1487,9 +1487,9 @@ OPISY = {
              "Trzy rodzaje, wspólne dla każdej sprawy: uznano za zasadne, uznano częściowo, uznano za bezzasadne. Przy "
              "alercie „zasadne” znaczy, że nadużycie się potwierdziło, a przy odwołaniu – że firma ma rację."),
         ],
-        "skrot": "ModerationCase z łukiem czterech opcjonalnych FK (Appeal, ORG16 AbuseAlert, ORG14 RecruitmentReport, "
-                 "ORG18 PublishedScore) i CHECK NVL2(…) + … = 1; każdy z tych FK jest UNIQUE (jeden obiekt – jedna "
-                 "sprawa). Appeal → ORG18 PublishedScore i ORG19 EmployerRepresentative. CaseFile, CaseAssignment i "
+        "skrot": "ModerationCase z łukiem czterech opcjonalnych FK (Appeal, ORG07 AbuseAlert, ORG06 RecruitmentReport, "
+                 "ORG08 PublishedScore) i CHECK NVL2(…) + … = 1; każdy z tych FK jest UNIQUE (jeden obiekt – jedna "
+                 "sprawa). Appeal → ORG08 PublishedScore i ORG09 EmployerRepresentative. CaseFile, CaseAssignment i "
                  "ModeratorDecision mają IsCurrent i indeks „jeden aktualny” na sprawę; autor decyzji jest NOT NULL. "
                  "Kolejka moderatora = sprawy bez aktualnej decyzji (zapytanie, nie tabela).",
         "decyzje": [
@@ -1511,7 +1511,7 @@ OPISY = {
             "– publikacji wstrzymanej; zrobi to program albo wyzwalacz.",
             "Skutek decyzji (np. nowe przeliczenie wyniku, publikacja ze stanem „Wycofany po odwołaniu”) zapisują inne "
             "organizmy – decyzja nie ma do nich klucza.",
-            "Termin `DueDate` wpisuje program z ustawienia „Dni na rozpatrzenie sprawy” (organizm 23); baza pilnuje tylko, "
+            "Termin `DueDate` wpisuje program z ustawienia „Dni na rozpatrzenie sprawy” (organizm 10); baza pilnuje tylko, "
             "żeby nie był wcześniejszy niż dzień wpłynięcia.",
         ],
     },
@@ -1521,8 +1521,8 @@ OPISY = {
             "użyciu. U nas wniosek składa kandydat przez platformę, a my znamy go tylko z pseudonimu. Ten organizm "
             "zapisuje wnioski, ich zakres, stany i to, co zrobiliśmy – bez kopii samych danych.",
             "Na odpowiedź mamy miesiąc od wpływu, który można przedłużyć najwyżej o dwa miesiące. Wniosek obsługuje "
-            "inspektor ochrony danych (rola z organizmu 19), a samą pracę – zebranie albo usunięcie danych – robią "
-            "programy, które są właścicielami tych danych: dostają zlecenia w kolejce (organizm 23).",
+            "inspektor ochrony danych (rola z organizmu 9), a samą pracę – zebranie albo usunięcie danych – robią "
+            "programy, które są właścicielami tych danych: dostają zlecenia w kolejce (organizm 10).",
         ],
         "przyklad": "11 grudnia osoba z pseudonimem „c3f9a7e1…” pyta przez platformę, jakie dane o niej mamy. Wniosek "
                     "dostaje termin 11 stycznia i zakres: aplikacje i zgody. Realizator wniosków RODO wysyła dwa "
@@ -1534,7 +1534,7 @@ OPISY = {
              "Sześć praw z RODO, każde z numerem artykułu: dostęp do danych, sprostowanie, usunięcie, ograniczenie "
              "przetwarzania, przeniesienie danych i sprzeciw."),
             ("PrivacyRequest", "Wnioski",
-             "Jeden wiersz to jeden wniosek jednej osoby: rodzaj, pseudonim osoby (organizm 13), kiedy wpłynął i do kiedy "
+             "Jeden wiersz to jeden wniosek jednej osoby: rodzaj, pseudonim osoby (organizm 6), kiedy wpłynął i do kiedy "
              "musimy odpowiedzieć. Gdy termin przedłużamy, zapisujemy nowy termin w osobnej kolumnie – baza nie przyjmie "
              "przedłużenia, które kończy się wcześniej niż pierwszy termin."),
             ("PrivacyRequestStatusChange", "Stany wniosków",
@@ -1556,9 +1556,9 @@ OPISY = {
              "Pięć rodzajów działania: wydano kopię danych, usunięto, zanonimizowano, poprawiono, wstrzymano "
              "przetwarzanie."),
         ],
-        "skrot": "PrivacyRequest → ORG13 CandidatePseudonym; stan jako historia PrivacyRequestStatusChange (IsCurrent, "
-                 "autor → ORG19 SystemUser, NULL = program); zakres M:N PrivacyRequestScope (wniosek × DataCategory, "
-                 "UNIQUE); PrivacyAction na pozycji zakresu, z opcjonalnym FK do ORG23 TaskQueueItem. CHECK: DueDate >= "
+        "skrot": "PrivacyRequest → ORG06 CandidatePseudonym; stan jako historia PrivacyRequestStatusChange (IsCurrent, "
+                 "autor → ORG09 SystemUser, NULL = program); zakres M:N PrivacyRequestScope (wniosek × DataCategory, "
+                 "UNIQUE); PrivacyAction na pozycji zakresu, z opcjonalnym FK do ORG10 TaskQueueItem. CHECK: DueDate >= "
                  "TRUNC(ReceivedAt), ExtendedDueDate > DueDate.",
         "decyzje": [
             ("Działanie przypisane do pozycji zakresu (`PrivacyRequestScopeKey`), a nie do całego wniosku",
@@ -1576,7 +1576,7 @@ OPISY = {
             "Baza nie sprawdza, że wniosek ma stan „Zrealizowany” dopiero wtedy, gdy każda pozycja zakresu ma działanie "
             "– zrobi to program.",
             "Termin miesiąca od wpływu wpisuje program; baza pilnuje tylko, żeby termin nie był przed dniem wpływu.",
-            "Wnioski personelu i przedstawicieli firm (konta z organizmu 19) nie są jeszcze obsłużone – pytanie do "
+            "Wnioski personelu i przedstawicieli firm (konta z organizmu 9) nie są jeszcze obsłużone – pytanie do "
             "prowadzącego.",
         ],
     },
@@ -1606,20 +1606,20 @@ OPISY = {
              "Raport miesięczny o całym rynku, raport branżowy (według kodu PKD) i raport regionalny (według "
              "województwa)."),
             ("PublicReport", "Raporty",
-             "Raport: rodzaj, tytuł i okres, którego dotyczy. Raport branżowy wskazuje kod PKD (organizm 6), a regionalny "
-             "– województwo (organizm 8); w pozostałych te kolumny są puste."),
+             "Raport: rodzaj, tytuł i okres, którego dotyczy. Raport branżowy wskazuje kod PKD (organizm 3), a regionalny "
+             "– województwo (organizm 4); w pozostałych te kolumny są puste."),
             ("PublicReportVersion", "Wersje raportu",
              "Każda publikacja raportu to wersja z numerem, datą, adresem pliku i osobą, która ją zatwierdziła. Poprawka "
              "to nowa wersja – stara zostaje, bo ktoś mógł ją już zacytować. Aktualna jest jedna."),
             ("ReportFigure", "Liczby w raporcie",
-             "Jedna liczba zbiorcza w jednej wersji raportu, przypisana do sygnału z organizmu 17 (np. odsetek powtórek), "
+             "Jedna liczba zbiorcza w jednej wersji raportu, przypisana do sygnału z organizmu 8 (np. odsetek powtórek), "
              "z liczbą firm, z których ją policzono. Baza nie przyjmie liczby z mniej niż 5 firm – wtedy dałoby się "
              "rozpoznać jedną firmę."),
         ],
         "skrot": "BadgeLevel ze słownikowym przedziałem MinScore–MaxScore (CHECK: oba albo żaden). BadgeViewDaily → "
-                 "ORG08 JobPosting, UNIQUE(oferta, dzień, poziom) – liczby dzienne bez danych osób. PublicReport → "
-                 "opcjonalnie ORG06 PKDCode i ORG08 Region; PublicReportVersion z IsCurrent i autorem (ORG19); "
-                 "ReportFigure → ORG17 SignalType, CHECK EmployerCount >= 5.",
+                 "ORG04 JobPosting, UNIQUE(oferta, dzień, poziom) – liczby dzienne bez danych osób. PublicReport → "
+                 "opcjonalnie ORG03 PKDCode i ORG04 Region; PublicReportVersion z IsCurrent i autorem (ORG09); "
+                 "ReportFigure → ORG08 SignalType, CHECK EmployerCount >= 5.",
         "decyzje": [
             ("Poziom odznaki z przedziałem wyniku w słowniku",
              "zmiana progów to poprawka dwóch liczb, bez zmiany programu i schematu."),
@@ -1628,7 +1628,7 @@ OPISY = {
             ("Poziom odznaki zapisany w wierszu dnia",
              "gdy wynik firmy zmieni się w ciągu dnia, widać, ile razy pokazano każdy poziom."),
             ("CHECK `EmployerCount` >= 5",
-             "raport nie ujawni danych jednej firmy; próg jest też w ustawieniach (organizm 23), ale minimum pilnuje "
+             "raport nie ujawni danych jednej firmy; próg jest też w ustawieniach (organizm 10), ale minimum pilnuje "
              "baza."),
         ],
         "luki": [
@@ -1687,14 +1687,14 @@ OPISY = {
              "go zamknięto. Zamknąć alarm może tylko człowiek – baza nie przyjmie daty zamknięcia bez osoby."),
         ],
         "skrot": "SystemProgram (37 wierszy startowych z narzedzia/data.py, DatabaseAccount UNIQUE z CHECK formatu) jest "
-                 "celem kluczy obcych z ORG23, ORG24 i ORG25. SystemParameter → ORG17 MeasureUnit; ParameterValue jako "
-                 "historia (IsCurrent, autor → ORG19, NULL = wartość startowa). JobRun → JobSchedule (NULL = ręcznie). "
+                 "celem kluczy obcych z ORG10. SystemParameter → ORG08 MeasureUnit; ParameterValue jako "
+                 "historia (IsCurrent, autor → ORG09, NULL = wartość startowa). JobRun → JobSchedule (NULL = ręcznie). "
                  "TaskQueueItem: dwa FK do SystemProgram (CreatedByProgramKey, AssignedProgramKey), ReferenceKey bez FK, "
                  "CHECK kolejności dat. SystemAlert: CHECK ResolvedAt IS NULL OR SystemUserKey IS NOT NULL.",
         "decyzje": [
             ("Programy jako tabela z kontami w bazie",
              "zasada z mapy „program = osoba = konto” jest zapisana w danych; autorem wpisu w dzienniku audytu może być "
-             "program (organizm 25)."),
+             "program (organizm 10)."),
             ("Wartość ustawienia w osobnej tabeli z historią",
              "wynik policzony 1 grudnia da się wyjaśnić progiem, który wtedy obowiązywał."),
             ("`ReferenceKey` bez klucza obcego",
@@ -1732,7 +1732,7 @@ OPISY = {
              "Model jednego dostawcy z nazwą i flagą „w użyciu”. Nieużywany model wyłączamy flagą, bo wskazują na niego "
              "stare zapytania. Ta sama nazwa może być u dwóch dostawców, ale u jednego – tylko raz."),
             ("AIModelPrice", "Ceny modeli",
-             "Cena za milion tokenów wysłanych i za milion tokenów odpowiedzi, w walucie ze słownika z organizmu 9. Cena "
+             "Cena za milion tokenów wysłanych i za milion tokenów odpowiedzi, w walucie ze słownika z organizmu 4. Cena "
              "zmienia się w czasie, więc to historia z datą od, datą do i flagą – aktualna jest jedna."),
             ("PromptVersion", "Wersje poleceń",
              "Polecenie (prompt) to stała instrukcja, którą program wysyła do modelu razem z treścią, np. „Wypisz "
@@ -1752,7 +1752,7 @@ OPISY = {
         "skrot": "AIModel → AIProvider (UNIQUE dostawca + nazwa); AIModelPrice i PromptVersion jako historie z IsCurrent "
                  "(jedna aktualna cena na model, jedna wersja na program i nazwę polecenia). AIResponseCache UNIQUE(model, "
                  "wersja polecenia, InputHash). AIUsageLog → model, PromptVersion, opcjonalnie AIResponseCache; CHECK: "
-                 "trafienie w pamięć ⇒ 0 tokenów, 0 kosztu i wypełniony klucz pamięci. FK do ORG09 Currency i ORG23 "
+                 "trafienie w pamięć ⇒ 0 tokenów, 0 kosztu i wypełniony klucz pamięci. FK do ORG04 Currency i ORG10 "
                  "SystemProgram. AIBudget UNIQUE(BudgetMonth, SystemProgramKey), CHECK BudgetMonth = "
                  "TRUNC(BudgetMonth, 'MM').",
         "decyzje": [
@@ -1778,7 +1778,7 @@ OPISY = {
             "danych osobowych, zmianę wyniku, decyzji albo ustawienia, usunięcie danych, eksport. Gdy firma zakwestionuje "
             "wynik albo kandydat zapyta, kto oglądał jego dane, sprawdzamy to tutaj.",
             "Działać może człowiek albo program. Człowieka zapisujemy przez jego sesję logowania, a program – przez "
-            "wiersz z organizmu 23. Wpisy tylko przybywają, nikt ich nie poprawia ani nie usuwa. Dziennik nie ma kluczy "
+            "wiersz z organizmu 10. Wpisy tylko przybywają, nikt ich nie poprawia ani nie usuwa. Dziennik nie ma kluczy "
             "obcych do obiektów, których dotyczy, bo musi przetrwać ich usunięcie – zapisuje rodzaj obiektu i numer "
             "wiersza.",
         ],
@@ -1795,14 +1795,14 @@ OPISY = {
              "Czego dotyczy wpis: publikacji wyniku, oceny zgłoszenia, decyzji moderatora, wniosku RODO, wartości "
              "ustawienia albo konta użytkownika. Przy każdym rodzaju jest nazwa tabeli, w której leży obiekt."),
             ("UserSession", "Sesje logowania",
-             "Jedno logowanie osoby z organizmu 19: początek, koniec i to, czy się udało. Nieudana próba też jest sesją, "
+             "Jedno logowanie osoby z organizmu 9: początek, koniec i to, czy się udało. Nieudana próba też jest sesją, "
              "z flagą 0. Zamiast adresu IP zapisujemy skrót przeglądarki i adresu – po nim widać powtarzające się próby, "
              "ale samego adresu nie przechowujemy."),
             ("AuditEntry", "Wpisy w dzienniku",
              "Jeden wpis: kiedy, jakie działanie, kto (sesja człowieka albo program – zawsze dokładnie jedno), czego "
              "dotyczy (rodzaj obiektu i numer wiersza – oba albo żadne) i krótki opis. Wpisów tylko przybywa."),
         ],
-        "skrot": "AuditEntry z łukiem: UserSession (→ ORG19 SystemUser) albo ORG23 SystemProgram – CHECK "
+        "skrot": "AuditEntry z łukiem: UserSession (→ ORG09 SystemUser) albo ORG10 SystemProgram – CHECK "
                  "NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1. Obiekt jako para AuditedObjectType + "
                  "ObjectKey bez FK (CHECK: oba albo żadne) – wpis przetrwa usunięcie obiektu. UserSession z flagą "
                  "IsSuccessful i ClientHash zamiast adresu IP.",
@@ -1825,3 +1825,33 @@ OPISY = {
         ],
     },
 }
+
+
+# ───────────── opisy 10 organizmów: składane z opisów dawnych organizmów (narzedzia/grupy.py) ─────────────
+from grupy import GRUPY  # noqa: E402
+
+OPISY_CZESCI = OPISY
+
+
+def tu(tekst, nr):
+    """Odwołanie organizmu do samego siebie (po połączeniu) zapisane po ludzku: „z tego organizmu”."""
+    if isinstance(tekst, dict):
+        return {k: tu(v, nr) for k, v in tekst.items()}
+    if isinstance(tekst, (list, tuple)):
+        return type(tekst)(tu(t, nr) for t in tekst)
+    if not isinstance(tekst, str):
+        return tekst
+    for a, b in ((f" (organizm {nr})", ""), (f", organizm {nr})", ")"), (f"z organizmu {nr}", "z tego organizmu"),
+                 (f"w organizmie {nr}", "w tym organizmie")):
+        tekst = tekst.replace(a, b)
+    return tekst
+
+
+def _polacz_opisy(nr, stare):
+    d = [OPISY_CZESCI[i] for i in stare]
+    return tu({"o_czym": [a for x in d for a in x["o_czym"]], "przyklad": " ".join(x["przyklad"] for x in d),
+               "tabele": [r for x in d for r in x["tabele"]], "skrot": " ".join(x["skrot"] for x in d),
+               "decyzje": [r for x in d for r in x["decyzje"]], "luki": [r for x in d for r in x["luki"]]}, nr)
+
+
+OPISY = {nr: _polacz_opisy(nr, stare) for nr, _, _, stare, _ in GRUPY}

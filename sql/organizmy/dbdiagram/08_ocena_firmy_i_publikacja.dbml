@@ -1,0 +1,250 @@
+// Organizm 8: Ocena firmy i publikacja – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG08_SignalGroup {
+  SignalGroupKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalGroupName VARCHAR2(40) [not null, unique, note: 'Nazwa grupy']
+  Note: 'Grupa sygnałów. Szacunek: do 20 wierszy.'
+}
+
+Table ORG08_SignalSnapshot {
+  SignalSnapshotKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  SnapshotDate DATE [not null, note: 'Na jaki dzień']
+  indexes {
+    (EmployerKey, SnapshotDate) [unique, name: 'ORG08_SignalSnapshot_UN']
+  }
+  Note: 'Stan sygnałów jednej firmy na dany dzień. Szacunek: do 1000000000 wierszy.'
+}
+
+Table ORG08_SignalValue {
+  SignalValueKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalSnapshotKey NUMBER(10) [not null, note: 'Stan na dany dzień']
+  SignalTypeKey NUMBER(3) [not null, note: 'Rodzaj sygnału']
+  SignalNumericValue NUMBER(12,4) [not null, note: 'Wartość']
+  BasedOnCount NUMBER(7) [note: 'Na ilu danych opiera się wartość']
+  indexes {
+    (SignalSnapshotKey, SignalTypeKey) [unique, name: 'ORG08_SignalValue_UN']
+  }
+  Note: 'Wartość jednego sygnału w jednym stanie. Szacunek: do 10000000000 wierszy.'
+}
+
+Table ORG08_SignalType {
+  SignalTypeKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalTypeName VARCHAR2(80) [not null, unique, note: 'Nazwa sygnału']
+  SignalGroupKey NUMBER(2) [not null, note: 'Grupa']
+  MeasureUnitKey NUMBER(2) [not null, note: 'Jednostka']
+  HigherIsBetter NUMBER(1) [not null, note: '1 = im więcej, tym lepiej dla firmy']
+  SignalDescription VARCHAR2(300) [note: 'Jak liczymy']
+  Note: 'Rodzaj sygnału z jednostką i kierunkiem. Szacunek: do 200 wierszy.'
+}
+
+Table ORG08_MeasureUnit {
+  MeasureUnitKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  MeasureUnitName VARCHAR2(40) [not null, unique, note: 'Nazwa jednostki']
+  MeasureUnitSymbol VARCHAR2(10) [note: 'Skrót pokazywany przy wartości, np. %']
+  Note: 'Jednostka sygnału – wybierana z listy, a nie wpisywana. Szacunek: do 20 wierszy.'
+}
+
+Table ORG08_ScoringMethodType {
+  ScoringMethodTypeKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju metody']
+  Note: 'Rodzaj metody liczenia wyniku. Szacunek: do 9 wierszy.'
+}
+
+Table ORG08_ScoringMethod {
+  ScoringMethodKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodTypeKey NUMBER(1) [not null, note: 'Rodzaj metody']
+  MethodVersion VARCHAR2(20) [not null, note: 'Wersja']
+  ValidFrom DATE [not null, note: 'Od kiedy używana']
+  ValidTo DATE [note: 'Do kiedy (puste = obecna)']
+  IsCurrent NUMBER(1) [not null, note: '1 = metoda używana teraz']
+  indexes {
+    (ScoringMethodTypeKey, MethodVersion) [unique, name: 'ORG08_ScoringMethod_UN']
+  }
+  Note: 'Metoda liczenia wyniku w konkretnej wersji; używana teraz jest jedna. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: jeden wiersz. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG08_ScoringWeight {
+  ScoringWeightKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ScoringMethodKey NUMBER(3) [not null, note: 'Metoda']
+  SignalTypeKey NUMBER(3) [not null, note: 'Sygnał']
+  WeightValue NUMBER(5,3) [not null, note: 'Waga']
+  indexes {
+    (ScoringMethodKey, SignalTypeKey) [unique, name: 'ORG08_ScoringWeight_UN']
+  }
+  Note: 'Waga sygnału w danej metodzie – tabela łącząca z wartością. Szacunek: do 50000 wierszy.'
+}
+
+Table ORG08_TrustScore {
+  TrustScoreKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalSnapshotKey NUMBER(10) [not null, note: 'Na jakich danych liczono']
+  ScoringMethodKey NUMBER(3) [not null, note: 'Jaką metodą']
+  ScoreValue NUMBER(3) [not null, note: 'Wynik od 0 do 100']
+  ScoreConfidence NUMBER(3,2) [not null, note: 'Pewność od 0 do 1']
+  CalculatedAt TIMESTAMP [not null, note: 'Kiedy policzono']
+  Note: 'Wynik roboczy – każde przeliczenie to nowy wiersz. Szacunek: do 2000000000 wierszy. Warunek: ScoreValue BETWEEN 0 AND 100. Warunek: ScoreConfidence BETWEEN 0 AND 1.'
+}
+
+Table ORG08_ScoreReason {
+  ScoreReasonKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  TrustScoreKey NUMBER(10) [not null, note: 'Wynik']
+  SignalTypeKey NUMBER(3) [not null, note: 'Którego sygnału dotyczy']
+  ReasonRank NUMBER(1) [not null, note: 'Kolejność ważności']
+  ReasonText VARCHAR2(300) [not null, note: 'Tekst, np. „to samo ogłoszenie 7 razy w 9 miesięcy”']
+  indexes {
+    (TrustScoreKey, ReasonRank) [unique, name: 'ORG08_ScoreReason_UN']
+  }
+  Note: 'Powód wyniku pokazywany kandydatowi i firmie. Szacunek: do 6000000000 wierszy.'
+}
+
+Table ORG08_PublishedScore {
+  PublishedScoreKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Której firmy dotyczy']
+  TrustScoreKey NUMBER(10) [not null, note: 'Który wynik pokazujemy']
+  PublicationStatusKey NUMBER(2) [not null, note: 'Stan publikacji']
+  PublishedFrom TIMESTAMP [not null, note: 'Od kiedy']
+  PublishedTo TIMESTAMP [note: 'Do kiedy (puste = widoczny teraz)']
+  IsCurrent NUMBER(1) [not null, note: '1 = publikacja aktualna']
+  Note: 'Wynik pokazany publicznie – osobno od wyniku roboczego; dla firmy aktualna jest jedna publikacja. Szacunek: do 100000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerKey. Warunek: PublishedTo IS NULL OR PublishedTo >= PublishedFrom. Warunek: IsCurrent = 1 OR PublishedTo IS NOT NULL.'
+}
+
+Table ORG08_PublicationStatus {
+  PublicationStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicationStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu publikacji']
+  Note: 'Stan publikacji wyniku. Szacunek: do 20 wierszy.'
+}
+
+Table ORG08_BadgeLevel {
+  BadgeLevelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BadgeLevelName VARCHAR2(40) [not null, unique, note: 'Nazwa poziomu']
+  MinScore NUMBER(3) [note: 'Najniższy wynik dla tego poziomu']
+  MaxScore NUMBER(3) [note: 'Najwyższy wynik dla tego poziomu']
+  Note: 'Poziom odznaki zaufania – przedział wyniku, który mu odpowiada. Szacunek: do 9 wierszy. Warunek: MinScore <= MaxScore. Warunek: (MinScore IS NULL AND MaxScore IS NULL) OR (MinScore IS NOT NULL AND MaxScore IS NOT NULL).'
+}
+
+Table ORG08_BadgeViewDaily {
+  BadgeViewDailyKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Oferta, przy której była odznaka']
+  BadgeLevelKey NUMBER(1) [not null, note: 'Jaki poziom odznaki pokazano']
+  ViewDate DATE [not null, note: 'Dzień']
+  ViewCount NUMBER(9) [not null, note: 'Ile razy pokazano odznakę']
+  DetailsClickCount NUMBER(9) [not null, note: 'Ile razy ktoś kliknął, żeby zobaczyć powody']
+  indexes {
+    (JobPostingKey, ViewDate, BadgeLevelKey) [unique, name: 'ORG08_BadgeViewDaily_UN']
+  }
+  Note: 'Ile razy jednego dnia pokazano odznakę przy jednej ofercie – bez danych osób. Szacunek: do 10000000000 wierszy. Warunek: ViewCount >= 0 AND DetailsClickCount >= 0. Warunek: DetailsClickCount <= ViewCount.'
+}
+
+Table ORG08_PublicReportType {
+  PublicReportTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicReportTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju raportu']
+  Note: 'Rodzaj raportu publicznego. Szacunek: do 20 wierszy.'
+}
+
+Table ORG08_PublicReport {
+  PublicReportKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicReportTypeKey NUMBER(2) [not null, note: 'Rodzaj raportu']
+  ReportTitle VARCHAR2(200) [not null, note: 'Tytuł']
+  PeriodFrom DATE [not null, note: 'Początek okresu']
+  PeriodTo DATE [not null, note: 'Koniec okresu']
+  PKDCodeKey NUMBER(4) [note: 'Branża – w raporcie branżowym']
+  RegionKey NUMBER(3) [note: 'Województwo – w raporcie regionalnym']
+  Note: 'Raport publiczny: rodzaj, okres i – gdy trzeba – branża albo województwo. Szacunek: do 10000 wierszy. Warunek: PeriodTo >= PeriodFrom.'
+}
+
+Table ORG08_PublicReportVersion {
+  PublicReportVersionKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicReportKey NUMBER(5) [not null, note: 'Raport']
+  VersionNumber NUMBER(2) [not null, note: 'Numer wersji (1, 2…)']
+  PublishedAt TIMESTAMP [not null, note: 'Kiedy opublikowano']
+  DocumentURL VARCHAR2(300) [not null, note: 'Adres pliku z raportem']
+  SystemUserKey NUMBER(7) [not null, note: 'Kto zatwierdził publikację']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja aktualna']
+  indexes {
+    (PublicReportKey, VersionNumber) [unique, name: 'ORG08_PublicReportVersion_UN']
+  }
+  Note: 'Wersja raportu – poprawka po publikacji to nowa wersja, aktualna jest jedna. Szacunek: do 30000 wierszy. Unikalne, gdy IsCurrent = 1: PublicReportKey. Warunek: VersionNumber >= 1.'
+}
+
+Table ORG08_ReportFigure {
+  ReportFigureKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicReportVersionKey NUMBER(5) [not null, note: 'Wersja raportu']
+  SignalTypeKey NUMBER(3) [not null, note: 'Jaki sygnał, np. odsetek powtórek']
+  FigureValue NUMBER(12,4) [not null, note: 'Wartość zbiorcza, np. średnia dla branży']
+  EmployerCount NUMBER(7) [not null, note: 'Z ilu firm policzono']
+  indexes {
+    (PublicReportVersionKey, SignalTypeKey) [unique, name: 'ORG08_ReportFigure_UN']
+  }
+  Note: 'Liczba zbiorcza w raporcie – jeden sygnał w jednej wersji raportu. Szacunek: do 1000000 wierszy. Warunek: EmployerCount >= 5.'
+}
+
+Table ORG03_Employer {
+  EmployerKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
+}
+
+Table ORG04_JobPosting {
+  JobPostingKey NUMBER(9) [pk, not null]
+  Note: 'Tabela z organizmu 4 – tu pokazany tylko klucz.'
+}
+
+Table ORG03_PKDCode {
+  PKDCodeKey NUMBER(4) [pk, not null]
+  Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
+}
+
+Table ORG04_Region {
+  RegionKey NUMBER(3) [pk, not null]
+  Note: 'Tabela z organizmu 4 – tu pokazany tylko klucz.'
+}
+
+Table ORG09_SystemUser {
+  SystemUserKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 9 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_08 {
+  ORG08_SignalGroup
+  ORG08_SignalSnapshot
+  ORG08_SignalValue
+  ORG08_SignalType
+  ORG08_MeasureUnit
+  ORG08_ScoringMethodType
+  ORG08_ScoringMethod
+  ORG08_ScoringWeight
+  ORG08_TrustScore
+  ORG08_ScoreReason
+  ORG08_PublishedScore
+  ORG08_PublicationStatus
+  ORG08_BadgeLevel
+  ORG08_BadgeViewDaily
+  ORG08_PublicReportType
+  ORG08_PublicReport
+  ORG08_PublicReportVersion
+  ORG08_ReportFigure
+}
+
+Ref: ORG08_SignalSnapshot.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG08_SignalValue.SignalSnapshotKey > ORG08_SignalSnapshot.SignalSnapshotKey
+Ref: ORG08_SignalValue.SignalTypeKey > ORG08_SignalType.SignalTypeKey
+Ref: ORG08_SignalType.SignalGroupKey > ORG08_SignalGroup.SignalGroupKey
+Ref: ORG08_SignalType.MeasureUnitKey > ORG08_MeasureUnit.MeasureUnitKey
+Ref: ORG08_ScoringMethod.ScoringMethodTypeKey > ORG08_ScoringMethodType.ScoringMethodTypeKey
+Ref: ORG08_ScoringWeight.ScoringMethodKey > ORG08_ScoringMethod.ScoringMethodKey
+Ref: ORG08_ScoringWeight.SignalTypeKey > ORG08_SignalType.SignalTypeKey
+Ref: ORG08_TrustScore.SignalSnapshotKey > ORG08_SignalSnapshot.SignalSnapshotKey
+Ref: ORG08_TrustScore.ScoringMethodKey > ORG08_ScoringMethod.ScoringMethodKey
+Ref: ORG08_ScoreReason.TrustScoreKey > ORG08_TrustScore.TrustScoreKey
+Ref: ORG08_ScoreReason.SignalTypeKey > ORG08_SignalType.SignalTypeKey
+Ref: ORG08_PublishedScore.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG08_PublishedScore.TrustScoreKey > ORG08_TrustScore.TrustScoreKey
+Ref: ORG08_PublishedScore.PublicationStatusKey > ORG08_PublicationStatus.PublicationStatusKey
+Ref: ORG08_BadgeViewDaily.JobPostingKey > ORG04_JobPosting.JobPostingKey
+Ref: ORG08_BadgeViewDaily.BadgeLevelKey > ORG08_BadgeLevel.BadgeLevelKey
+Ref: ORG08_PublicReport.PublicReportTypeKey > ORG08_PublicReportType.PublicReportTypeKey
+Ref: ORG08_PublicReport.PKDCodeKey > ORG03_PKDCode.PKDCodeKey
+Ref: ORG08_PublicReport.RegionKey > ORG04_Region.RegionKey
+Ref: ORG08_PublicReportVersion.PublicReportKey > ORG08_PublicReport.PublicReportKey
+Ref: ORG08_PublicReportVersion.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG08_ReportFigure.PublicReportVersionKey > ORG08_PublicReportVersion.PublicReportVersionKey
+Ref: ORG08_ReportFigure.SignalTypeKey > ORG08_SignalType.SignalTypeKey

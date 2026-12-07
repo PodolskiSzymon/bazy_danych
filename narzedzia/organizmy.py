@@ -12,7 +12,7 @@ Konwencja jak na schemacie prowadzącego (Oracle SQL Developer Data Modeler):
   a indeks unikalny warunkowy pilnuje, żeby aktualny był tylko jeden.
 
 Każdy organizm odpowiada na dwa pytania: co to jest w szerszym kontekście i jakie mogą być warianty.
-Organizm połączony (1 = dawne 1–3) ma klucze obce między wszystkimi swoimi tabelami. Tabela z innego organizmu jest
+Każdy organizm ma klucze obce między wszystkimi swoimi tabelami. Tabela z innego organizmu jest
 na diagramie szarą ramką, a klucze obce do niej są w pliku 99.
 
 Pola:
@@ -80,6 +80,8 @@ def organizm(nr, etap, tytul, krotko, kontekst, warianty, pytanie, mapa, tabele,
             "merged": list(polaczone)}
 
 
+# ───────────── 10 organizmów: dawne organizmy (wyżej) są częściami nowych (narzedzia/grupy.py) ─────────────
+
 ETAPY = {
     "A": "Źródło danych",
     "B": "Firma",
@@ -113,7 +115,7 @@ _simc, _simc_ck = kod("SIMCCode", "CHAR(7)", "Identyfikator miejscowości z reje
                       "Kraków (puste za granicą)", "^[0-9]{7}$", pusta=True)
 _waluta, _waluta_ck = kod("CurrencyCode", "CHAR(3)", "Kod waluty ISO 4217, np. PLN", "^[A-Z]{3}$")
 
-# Programy z mapy warstw (narzedzia/data.py) – wiersze startowe tabeli SystemProgram (organizm 23).
+# Programy z mapy warstw (narzedzia/data.py) – wiersze startowe tabeli SystemProgram (organizm 10).
 from data import LAYERS as _WARSTWY  # noqa: E402
 
 _PROGRAMY = [(p["name"], p["sub"].split(" ")[0], p["key"].upper().replace("-", "_"), w["id"], 1)
@@ -148,9 +150,8 @@ ORGANIZMY = [
         1, "A", "Źródło danych: platforma, API i endpointy",
         "Skąd i jak przychodzą dane: platforma, jej kanały API, wersje i endpointy – aż do pojedynczego pola w odpowiedzi.",
         "Źródło danych to w szerszym kontekście cały łańcuch: serwis z ofertami pracy (platforma), kanał, którym "
-        "przekazuje dane (API), wersja tego kanału, konkretne zapytanie (endpoint) i pole, które ono zwraca. Wcześniej "
-        "były to trzy osobne organizmy (1–3); teraz to jeden organizm z kluczami obcymi między wszystkimi tabelami – "
-        "rozwinięty schemat z zajęć.",
+        "przekazuje dane (API), wersja tego kanału, konkretne zapytanie (endpoint) i pole, które ono zwraca. To jeden "
+        "organizm z kluczami obcymi między wszystkimi tabelami – rozwinięty schemat z zajęć.",
         [
             ("Źródłem może być portal z ofertami pracy, serwis ogłoszeń drobnych, agregator ofert, serwis społecznościowy, "
              "urząd pracy albo strona kariery firmy – a jedna platforma bywa kilku rodzajów naraz (OLX to serwis ogłoszeń "
@@ -234,7 +235,7 @@ ORGANIZMY = [
             slownik("AgreementStatus", 20, "Etap umowy z platformą.",
                     ["Negocjacje", "Pilotaż", "Aktywna", "Zawieszona", "Rozwiązana"], (0, 1), dlugosc=30,
                     opis_nazwy="Nazwa etapu umowy"),
-            tabela("Country", 300, "Kraj – słownik używany też w organizmach 6 i 8.", [
+            tabela("Country", 300, "Kraj – słownik używany też w organizmach 3 i 4.", [
                 _kraj,
                 kol("CountryName", "VARCHAR2(60)", "Nazwa kraju"),
             ], (0, 2), rodzaj="słownik", warunki=[_kraj_ck],
@@ -541,7 +542,7 @@ ORGANIZMY = [
             ("Konto agencji rekrutacyjnej publikuje ogłoszenia dla wielu klientów – wtedy łączymy dwie firmy ze sobą, z "
              "datą od, datą do i flagą „aktywne”.", ["AgencyClient"]),
             ("Błędne połączenie trzeba cofnąć, ale nie usunąć: powiązanie dostaje datę rozłączenia i flagę 0, a zmiana – "
-             "wpis w historii z autorem (użytkownik z organizmu 19).", ["LinkChange", "LinkChangeType"]),
+             "wpis w historii z autorem (użytkownik z organizmu 9).", ["LinkChange", "LinkChangeType"]),
         ],
         "Czy relację agencja–klient (AgencyClient) trzymać tutaj, czy przy ogłoszeniu (ogłoszenie agencji wskazuje "
         "klienta)?",
@@ -614,7 +615,7 @@ ORGANIZMY = [
             ("Miejscowość i województwo mają urzędowe kody TERYT (SIMC i 02–32) – wybieramy je z listy, a nie wpisujemy.",
              ["Location", "Region"]),
         ],
-        "Treść ogłoszenia jest w organizmie 11 (wersje treści). Czy tytuł też przenieść tam, czy zostawić go tutaj – tak "
+        "Treść ogłoszenia jest w organizmie 5 (wersje treści). Czy tytuł też przenieść tam, czy zostawić go tutaj – tak "
         "jak teraz?",
         [(2, "zbiór job_postings")],
         [
@@ -1007,7 +1008,7 @@ ORGANIZMY = [
         14, "D", "Zgłoszenie wyniku rekrutacji",
         "Relacja kandydata o tym, co stało się po aplikacji, i przypomnienia, które go o to pytają.",
         "Zgłoszenie to w szerszym kontekście informacja od kandydata: co stało się po aplikacji. To pojedyncza, "
-        "niesprawdzona informacja – dowodem staje się dopiero wiele zgłoszeń po weryfikacji (organizm 15).",
+        "niesprawdzona informacja – dowodem staje się dopiero wiele zgłoszeń po weryfikacji (organizm 7).",
         [
             ("Wynik bywa różny: cisza, automatyczna odmowa, odmowa po rozmowie, wycofana oferta, zatrudnienie, "
              "nieaktualne ogłoszenie.", ["ReportOutcome"]),
@@ -1512,7 +1513,7 @@ ORGANIZMY = [
             ("Raport bywa miesięczny, branżowy albo regionalny – branża i województwo są wtedy kluczami obcymi.",
              ["PublicReportType", "PublicReport"]),
             ("Opublikowany raport można poprawić – poprawka to nowa wersja, a stara zostaje.", ["PublicReportVersion"]),
-            ("Liczby w raporcie są przypisane do sygnałów (organizm 17) i zawsze pochodzą z co najmniej 5 firm.",
+            ("Liczby w raporcie są przypisane do sygnałów z tego organizmu i zawsze pochodzą z co najmniej 5 firm.",
              ["ReportFigure"]),
         ],
         [
@@ -1603,7 +1604,7 @@ ORGANIZMY = [
                    "historią.", [
                        kol("SystemParameterName", "VARCHAR2(80)", "Nazwa ustawienia", unikalna=True),
                        kol("ParameterDescription", "VARCHAR2(300)", "Do czego służy"),
-                       fk("MeasureUnit", "Jednostka (słownik z organizmu 17)"),
+                       fk("MeasureUnit", "Jednostka (słownik z organizmu 8)"),
                        fk("SystemProgram", "Program, który go używa (puste = kilka programów)", pusta=True),
                    ], (1, 0), rodzaj="słownik", wartosci=_PARAMETRY),
             tabela("ParameterValue", 10000, "Wartość ustawienia – każda zmiana to nowy wiersz z autorem, aktualna jest "
@@ -1708,7 +1709,7 @@ ORGANIZMY = [
                 fk("AIModel", "Model"),
                 kol("InputPricePer1M", "NUMBER(8,4)", "Cena za milion tokenów wysłanych"),
                 kol("OutputPricePer1M", "NUMBER(8,4)", "Cena za milion tokenów odpowiedzi"),
-                fk("Currency", "Waluta (słownik z organizmu 9)"),
+                fk("Currency", "Waluta (słownik z organizmu 4)"),
                 kol("ValidFrom", "DATE", "Od kiedy"),
                 kol("ValidTo", "DATE", "Do kiedy (puste = nadal)", pusta=True),
                 flaga("IsCurrent", "1 = cena aktualna"),
@@ -1813,3 +1814,48 @@ ORGANIZMY = [
         zewnetrzne={"SystemUser": (0, 0), "SystemProgram": (2, 1)},
     ),
 ]
+
+
+from grupy import GRUPY  # noqa: E402
+from uklad import UKLAD  # noqa: E402
+
+CZESCI = {o["id"]: o for o in ORGANIZMY}
+
+
+def polacz(nr, tytul, krotko, stare, uklad):
+    """Nowy organizm z kolejnych dawnych: tabele obok siebie (albo pod sobą), szare ramki tylko dla tabel spoza."""
+    czesci = [CZESCI[i] for i in stare]
+    wlasne = {t["name"] for c in czesci for t in c["tables"]}
+    tabele, ramki, przes = [], {}, 0
+    for c in czesci:
+        pola = [t["pos"] for t in c["tables"]] + list(c["stubs"].values())
+        for t in c["tables"]:
+            t = dict(t)
+            k, w = t["pos"]
+            t["pos"] = (k + przes, w) if uklad == "poziomo" else (k, w + przes)
+            tabele.append(t)
+        for n, (k, w) in c["stubs"].items():
+            if n not in wlasne and n not in ramki:
+                ramki[n] = (k + przes, w) if uklad == "poziomo" else (k, w + przes)
+        przes += 1 + max(p[0] if uklad == "poziomo" else p[1] for p in pola)
+    mapa, widziane = [], set()
+    for c in czesci:
+        for m in c["map"]:
+            if (m["layer"], m["what"]) not in widziane:
+                widziane.add((m["layer"], m["what"]))
+                mapa.append(m)
+    scalone = []  # dawne numery nic nie mówią czytelnikowi – nie pokazujemy ich
+    # ułożenie znalezione przez narzedzia/optymalizuj_uklad.py (jeśli jest i pasuje do tabel)
+    gotowe = UKLAD.get(nr, {})
+    if set(gotowe) == {t["name"] for t in tabele} | set(ramki):
+        for t in tabele:
+            t["pos"] = tuple(gotowe[t["name"]])
+        ramki = {n: tuple(gotowe[n]) for n in ramki}
+    return {"id": nr, "stage": czesci[0]["stage"], "title": tytul, "short": krotko,
+            "context": " ".join(c["context"] for c in czesci),
+            "variants": [v for c in czesci for v in c["variants"]],
+            "questions": [q for c in czesci for q in c["questions"]],
+            "map": mapa, "tables": tabele, "stubs": ramki, "merged": scalone}
+
+
+ORGANIZMY = [polacz(*g) for g in GRUPY]

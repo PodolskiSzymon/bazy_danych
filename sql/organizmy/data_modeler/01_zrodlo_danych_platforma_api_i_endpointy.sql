@@ -225,7 +225,7 @@ COMMENT ON TABLE ORG01_AgreementStatus IS 'Etap umowy z platformą.';
 COMMENT ON COLUMN ORG01_AgreementStatus.AgreementStatusKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG01_AgreementStatus.AgreementStatusName IS 'Nazwa etapu umowy';
 
-COMMENT ON TABLE ORG01_Country IS 'Kraj – słownik używany też w organizmach 6 i 8.';
+COMMENT ON TABLE ORG01_Country IS 'Kraj – słownik używany też w organizmach 3 i 4.';
 COMMENT ON COLUMN ORG01_Country.CountryKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG01_Country.CountryCode IS 'Kod kraju ISO 3166, np. PL';
 COMMENT ON COLUMN ORG01_Country.CountryName IS 'Nazwa kraju';
