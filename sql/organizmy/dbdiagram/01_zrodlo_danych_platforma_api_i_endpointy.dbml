@@ -131,7 +131,7 @@ Table ORG01_APIEnvironment {
   APIEnvironmentKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
   APIVersionKey NUMBER(5) [not null, note: 'Wersja API']
   EnvironmentTypeKey NUMBER(1) [not null, note: 'Rodzaj środowiska']
-  BaseURL VARCHAR2(200) [not null, note: 'Adres bazowy, np. https://api.platforma.example/v2']
+  BaseURL VARCHAR2(200) [not null, note: 'Adres bazowy bez wersji, np. https://api.platforma.example – wersja jest w ścieżce endpointu']
   RequestLimitPerMinute NUMBER(6) [note: 'Ile zapytań na minutę pozwala platforma']
   indexes {
     (APIVersionKey, EnvironmentTypeKey) [unique, name: 'ORG01_APIEnvironment_UN']

@@ -10,7 +10,7 @@ Po zmianie uruchom: python narzedzia/build_web.py
 """
 
 WSTEP = {
-    "lede": "Każdy z 17 organizmów opisany dwa razy: prostym językiem – dla osób, które nie znają baz danych – i krótko "
+    "lede": "Każdy z 23 organizmów opisany dwa razy: prostym językiem – dla osób, które nie znają baz danych – i krótko "
             "dla osób technicznych, z decyzjami projektowymi i ich skutkami.",
     "po_co": [
         "Ghost-Job Scanner wykrywa widmowe ogłoszenia o pracę (ang. ghost jobs). To ogłoszenia, za którymi nie stoi "
@@ -22,7 +22,9 @@ WSTEP = {
         "Baza danych to miejsce, w którym system to wszystko zapisuje. Podzieliliśmy ją na organizmy – grupy tabel, z "
         "których każda opisuje jedną część systemu. Idą w kolejności, w jakiej płyną dane: od platformy, która je "
         "dostarcza, do oceny firmy. Organizm 1 powstał z połączenia dawnych organizmów 1–3 (platforma, API i endpointy), "
-        "dlatego po numerze 1 jest od razu 4. Ostatni, 19, opisuje użytkowników systemu i ich role.",
+        "dlatego po numerze 1 jest od razu 4. Organizm 22 (odznaka przy ofercie i raporty publiczne) należy do oceny "
+        "firmy, a 19–21 i 23–25 to obsługa i zaplecze: użytkownicy i role, moderacja i odwołania, wnioski RODO, programy "
+        "z harmonogramem, zapytania do AI i dziennik audytu.",
     ],
     "przyklad": "W każdym opisie wracamy do tego samego zmyślonego przykładu. Firma „Przykład Logistyka sp. z o.o.” z "
                 "Krakowa co miesiąc publikuje na pracuj.pl to samo ogłoszenie „Magazynier/ka”, a agencja „Kadry Przykład” "
@@ -60,6 +62,11 @@ SLOWNICZEK = [
     ("Wartość unikalna", "Wartość, która nie może się powtórzyć w tabeli, np. nazwa platformy."),
     ("Warunek poprawności", "Reguła, której baza pilnuje przy każdym zapisie, np. data końca nie może być wcześniejsza "
      "niż data początku."),
+    ("Łuk", "Kilka kolumn z odwołaniami do różnych tabel, z których wypełniona jest zawsze dokładnie jedna, np. sprawa "
+              "moderatora dotyczy albo odwołania, albo alertu. Baza pilnuje tego warunkiem."),
+    ("Kolejka zleceń", "Lista zadań, które jeden program zostawia drugiemu; zadanie czeka, aż wykonawca je weźmie."),
+    ("Dziennik audytu", "Lista, kto (człowiek albo program) i kiedy coś zrobił w systemie. Wpisów nikt nie poprawia."),
+    ("Token", "Kawałek tekstu – zwykle słowo albo jego część – za który płaci się przy zapytaniu do modelu AI."),
     ("Organizm", "Kilka tabel, które razem opisują jedną część systemu."),
     ("Przedrostek ORG06_", "Początek nazwy tabeli w bazie Oracle: ORG i numer organizmu. Dzięki niemu tabele jednego "
      "organizmu stoją na liście obok siebie."),
@@ -83,8 +90,9 @@ ETAPY_OPIS = {
     "B": "Kto stoi za ogłoszeniami: konta na platformach, prawdziwe firmy z rejestrów i powiązania między nimi.",
     "C": "Co firma publikuje: ogłoszenie, warunki zatrudnienia, wymagania, historia zmian i powtórki.",
     "D": "Co spotkało kandydatów: aplikacje, zgody, zgłoszenia wyników, ich sprawdzanie i wykrywanie nadużyć.",
-    "E": "Jak z tych danych powstaje ocena firmy i co z niej widzi kandydat.",
-    "F": "Kto pracuje w systemie: konta użytkowników, role i przedstawiciele firm.",
+    "E": "Jak z tych danych powstaje ocena firmy i co z niej widzi świat: odznaka przy ofercie i raporty publiczne.",
+    "F": "Kto i co obsługuje system: użytkownicy i role, moderacja i odwołania, wnioski RODO, programy z "
+         "harmonogramem i kolejką zleceń, zapytania do AI i dziennik audytu.",
 }
 
 # Wnioski z uwag prowadzącego do projektu innego zespołu (system przychodni) – co zmieniliśmy u siebie.
@@ -279,7 +287,7 @@ OPISY = {
             ("APIEnvironment", "Środowiska wersji API",
              "Ta sama wersja API działa zwykle w dwóch miejscach: w środowisku testowym z danymi próbnymi i w "
              "produkcyjnym z prawdziwymi danymi. Jeden wiersz to jedno środowisko jednej wersji: zapisujemy adres "
-             "bazowy (początek adresu wszystkich zapytań, np. https://api.platforma.example/v2) i limit, czyli ile "
+             "bazowy (początek adresu wszystkich zapytań, np. https://api.platforma.example – wersja jest w ścieżce endpointu) i limit, czyli ile "
              "zapytań na minutę platforma pozwala wysłać. Wersja może mieć tylko jedno środowisko danego rodzaju."),
             ("EnvironmentType", "Rodzaje środowisk", "Dwa warianty: testowe (sandbox) i produkcyjne."),
             ("APIEndpoint", "Endpointy",
@@ -372,7 +380,8 @@ OPISY = {
         "tabele": [
             ("DataDelivery", "Dostawy danych",
              "Jeden wiersz to jedno przyjęcie danych jednym endpointem (endpoint z organizmu 1). Zapisujemy sposób "
-             "dostawy, wynik, czas rozpoczęcia i zakończenia oraz to, ile rekordów przyszło i ile przyjęliśmy. Wiersz "
+             "dostawy, środowisko (testowe czy produkcyjne – żeby dane testowe nie wymieszały się z prawdziwymi), wynik, czas "
+             "rozpoczęcia i zakończenia oraz to, ile rekordów przyszło i ile przyjęliśmy. Wiersz "
              "powstaje na początku dostawy i jest uzupełniany, gdy dostawa się kończy. Baza pilnuje dwóch rzeczy: "
              "przyjętych rekordów nie może być więcej niż otrzymanych, a koniec nie może być wcześniej niż początek. "
              "Dostaw może być nawet miliard, więc numer ma 10 cyfr."),
@@ -417,6 +426,8 @@ OPISY = {
              "dostaw może być do miliarda, surowych rekordów do 100 mld – to największe tabele modelu."),
         ],
         "luki": [
+            "Baza nie sprawdza, że środowisko dostawy (`APIEnvironmentKey`) należy do tej samej wersji API co endpoint "
+            "dostawy – oba klucze prowadzą do organizmu 1 osobno.",
             "Błąd rekordu powinien należeć do tej samej dostawy co rekord (`DeliveryError.DataDeliveryKey = "
             "RawRecord.DataDeliveryKey`) – wymaga wyzwalacza albo klucza złożonego.",
             "Liczniki w DataDelivery wpisuje program – baza nie sprawdza, czy zgadzają się z liczbą wierszy RawRecord.",
@@ -1421,12 +1432,396 @@ OPISY = {
              "klucze obce z decyzji w ORG07, ORG11, ORG15 i ORG16 dalej wskazują istniejące konto."),
             ("`EmployerRepresentative.VerifiedAt`",
              "przedstawiciel niepotwierdzony nie powinien móc składać odwołań – reguła panelu firmy (moderacja i "
-             "odwołania, do rozpisania)."),
+             "odwołania, organizm 20)."),
         ],
         "luki": [
             "Uprawnienia ról (co wolno której roli) są na razie tylko opisem w `RoleDescription` – rozpiszemy je razem "
             "z kontami programów i GRANT-ami.",
-            "Dziennik audytu (kto co zmienił w każdej tabeli) jest jeszcze do rozpisania (warstwa 6).",
+            "Dziennik audytu jest w organizmie 25, ale wpisy dodają programy – baza nie zapisuje sama każdej zmiany.",
+        ],
+    },
+    20: {
+        "o_czym": [
+            "Nie wszystko da się rozstrzygnąć programem. Firma może się odwołać od wyniku, program może wykryć podejrzaną "
+            "falę zgłoszeń, a spadek wyniku czeka na decyzję człowieka. Każda taka sprawa trafia do kolejki moderatora. "
+            "Ten organizm zapisuje sprawy, teczki z faktami, to, kto prowadzi sprawę, i decyzje z uzasadnieniem.",
+            "Sprawa zawsze dotyczy jednej konkretnej rzeczy z innego organizmu: odwołania, alertu o nadużyciu (organizm "
+            "16), zgłoszenia kandydata (organizm 14) albo wstrzymanej publikacji wyniku (organizm 18). Kolejka moderatora "
+            "to po prostu sprawy, które nie mają jeszcze decyzji.",
+        ],
+        "przyklad": "10 grudnia osoba z działu HR Przykład Logistyka (przedstawiciel firmy z organizmu 19) odwołuje się od "
+                    "wyniku 41: pisze, że dwie publikacje z marca i października dotyczyły innego magazynu, i dołącza "
+                    "plik lista_magazynow.pdf. Powstaje sprawa 1 z terminem 24 grudnia, a program przygotowuje teczkę z "
+                    "osią czasu publikacji. Wcześniej, 8 grudnia, alert o fali 12 zgłoszeń z jednego urządzenia stał się "
+                    "sprawą 2. Obie prowadzi ten sam moderator. Alert uznaje za zasadny 9 grudnia, a odwołanie – "
+                    "częściowo 14 grudnia, z uzasadnieniem, które zobaczy firma.",
+        "tabele": [
+            ("AppealReason", "Powody odwołania",
+             "Lista powodów, z których firma wybiera: błąd w danych, stanowisko już obsadzone, „to nie nasze ogłoszenie” "
+             "albo inny powód. Dzięki liście wiemy, z jakich powodów firmy odwołują się najczęściej."),
+            ("Appeal", "Odwołania firm",
+             "Jeden wiersz to jedno odwołanie od opublikowanego wyniku (organizm 18). Zapisujemy, kto się odwołuje – "
+             "przedstawiciel firmy z organizmu 19, a nie anonimowa osoba – powód z listy, treść i datę. Odwołania nie "
+             "poprawiamy; dowody firma dołącza jako pliki."),
+            ("AppealAttachment", "Załączniki do odwołań",
+             "Pliki, które firma dołącza do odwołania, np. listę magazynów. Sam plik leży poza bazą; w bazie zapisujemy "
+             "nazwę, rozmiar, miejsce i skrót pliku, po którym widać, że nikt go potem nie podmienił."),
+            ("ModerationCase", "Sprawy moderacji",
+             "Jeden wiersz to jedna sprawa w kolejce moderatora. Sprawa dotyczy dokładnie jednej rzeczy: odwołania, "
+             "alertu, zgłoszenia z oceną „Do moderacji” albo wstrzymanej publikacji wyniku. Każda z tych rzeczy ma swoją "
+             "kolumnę, a wypełniona jest zawsze jedna – baza tego pilnuje (to tzw. łuk). Zapisujemy też, kiedy sprawa "
+             "wpłynęła i do kiedy trzeba ją rozpatrzyć."),
+            ("CaseFile", "Teczki spraw",
+             "Zestaw faktów dla moderatora: oś czasu publikacji, podobne ogłoszenia, liczby zgłoszeń. Przygotowuje ją "
+             "program Kompletowacz teczek spraw. Gdy pojawią się nowe fakty, powstaje nowa teczka, a stara zostaje z "
+             "flagą 0 – aktualna jest jedna."),
+            ("CaseAssignment", "Kto prowadzi sprawę",
+             "Przypisanie sprawy do moderatora (konto z organizmu 19), z datą od, datą do i flagą „prowadzi teraz”. "
+             "Sprawa może przejść do innej osoby, np. na czas urlopu – wtedy stary wiersz zamykamy, a nie usuwamy. "
+             "Sprawę prowadzi zawsze jedna osoba."),
+            ("ModeratorDecision", "Decyzje moderatora",
+             "Decyzja w sprawie: rodzaj z listy, uzasadnienie, autor i data. Uzasadnienie widzi firma, więc musi być "
+             "konkretne. Gdy sprawę rozpatrzymy ponownie, nowa decyzja dostaje flagę 1, a stara – 0. Decyzję zawsze "
+             "podejmuje człowiek, więc autor jest wymagany."),
+            ("DecisionType", "Rodzaje decyzji",
+             "Trzy rodzaje, wspólne dla każdej sprawy: uznano za zasadne, uznano częściowo, uznano za bezzasadne. Przy "
+             "alercie „zasadne” znaczy, że nadużycie się potwierdziło, a przy odwołaniu – że firma ma rację."),
+        ],
+        "skrot": "ModerationCase z łukiem czterech opcjonalnych FK (Appeal, ORG16 AbuseAlert, ORG14 RecruitmentReport, "
+                 "ORG18 PublishedScore) i CHECK NVL2(…) + … = 1; każdy z tych FK jest UNIQUE (jeden obiekt – jedna "
+                 "sprawa). Appeal → ORG18 PublishedScore i ORG19 EmployerRepresentative. CaseFile, CaseAssignment i "
+                 "ModeratorDecision mają IsCurrent i indeks „jeden aktualny” na sprawę; autor decyzji jest NOT NULL. "
+                 "Kolejka moderatora = sprawy bez aktualnej decyzji (zapytanie, nie tabela).",
+        "decyzje": [
+            ("Łuk zamiast kolumny „rodzaj sprawy” i numeru obiektu",
+             "baza pilnuje, że obiekt istnieje (klucze obce) i że sprawa dotyczy jednej rzeczy; koszt: nowy rodzaj "
+             "sprawy to nowa kolumna w łuku, czyli zmiana schematu."),
+            ("Bez tabeli stanów sprawy – kolejka to sprawy bez aktualnej decyzji",
+             "nie ma drugiej informacji o tym samym, która mogłaby się nie zgadzać z decyzjami."),
+            ("`ModeratorDecision.SystemUserKey` NOT NULL",
+             "decyzji moderatora nie podejmuje program – zawsze wiadomo, kto zdecydował."),
+            ("Pliki odwołań poza bazą, w bazie skrót `FileHash`",
+             "baza nie rośnie od plików PDF, a skrót dowodzi, że plik się nie zmienił."),
+            ("Sprawa bez kolumny z firmą",
+             "firmę bierzemy z obiektu sprawy (odwołanie → publikacja → firma), więc nie ma dwóch miejsc, które mogłyby "
+             "się nie zgadzać; koszt: zapytanie o sprawy jednej firmy ma kilka połączeń."),
+        ],
+        "luki": [
+            "Baza nie sprawdza, że sprawa ze zgłoszeniem dotyczy zgłoszenia z oceną „Do moderacji”, a sprawa z publikacją "
+            "– publikacji wstrzymanej; zrobi to program albo wyzwalacz.",
+            "Skutek decyzji (np. nowe przeliczenie wyniku, publikacja ze stanem „Wycofany po odwołaniu”) zapisują inne "
+            "organizmy – decyzja nie ma do nich klucza.",
+            "Termin `DueDate` wpisuje program z ustawienia „Dni na rozpatrzenie sprawy” (organizm 23); baza pilnuje tylko, "
+            "żeby nie był wcześniejszy niż dzień wpłynięcia.",
+        ],
+    },
+    21: {
+        "o_czym": [
+            "RODO daje każdemu prawo zapytać, co o nim wiemy, poprawić dane, kazać je usunąć albo sprzeciwić się ich "
+            "użyciu. U nas wniosek składa kandydat przez platformę, a my znamy go tylko z pseudonimu. Ten organizm "
+            "zapisuje wnioski, ich zakres, stany i to, co zrobiliśmy – bez kopii samych danych.",
+            "Na odpowiedź mamy miesiąc od wpływu, który można przedłużyć najwyżej o dwa miesiące. Wniosek obsługuje "
+            "inspektor ochrony danych (rola z organizmu 19), a samą pracę – zebranie albo usunięcie danych – robią "
+            "programy, które są właścicielami tych danych: dostają zlecenia w kolejce (organizm 23).",
+        ],
+        "przyklad": "11 grudnia osoba z pseudonimem „c3f9a7e1…” pyta przez platformę, jakie dane o niej mamy. Wniosek "
+                    "dostaje termin 11 stycznia i zakres: aplikacje i zgody. Realizator wniosków RODO wysyła dwa "
+                    "zlecenia: Importerowi logu aplikacji i Rejestratorowi zgód kandydatów. 15 grudnia oba wydają kopię "
+                    "(1 aplikacja, 2 zgody), a inspektor ochrony danych zmienia stan na „Zrealizowany”. 12 grudnia druga "
+                    "osoba prosi o usunięcie danych: zlecenia usunięcia czekają w kolejce, a wniosek jest „W realizacji”.",
+        "tabele": [
+            ("PrivacyRequestType", "Rodzaje wniosków",
+             "Sześć praw z RODO, każde z numerem artykułu: dostęp do danych, sprostowanie, usunięcie, ograniczenie "
+             "przetwarzania, przeniesienie danych i sprzeciw."),
+            ("PrivacyRequest", "Wnioski",
+             "Jeden wiersz to jeden wniosek jednej osoby: rodzaj, pseudonim osoby (organizm 13), kiedy wpłynął i do kiedy "
+             "musimy odpowiedzieć. Gdy termin przedłużamy, zapisujemy nowy termin w osobnej kolumnie – baza nie przyjmie "
+             "przedłużenia, które kończy się wcześniej niż pierwszy termin."),
+            ("PrivacyRequestStatusChange", "Stany wniosków",
+             "Historia stanów wniosku: przyjęty, w realizacji, zrealizowany albo odrzucony. Każda zmiana to nowy wiersz "
+             "z datą i autorem (puste = program); aktualny stan jest jeden. Data zmiany na „Zrealizowany” to nasz dowód, "
+             "że zdążyliśmy w terminie."),
+            ("PrivacyRequestStatus", "Stany", "Cztery stany wniosku: przyjęty, w realizacji, zrealizowany, odrzucony."),
+            ("DataCategory", "Kategorie danych",
+             "Rodzaje danych, które naprawdę mamy o kandydacie: pseudonim, aplikacje, zgody, przypomnienia, zgłoszenia "
+             "wyniku i skrót cech urządzenia. Nie ma tu imion ani e-maili, bo ich nie zbieramy."),
+            ("PrivacyRequestScope", "Zakres wniosku",
+             "Tabela łącząca wniosek z kategoriami danych: jeden wniosek może dotyczyć kilku kategorii, a jedna kategoria "
+             "– wielu wniosków. Ta sama kategoria może być we wniosku tylko raz."),
+            ("PrivacyAction", "Działania przy wnioskach",
+             "Co zrobiliśmy z jedną kategorią z zakresu: wydaliśmy kopię, usunęliśmy, zanonimizowaliśmy, poprawiliśmy "
+             "albo wstrzymaliśmy przetwarzanie. Zapisujemy, ilu wierszy to dotyczyło, kiedy, i zlecenie, które dostał "
+             "program będący właścicielem danych. Samych danych do tej tabeli nie kopiujemy."),
+            ("PrivacyActionType", "Rodzaje działań",
+             "Pięć rodzajów działania: wydano kopię danych, usunięto, zanonimizowano, poprawiono, wstrzymano "
+             "przetwarzanie."),
+        ],
+        "skrot": "PrivacyRequest → ORG13 CandidatePseudonym; stan jako historia PrivacyRequestStatusChange (IsCurrent, "
+                 "autor → ORG19 SystemUser, NULL = program); zakres M:N PrivacyRequestScope (wniosek × DataCategory, "
+                 "UNIQUE); PrivacyAction na pozycji zakresu, z opcjonalnym FK do ORG23 TaskQueueItem. CHECK: DueDate >= "
+                 "TRUNC(ReceivedAt), ExtendedDueDate > DueDate.",
+        "decyzje": [
+            ("Działanie przypisane do pozycji zakresu (`PrivacyRequestScopeKey`), a nie do całego wniosku",
+             "dla każdej kategorii danych widać osobno, co i kiedy zrobiono; wniosek jest wykonany, gdy każda pozycja "
+             "zakresu ma działanie."),
+            ("Usuwanie przez anonimizację tam, gdzie wiersz liczy się do statystyk",
+             "pseudonim znika, a zgłoszenia i aplikacje zostają jako liczby; klucze obce dalej się zgadzają."),
+            ("Bez kopii danych w tabelach wniosku",
+             "dowód wykonania to liczba wierszy, data i zlecenie, a nie same dane – inaczej usunięte dane zostałyby w "
+             "bazie."),
+            ("Zlecenia do właścicieli danych przez kolejkę (`TaskQueueItemKey`)",
+             "zgodnie z zasadą „jeden zbiór – jeden właściciel”: Realizator wniosków RODO nie usuwa sam cudzych danych."),
+        ],
+        "luki": [
+            "Baza nie sprawdza, że wniosek ma stan „Zrealizowany” dopiero wtedy, gdy każda pozycja zakresu ma działanie "
+            "– zrobi to program.",
+            "Termin miesiąca od wpływu wpisuje program; baza pilnuje tylko, żeby termin nie był przed dniem wpływu.",
+            "Wnioski personelu i przedstawicieli firm (konta z organizmu 19) nie są jeszcze obsłużone – pytanie do "
+            "prowadzącego.",
+        ],
+    },
+    22: {
+        "o_czym": [
+            "Wynik firmy ma sens tylko wtedy, gdy ktoś go zobaczy. Przy ofercie pracy platforma pokazuje odznakę "
+            "zaufania – poziom wynikający z Trust Score. Ten organizm zapisuje poziomy odznaki i to, ile razy dziennie ją "
+            "pokazano przy każdej ofercie.",
+            "Drugi sposób publikacji to raporty: miesięczne o całym rynku, branżowe i regionalne – dla mediów, inspekcji "
+            "pracy i badaczy. Raport zawiera tylko liczby zbiorcze, każdą z co najmniej 5 firm, a poprawiony raport "
+            "dostaje nową wersję zamiast nadpisania.",
+        ],
+        "przyklad": "Przykład Logistyka ma wynik 41, więc przy jej ofercie „Magazynier/ka” widać odznakę „Średnie "
+                    "zaufanie”. 1 grudnia pokazano ją 412 razy, a 37 osób kliknęło, żeby zobaczyć powody. Ogłoszenie "
+                    "agencji na OLX ma odznakę „Za mało danych”. 3 grudnia publikujemy raport „Ogłoszenia-widma w "
+                    "listopadzie 2026”, a 5 grudnia poprawiamy w nim jedną liczbę – powstaje wersja 2. W raporcie jest "
+                    "m.in. średni odsetek powtórek: 21,5% z 1840 firm.",
+        "tabele": [
+            ("BadgeLevel", "Poziomy odznaki",
+             "Cztery poziomy: wysokie zaufanie (wynik 70–100), średnie (40–69), niskie (0–39) i „za mało danych”. Przy "
+             "każdym poziomie jest przedział wyniku; poziom „za mało danych” go nie ma. Gdy zmienimy progi, wystarczy "
+             "poprawić te liczby."),
+            ("BadgeViewDaily", "Wyświetlenia odznaki",
+             "Jeden wiersz to jeden dzień jednej oferty: jaki poziom odznaki pokazano, ile razy i ile razy ktoś kliknął, "
+             "żeby zobaczyć powody. Nie zapisujemy, kto oglądał. Kliknięć nie może być więcej niż wyświetleń."),
+            ("PublicReportType", "Rodzaje raportów",
+             "Raport miesięczny o całym rynku, raport branżowy (według kodu PKD) i raport regionalny (według "
+             "województwa)."),
+            ("PublicReport", "Raporty",
+             "Raport: rodzaj, tytuł i okres, którego dotyczy. Raport branżowy wskazuje kod PKD (organizm 6), a regionalny "
+             "– województwo (organizm 8); w pozostałych te kolumny są puste."),
+            ("PublicReportVersion", "Wersje raportu",
+             "Każda publikacja raportu to wersja z numerem, datą, adresem pliku i osobą, która ją zatwierdziła. Poprawka "
+             "to nowa wersja – stara zostaje, bo ktoś mógł ją już zacytować. Aktualna jest jedna."),
+            ("ReportFigure", "Liczby w raporcie",
+             "Jedna liczba zbiorcza w jednej wersji raportu, przypisana do sygnału z organizmu 17 (np. odsetek powtórek), "
+             "z liczbą firm, z których ją policzono. Baza nie przyjmie liczby z mniej niż 5 firm – wtedy dałoby się "
+             "rozpoznać jedną firmę."),
+        ],
+        "skrot": "BadgeLevel ze słownikowym przedziałem MinScore–MaxScore (CHECK: oba albo żaden). BadgeViewDaily → "
+                 "ORG08 JobPosting, UNIQUE(oferta, dzień, poziom) – liczby dzienne bez danych osób. PublicReport → "
+                 "opcjonalnie ORG06 PKDCode i ORG08 Region; PublicReportVersion z IsCurrent i autorem (ORG19); "
+                 "ReportFigure → ORG17 SignalType, CHECK EmployerCount >= 5.",
+        "decyzje": [
+            ("Poziom odznaki z przedziałem wyniku w słowniku",
+             "zmiana progów to poprawka dwóch liczb, bez zmiany programu i schematu."),
+            ("Wyświetlenia jako liczby dzienne, bez danych oglądających",
+             "nie śledzimy kandydatów; tabela rośnie o jeden wiersz na ofertę i dzień, a nie o wiersz na wyświetlenie."),
+            ("Poziom odznaki zapisany w wierszu dnia",
+             "gdy wynik firmy zmieni się w ciągu dnia, widać, ile razy pokazano każdy poziom."),
+            ("CHECK `EmployerCount` >= 5",
+             "raport nie ujawni danych jednej firmy; próg jest też w ustawieniach (organizm 23), ale minimum pilnuje "
+             "baza."),
+        ],
+        "luki": [
+            "Baza nie sprawdza, że raport branżowy ma kod PKD, a regionalny – województwo (to zależy od rodzaju "
+            "raportu).",
+            "Nie zapisujemy, z jakich dokładnie firm policzono liczbę – tylko ile ich było.",
+        ],
+    },
+    23: {
+        "o_czym": [
+            "System to 37 programów z mapy warstw – każdy robi jedną rzecz, jak pracownik. Ten organizm zapisuje te "
+            "programy, ich ustawienia (progi, terminy, limity) z historią zmian, harmonogram, każde uruchomienie, "
+            "zlecenia między programami i alarmy dla administratora.",
+            "Programy nie przekazują sobie pracy bezpośrednio: zlecenie czeka w kolejce, aż wykonawca je weźmie. Dzięki "
+            "temu awaria jednego programu nie gubi pracy poprzedniego – po ponownym starcie program bierze zlecenia, "
+            "które czekają. Każdy program ma też własne konto w bazie z własnymi uprawnieniami.",
+        ],
+        "przyklad": "Codziennie o 10:00 Weryfikator firm w rejestrach uruchamia się według harmonogramu. 5 listopada "
+                    "bierze z kolejki zlecenie od Importera kont firm: „Sprawdź firmę w rejestrach”, firma numer 1. "
+                    "Uruchomienie trwa minutę i kończy się wynikiem „Zakończone”. 3 listopada Importer ogłoszeń nie mógł "
+                    "pobrać danych, bo platforma odpowiadała „za dużo zapytań” – Obserwator stanu systemu podniósł "
+                    "alarm, a administrator go zamknął z opisem, co zrobił. Ustawienie „Dni od aplikacji do "
+                    "przypomnienia” ma wartość startową 30; gdy ktoś ją zmieni, stara wartość zostanie z datą końca.",
+        "tabele": [
+            ("SystemProgram", "Programy",
+             "Wszystkie 37 programów z mapy warstw: nazwa, plik albo usługa, konto w bazie i warstwa. Konto w bazie to "
+             "zasada z naszej mapy: program to osobny użytkownik bazy z własnymi uprawnieniami, więc np. importer nie "
+             "zmieni wyniku firmy. Wyłączony program dostaje flagę 0."),
+            ("SystemParameter", "Ustawienia",
+             "Lista ustawień systemu: po ilu dniach prosimy o przypomnienie, od jakiej pewności publikujemy wynik, ile "
+             "zgłoszeń to fala, po ilu dniach usuwamy skrót urządzenia. Przy każdym jest jednostka (słownik z organizmu "
+             "17) i program, który go używa. Samej wartości tu nie ma, bo się zmienia."),
+            ("ParameterValue", "Wartości ustawień",
+             "Historia wartości jednego ustawienia: wartość, od kiedy, do kiedy, flaga „aktualna” i kto ją ustawił "
+             "(puste = wartość startowa). Zmiana to nowy wiersz – zawsze wiadomo, jaki próg obowiązywał w dniu, w którym "
+             "policzono wynik."),
+            ("JobSchedule", "Harmonogramy",
+             "Kiedy program ma się uruchamiać, zapisane w formacie cron (np. „0 10 * * *” = codziennie o 10:00), z "
+             "opisem po polsku. Program może mieć kilka harmonogramów; nieużywany wyłączamy flagą."),
+            ("JobRunStatus", "Wyniki uruchomienia", "W toku, zakończone, zakończone z błędami albo przerwane."),
+            ("JobRun", "Uruchomienia programów",
+             "Jeden wiersz to jedno uruchomienie programu: według którego harmonogramu (puste = ręcznie), kiedy się "
+             "zaczęło i skończyło, ile rekordów przetworzył i ile było błędów. Z tej tabeli Obserwator stanu systemu "
+             "wie, że program nie działa."),
+            ("TaskType", "Rodzaje zleceń",
+             "Co jeden program może zlecić drugiemu, np. „Sprawdź firmę w rejestrach” albo „Usuń dane osoby (RODO)”."),
+            ("TaskStatus", "Stany zleceń", "Czeka, w toku, wykonane albo błąd."),
+            ("TaskQueueItem", "Kolejka zleceń",
+             "Jedno zlecenie: rodzaj, program, który zlecił, program, który ma wykonać, numer wiersza, którego dotyczy, i "
+             "stan z datami: zlecono, wzięto, skończono. Zapisujemy też liczbę prób i uruchomienie, w którym zlecenie "
+             "wykonano. Baza pilnuje, żeby nie skończyć zlecenia przed jego wzięciem."),
+            ("SystemAlertType", "Rodzaje alarmów",
+             "Program nie uruchomił się o czasie, za dużo błędów, kolejka rośnie, budżet na AI prawie wyczerpany."),
+            ("SystemAlert", "Alarmy",
+             "Alarm techniczny dla administratora: rodzaj, którego programu i uruchomienia dotyczy, kiedy powstał i kiedy "
+             "go zamknięto. Zamknąć alarm może tylko człowiek – baza nie przyjmie daty zamknięcia bez osoby."),
+        ],
+        "skrot": "SystemProgram (37 wierszy startowych z narzedzia/data.py, DatabaseAccount UNIQUE z CHECK formatu) jest "
+                 "celem kluczy obcych z ORG23, ORG24 i ORG25. SystemParameter → ORG17 MeasureUnit; ParameterValue jako "
+                 "historia (IsCurrent, autor → ORG19, NULL = wartość startowa). JobRun → JobSchedule (NULL = ręcznie). "
+                 "TaskQueueItem: dwa FK do SystemProgram (CreatedByProgramKey, AssignedProgramKey), ReferenceKey bez FK, "
+                 "CHECK kolejności dat. SystemAlert: CHECK ResolvedAt IS NULL OR SystemUserKey IS NOT NULL.",
+        "decyzje": [
+            ("Programy jako tabela z kontami w bazie",
+             "zasada z mapy „program = osoba = konto” jest zapisana w danych; autorem wpisu w dzienniku audytu może być "
+             "program (organizm 25)."),
+            ("Wartość ustawienia w osobnej tabeli z historią",
+             "wynik policzony 1 grudnia da się wyjaśnić progiem, który wtedy obowiązywał."),
+            ("`ReferenceKey` bez klucza obcego",
+             "jedna kolejka dla wszystkich rodzajów zleceń; tabelę wyznacza rodzaj zlecenia, ale baza nie sprawdzi, że "
+             "wiersz istnieje (pytanie do prowadzącego)."),
+            ("Trzy daty zlecenia (zlecono, wzięto, skończono) zamiast historii stanów",
+             "kolejka ma miliardy wierszy, a te daty wystarczą, żeby wiedzieć, ile zlecenie czekało i ile trwało."),
+        ],
+        "luki": [
+            "Baza nie sprawdza, że numer z `ReferenceKey` istnieje w tabeli wskazanej przez rodzaj zlecenia.",
+            "Uprawnienia kont programów (GRANT) nie są jeszcze w skryptach – na razie jest tylko nazwa konta.",
+            "Stare uruchomienia i wykonane zlecenia trzeba okresowo usuwać albo przenosić do archiwum – te tabele rosną "
+            "najszybciej w całej bazie.",
+        ],
+    },
+    24: {
+        "o_czym": [
+            "Kilka programów korzysta z modeli sztucznej inteligencji: odczytuje wymagania z treści ogłoszenia, zamienia "
+            "treść na wektory, przygotowuje teczki spraw. Każde zapytanie kosztuje – płacimy za tokeny, czyli kawałki "
+            "tekstu wysłane i otrzymane. Ten organizm zapisuje modele, ich ceny, polecenia, każde zapytanie z kosztem i "
+            "pamięć odpowiedzi.",
+            "Wszystkie zapytania idą przez jeden program – Pośrednika zapytań do AI. Gdy ta sama treść z tym samym "
+            "poleceniem trafia do tego samego modelu drugi raz, odpowiedź bierzemy z pamięci i nic nie płacimy. Na każdy "
+            "miesiąc jest budżet; gdy się kończy, administrator dostaje alarm.",
+        ],
+        "przyklad": "24 listopada Ekstraktor wymagań z ogłoszeń wysyła treść ogłoszenia „Magazynier/ka” do modelu "
+                    "„model-tekstowy-a” z poleceniem w wersji 1.1: 1850 tokenów w zapytaniu i 240 w odpowiedzi kosztuje "
+                    "0,00915 $ według ceny z tego dnia. Odpowiedź trafia do pamięci. Cztery minuty później ta sama treść "
+                    "przychodzi znowu – odpowiedź jest z pamięci, za 0 $. 1 grudnia model tanieje: stara cena zostaje z "
+                    "datą końca. Na grudzień cały system ma budżet 50 $.",
+        "tabele": [
+            ("AIProvider", "Dostawcy AI",
+             "Firmy, które udostępniają modele, albo nasz własny serwer. Nazwy w przykładzie są umowne."),
+            ("AIModel", "Modele",
+             "Model jednego dostawcy z nazwą i flagą „w użyciu”. Nieużywany model wyłączamy flagą, bo wskazują na niego "
+             "stare zapytania. Ta sama nazwa może być u dwóch dostawców, ale u jednego – tylko raz."),
+            ("AIModelPrice", "Ceny modeli",
+             "Cena za milion tokenów wysłanych i za milion tokenów odpowiedzi, w walucie ze słownika z organizmu 9. Cena "
+             "zmienia się w czasie, więc to historia z datą od, datą do i flagą – aktualna jest jedna."),
+            ("PromptVersion", "Wersje poleceń",
+             "Polecenie (prompt) to stała instrukcja, którą program wysyła do modelu razem z treścią, np. „Wypisz "
+             "wymagania z ogłoszenia”. Po każdej zmianie polecenia powstaje nowa wersja – stare odpowiedzi w pamięci "
+             "przestają do niej pasować. Na program i nazwę polecenia aktualna jest jedna wersja."),
+            ("AIResponseCache", "Pamięć odpowiedzi",
+             "Odpowiedź modelu zapisana pod trzema rzeczami: modelem, wersją polecenia i skrótem wysłanej treści. Ta sama "
+             "trójka może być w pamięci tylko raz. Licznik mówi, ile razy odpowiedź wzięto z pamięci, czyli ile zapytań "
+             "nic nie kosztowało."),
+            ("AIUsageLog", "Zapytania do AI",
+             "Jedno zapytanie: model, wersja polecenia (z niej wiadomo, który program pytał), tokeny, koszt i to, czy "
+             "odpowiedź była z pamięci. Odpowiedź z pamięci ma zero tokenów i zero kosztu – baza tego pilnuje."),
+            ("AIBudget", "Budżety",
+             "Kwota na zapytania do AI na jeden miesiąc – dla całego systemu albo jednego programu. Miesiąc zapisujemy "
+             "jako jego pierwszy dzień. Jeden program ma jeden budżet na miesiąc."),
+        ],
+        "skrot": "AIModel → AIProvider (UNIQUE dostawca + nazwa); AIModelPrice i PromptVersion jako historie z IsCurrent "
+                 "(jedna aktualna cena na model, jedna wersja na program i nazwę polecenia). AIResponseCache UNIQUE(model, "
+                 "wersja polecenia, InputHash). AIUsageLog → model, PromptVersion, opcjonalnie AIResponseCache; CHECK: "
+                 "trafienie w pamięć ⇒ 0 tokenów, 0 kosztu i wypełniony klucz pamięci. FK do ORG09 Currency i ORG23 "
+                 "SystemProgram. AIBudget UNIQUE(BudgetMonth, SystemProgramKey), CHECK BudgetMonth = "
+                 "TRUNC(BudgetMonth, 'MM').",
+        "decyzje": [
+            ("Klucz pamięci = model + wersja polecenia + skrót treści",
+             "zmiana modelu albo polecenia nie zwróci starej, niepasującej odpowiedzi."),
+            ("Koszt zapisany w wierszu zapytania",
+             "zestawienie kosztów nie musi szukać ceny z dnia zapytania; koszt: przy błędnie wpisanej cenie trzeba "
+             "przeliczyć wiersze."),
+            ("Program wynika z wersji polecenia – `AIUsageLog` nie ma osobnej kolumny z programem",
+             "nie ma dwóch miejsc, które mogłyby się nie zgadzać."),
+            ("Budżet z pustym programem = cały system",
+             "jedna tabela na oba poziomy; Oracle nie przyjmie dwóch budżetów „cały system” na ten sam miesiąc, bo "
+             "UNIQUE na dwóch kolumnach porównuje też wiersze z pustą drugą kolumną."),
+        ],
+        "luki": [
+            "Baza nie sprawdza, że koszt zgadza się z ceną z dnia zapytania – liczy go Pośrednik zapytań do AI.",
+            "Pamięć odpowiedzi trzeba czyścić po zmianie modelu (termin z mapy: „do zmiany modelu”) – zadanie okresowe.",
+        ],
+    },
+    25: {
+        "o_czym": [
+            "Dziennik audytu odpowiada na pytanie „kto to zrobił?”. Zapisuje każde ważne działanie: logowanie, odczyt "
+            "danych osobowych, zmianę wyniku, decyzji albo ustawienia, usunięcie danych, eksport. Gdy firma zakwestionuje "
+            "wynik albo kandydat zapyta, kto oglądał jego dane, sprawdzamy to tutaj.",
+            "Działać może człowiek albo program. Człowieka zapisujemy przez jego sesję logowania, a program – przez "
+            "wiersz z organizmu 23. Wpisy tylko przybywają, nikt ich nie poprawia ani nie usuwa. Dziennik nie ma kluczy "
+            "obcych do obiektów, których dotyczy, bo musi przetrwać ich usunięcie – zapisuje rodzaj obiektu i numer "
+            "wiersza.",
+        ],
+        "przyklad": "1 grudnia o 3:05 Publikator Trust Score publikuje wynik 41 Przykład Logistyka – wpis z programem, "
+                    "bez osoby. 9 grudnia moderator loguje się o 8:55; o 9:30 uznaje alert za zasadny i odrzuca zgłoszenie "
+                    "z fali – dwa wpisy z jego sesją. 10 grudnia osoba z HR raz myli hasło (nieudana sesja i wpis "
+                    "„Logowanie”), a minutę później się loguje. 15 grudnia inspektor ochrony danych odczytuje dane osoby "
+                    "do kopii z wniosku RODO – to też trafia do dziennika.",
+        "tabele": [
+            ("AuditActionType", "Rodzaje działań",
+             "Logowanie, odczyt danych osobowych, zmiana danych, usunięcie lub anonimizacja, eksport danych i zmiana "
+             "uprawnień."),
+            ("AuditedObjectType", "Rodzaje obiektów",
+             "Czego dotyczy wpis: publikacji wyniku, oceny zgłoszenia, decyzji moderatora, wniosku RODO, wartości "
+             "ustawienia albo konta użytkownika. Przy każdym rodzaju jest nazwa tabeli, w której leży obiekt."),
+            ("UserSession", "Sesje logowania",
+             "Jedno logowanie osoby z organizmu 19: początek, koniec i to, czy się udało. Nieudana próba też jest sesją, "
+             "z flagą 0. Zamiast adresu IP zapisujemy skrót przeglądarki i adresu – po nim widać powtarzające się próby, "
+             "ale samego adresu nie przechowujemy."),
+            ("AuditEntry", "Wpisy w dzienniku",
+             "Jeden wpis: kiedy, jakie działanie, kto (sesja człowieka albo program – zawsze dokładnie jedno), czego "
+             "dotyczy (rodzaj obiektu i numer wiersza – oba albo żadne) i krótki opis. Wpisów tylko przybywa."),
+        ],
+        "skrot": "AuditEntry z łukiem: UserSession (→ ORG19 SystemUser) albo ORG23 SystemProgram – CHECK "
+                 "NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1. Obiekt jako para AuditedObjectType + "
+                 "ObjectKey bez FK (CHECK: oba albo żadne) – wpis przetrwa usunięcie obiektu. UserSession z flagą "
+                 "IsSuccessful i ClientHash zamiast adresu IP.",
+        "decyzje": [
+            ("Obiekt bez klucza obcego (rodzaj + numer wiersza)",
+             "dziennik przetrwa usunięcie obiektu, np. po wniosku RODO, i obejmuje wszystkie tabele jedną kolumną; koszt: "
+             "baza nie sprawdzi, że numer istnieje."),
+            ("Człowiek przez sesję, a nie przez konto",
+             "wiadomo, w której sesji coś zrobiono; konto bierzemy z sesji, więc nie ma dwóch kolumn, które mogłyby się "
+             "nie zgadzać."),
+            ("Skrót zamiast adresu IP", "mniej danych osobowych w dzienniku, a powtarzające się próby nadal widać."),
+            ("Tylko dopisywanie",
+             "nikt nie może zatrzeć śladu; pilnują tego uprawnienia konta Zapisywacza dziennika audytu (INSERT bez "
+             "UPDATE i DELETE)."),
+        ],
+        "luki": [
+            "Zakaz poprawiania i usuwania wpisów wymaga uprawnień (GRANT) – schemat go nie wymusza.",
+            "Dziennik nie zapisuje sam każdej zmiany w każdej tabeli – wpis dodaje program; pełny ślad wymagałby "
+            "wyzwalaczy albo wbudowanego audytu Oracle.",
         ],
     },
 }

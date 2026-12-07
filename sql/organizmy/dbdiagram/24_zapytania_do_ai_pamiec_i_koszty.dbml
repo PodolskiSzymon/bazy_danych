@@ -1,0 +1,118 @@
+// Organizm 24: Zapytania do AI: pamięć i koszty – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG24_AIProvider {
+  AIProviderKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIProviderName VARCHAR2(60) [not null, unique, note: 'Nazwa dostawcy']
+  Note: 'Dostawca modeli AI. Szacunek: do 20 wierszy.'
+}
+
+Table ORG24_AIModel {
+  AIModelKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIProviderKey NUMBER(2) [not null, note: 'Dostawca']
+  AIModelName VARCHAR2(80) [not null, note: 'Nazwa modelu u dostawcy']
+  IsActive NUMBER(1) [not null, note: '1 = model w użyciu']
+  indexes {
+    (AIProviderKey, AIModelName) [unique, name: 'ORG24_AIModel_UN']
+  }
+  Note: 'Model AI jednego dostawcy. Szacunek: do 200 wierszy.'
+}
+
+Table ORG24_AIModelPrice {
+  AIModelPriceKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIModelKey NUMBER(3) [not null, note: 'Model']
+  InputPricePer1M NUMBER(8,4) [not null, note: 'Cena za milion tokenów wysłanych']
+  OutputPricePer1M NUMBER(8,4) [not null, note: 'Cena za milion tokenów odpowiedzi']
+  CurrencyKey NUMBER(3) [not null, note: 'Waluta (słownik z organizmu 9)']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = cena aktualna']
+  Note: 'Cena modelu – zmienia się w czasie, aktualna jest jedna. Szacunek: do 2000 wierszy. Unikalne, gdy IsCurrent = 1: AIModelKey. Warunek: InputPricePer1M >= 0 AND OutputPricePer1M >= 0. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG24_PromptVersion {
+  PromptVersionKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemProgramKey NUMBER(2) [not null, note: 'Program, który wysyła polecenie']
+  PromptName VARCHAR2(80) [not null, note: 'Do czego służy, np. „Wymagania z treści ogłoszenia”']
+  VersionLabel VARCHAR2(20) [not null, note: 'Wersja, np. 1.1']
+  PromptText CLOB [not null, note: 'Pełna treść polecenia']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja w użyciu']
+  indexes {
+    (SystemProgramKey, PromptName, VersionLabel) [unique, name: 'ORG24_PromptVersion_UN']
+  }
+  Note: 'Wersja polecenia, które program wysyła do modelu. Szacunek: do 1000 wierszy. Unikalne, gdy IsCurrent = 1: SystemProgramKey, PromptName. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG24_AIResponseCache {
+  AIResponseCacheKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIModelKey NUMBER(3) [not null, note: 'Model']
+  PromptVersionKey NUMBER(4) [not null, note: 'Wersja polecenia']
+  InputHash VARCHAR2(64) [not null, note: 'Skrót treści wysłanej do modelu']
+  ResponseText CLOB [not null, note: 'Odpowiedź modelu']
+  CreatedAt TIMESTAMP [not null, note: 'Kiedy zapisano']
+  HitCount NUMBER(9) [not null, note: 'Ile razy odpowiedź wzięto z pamięci']
+  indexes {
+    (AIModelKey, PromptVersionKey, InputHash) [unique, name: 'ORG24_AIResponseCache_UN']
+  }
+  Note: 'Pamięć odpowiedzi: ta sama treść, model i wersja polecenia = ta sama odpowiedź bez opłaty. Szacunek: do 1000000000 wierszy. Warunek: HitCount >= 0.'
+}
+
+Table ORG24_AIUsageLog {
+  AIUsageLogKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIModelKey NUMBER(3) [not null, note: 'Model']
+  PromptVersionKey NUMBER(4) [not null, note: 'Wersja polecenia (z niej wiadomo, który program pytał)']
+  AIResponseCacheKey NUMBER(10) [note: 'Odpowiedź w pamięci – wzięta z niej albo do niej zapisana']
+  CalledAt TIMESTAMP [not null, note: 'Kiedy']
+  InputTokens NUMBER(9) [not null, note: 'Tokeny wysłane']
+  OutputTokens NUMBER(9) [not null, note: 'Tokeny odpowiedzi']
+  WasCacheHit NUMBER(1) [not null, note: '1 = odpowiedź z pamięci, bez opłaty']
+  CostAmount NUMBER(12,6) [not null, note: 'Koszt zapytania']
+  CurrencyKey NUMBER(3) [not null, note: 'Waluta kosztu']
+  Note: 'Jedno zapytanie do AI: tokeny i koszt. Odpowiedź z pamięci nic nie kosztuje. Szacunek: do 10000000000 wierszy. Warunek: InputTokens >= 0 AND OutputTokens >= 0 AND CostAmount >= 0. Warunek: WasCacheHit = 0 OR (InputTokens = 0 AND OutputTokens = 0 AND CostAmount = 0). Warunek: WasCacheHit = 0 OR AIResponseCacheKey IS NOT NULL.'
+}
+
+Table ORG24_AIBudget {
+  AIBudgetKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BudgetMonth DATE [not null, note: 'Miesiąc – pierwszy dzień miesiąca']
+  SystemProgramKey NUMBER(2) [note: 'Program (puste = cały system)']
+  BudgetAmount NUMBER(10,2) [not null, note: 'Kwota']
+  CurrencyKey NUMBER(3) [not null, note: 'Waluta']
+  indexes {
+    (BudgetMonth, SystemProgramKey) [unique, name: 'ORG24_AIBudget_UN']
+  }
+  Note: 'Budżet na zapytania do AI na miesiąc – dla całego systemu albo jednego programu. Szacunek: do 10000 wierszy. Warunek: BudgetMonth = TRUNC(BudgetMonth, \'MM\'). Warunek: BudgetAmount > 0.'
+}
+
+Table ORG09_Currency {
+  CurrencyKey NUMBER(3) [pk, not null]
+  Note: 'Tabela z organizmu 9 – tu pokazany tylko klucz.'
+}
+
+Table ORG23_SystemProgram {
+  SystemProgramKey NUMBER(2) [pk, not null]
+  Note: 'Tabela z organizmu 23 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_24 {
+  ORG24_AIProvider
+  ORG24_AIModel
+  ORG24_AIModelPrice
+  ORG24_PromptVersion
+  ORG24_AIResponseCache
+  ORG24_AIUsageLog
+  ORG24_AIBudget
+}
+
+Ref: ORG24_AIModel.AIProviderKey > ORG24_AIProvider.AIProviderKey
+Ref: ORG24_AIModelPrice.AIModelKey > ORG24_AIModel.AIModelKey
+Ref: ORG24_AIModelPrice.CurrencyKey > ORG09_Currency.CurrencyKey
+Ref: ORG24_PromptVersion.SystemProgramKey > ORG23_SystemProgram.SystemProgramKey
+Ref: ORG24_AIResponseCache.AIModelKey > ORG24_AIModel.AIModelKey
+Ref: ORG24_AIResponseCache.PromptVersionKey > ORG24_PromptVersion.PromptVersionKey
+Ref: ORG24_AIUsageLog.AIModelKey > ORG24_AIModel.AIModelKey
+Ref: ORG24_AIUsageLog.PromptVersionKey > ORG24_PromptVersion.PromptVersionKey
+Ref: ORG24_AIUsageLog.AIResponseCacheKey > ORG24_AIResponseCache.AIResponseCacheKey
+Ref: ORG24_AIUsageLog.CurrencyKey > ORG09_Currency.CurrencyKey
+Ref: ORG24_AIBudget.SystemProgramKey > ORG23_SystemProgram.SystemProgramKey
+Ref: ORG24_AIBudget.CurrencyKey > ORG09_Currency.CurrencyKey

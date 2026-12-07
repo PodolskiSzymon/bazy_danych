@@ -275,7 +275,7 @@ COMMENT ON TABLE ORG01_APIEnvironment IS 'Środowisko danej wersji API z własny
 COMMENT ON COLUMN ORG01_APIEnvironment.APIEnvironmentKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG01_APIEnvironment.APIVersionKey IS 'Wersja API';
 COMMENT ON COLUMN ORG01_APIEnvironment.EnvironmentTypeKey IS 'Rodzaj środowiska';
-COMMENT ON COLUMN ORG01_APIEnvironment.BaseURL IS 'Adres bazowy, np. https://api.platforma.example/v2';
+COMMENT ON COLUMN ORG01_APIEnvironment.BaseURL IS 'Adres bazowy bez wersji, np. https://api.platforma.example – wersja jest w ścieżce endpointu';
 COMMENT ON COLUMN ORG01_APIEnvironment.RequestLimitPerMinute IS 'Ile zapytań na minutę pozwala platforma';
 
 COMMENT ON TABLE ORG01_HTTPMethod IS 'Metoda HTTP endpointu.';
@@ -441,6 +441,7 @@ CREATE TABLE ORG04_DeliveryStatus (
 CREATE TABLE ORG04_DataDelivery (
     DataDeliveryKey    NUMBER(10)  NOT NULL,
     APIEndpointKey     NUMBER(6)   NOT NULL,
+    APIEnvironmentKey  NUMBER(5)   NOT NULL,
     DeliveryModeKey    NUMBER(2)   NOT NULL,
     DeliveryStatusKey  NUMBER(2)   NOT NULL,
     StartedAt          TIMESTAMP   NOT NULL,
@@ -483,6 +484,7 @@ COMMENT ON COLUMN ORG04_DeliveryStatus.DeliveryStatusName IS 'Nazwa wyniku';
 COMMENT ON TABLE ORG04_DataDelivery IS 'Jedna dostawa danych jednym endpointem.';
 COMMENT ON COLUMN ORG04_DataDelivery.DataDeliveryKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG04_DataDelivery.APIEndpointKey IS 'Którym endpointem przyszły dane';
+COMMENT ON COLUMN ORG04_DataDelivery.APIEnvironmentKey IS 'Którym środowiskiem (testowym czy produkcyjnym) pobraliśmy dane';
 COMMENT ON COLUMN ORG04_DataDelivery.DeliveryModeKey IS 'Sposób dostawy';
 COMMENT ON COLUMN ORG04_DataDelivery.DeliveryStatusKey IS 'Wynik dostawy';
 COMMENT ON COLUMN ORG04_DataDelivery.StartedAt IS 'Początek';
@@ -2370,11 +2372,902 @@ ALTER TABLE ORG19_UserRole ADD CONSTRAINT ORG19_UserRole_SystemUser_FK FOREIGN K
 ALTER TABLE ORG19_UserRole ADD CONSTRAINT ORG19_UserRole_Role_FK FOREIGN KEY (RoleKey) REFERENCES ORG19_Role (RoleKey);
 ALTER TABLE ORG19_EmployerRepresentative ADD CONSTRAINT ORG19_EmployerRepresentative_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
 
+-- Organizm 20: Moderacja i odwołania firm
+-- Sprawy, które rozstrzyga człowiek: odwołania firm od wyniku, alerty o nadużyciach i wstrzymane publikacje.
+-- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
+-- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
+-- i bez indeksów warunkowych (nie są potrzebne do diagramu).
+-- Klucze obce do innych organizmów są w pliku 99_polaczenia_miedzy_organizmami.sql.
+
+CREATE TABLE ORG20_AppealReason (
+    AppealReasonKey   NUMBER(2)     NOT NULL,
+    AppealReasonName  VARCHAR2(40)  NOT NULL
+);
+
+CREATE TABLE ORG20_Appeal (
+    AppealKey                  NUMBER(6)       NOT NULL,
+    PublishedScoreKey          NUMBER(9)       NOT NULL,
+    EmployerRepresentativeKey  NUMBER(7)       NOT NULL,
+    AppealReasonKey            NUMBER(2)       NOT NULL,
+    AppealText                 VARCHAR2(2000)  NOT NULL,
+    SubmittedAt                TIMESTAMP       NOT NULL
+);
+
+CREATE TABLE ORG20_AppealAttachment (
+    AppealAttachmentKey  NUMBER(6)      NOT NULL,
+    AppealKey            NUMBER(6)      NOT NULL,
+    FileName             VARCHAR2(200)  NOT NULL,
+    FileSizeKB           NUMBER(6)      NOT NULL,
+    FileHash             VARCHAR2(64)   NOT NULL,
+    StoragePath          VARCHAR2(300)  NOT NULL,
+    UploadedAt           TIMESTAMP      NOT NULL
+);
+
+CREATE TABLE ORG20_ModerationCase (
+    ModerationCaseKey     NUMBER(7)  NOT NULL,
+    AppealKey             NUMBER(6),
+    AbuseAlertKey         NUMBER(7),
+    RecruitmentReportKey  NUMBER(9),
+    PublishedScoreKey     NUMBER(9),
+    OpenedAt              TIMESTAMP  NOT NULL,
+    DueDate               DATE       NOT NULL
+);
+
+CREATE TABLE ORG20_CaseFile (
+    CaseFileKey        NUMBER(7)       NOT NULL,
+    ModerationCaseKey  NUMBER(7)       NOT NULL,
+    PreparedAt         TIMESTAMP       NOT NULL,
+    CaseSummary        VARCHAR2(4000)  NOT NULL,
+    IsCurrent          NUMBER(1)       NOT NULL
+);
+
+CREATE TABLE ORG20_CaseAssignment (
+    CaseAssignmentKey  NUMBER(7)  NOT NULL,
+    ModerationCaseKey  NUMBER(7)  NOT NULL,
+    SystemUserKey      NUMBER(7)  NOT NULL,
+    AssignedAt         TIMESTAMP  NOT NULL,
+    UnassignedAt       TIMESTAMP,
+    IsCurrent          NUMBER(1)  NOT NULL
+);
+
+CREATE TABLE ORG20_ModeratorDecision (
+    ModeratorDecisionKey  NUMBER(7)       NOT NULL,
+    ModerationCaseKey     NUMBER(7)       NOT NULL,
+    DecisionTypeKey       NUMBER(2)       NOT NULL,
+    SystemUserKey         NUMBER(7)       NOT NULL,
+    Justification         VARCHAR2(2000)  NOT NULL,
+    DecidedAt             TIMESTAMP       NOT NULL,
+    IsCurrent             NUMBER(1)       NOT NULL
+);
+
+CREATE TABLE ORG20_DecisionType (
+    DecisionTypeKey   NUMBER(2)     NOT NULL,
+    DecisionTypeName  VARCHAR2(40)  NOT NULL
+);
+
+COMMENT ON TABLE ORG20_AppealReason IS 'Powód odwołania wybierany przez firmę.';
+COMMENT ON COLUMN ORG20_AppealReason.AppealReasonKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG20_AppealReason.AppealReasonName IS 'Nazwa powodu';
+
+COMMENT ON TABLE ORG20_Appeal IS 'Odwołanie firmy od opublikowanego wyniku.';
+COMMENT ON COLUMN ORG20_Appeal.AppealKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG20_Appeal.PublishedScoreKey IS 'Publikacja wyniku, od której firma się odwołuje';
+COMMENT ON COLUMN ORG20_Appeal.EmployerRepresentativeKey IS 'Kto się odwołuje – przedstawiciel firmy';
+COMMENT ON COLUMN ORG20_Appeal.AppealReasonKey IS 'Powód odwołania';
+COMMENT ON COLUMN ORG20_Appeal.AppealText IS 'Treść odwołania';
+COMMENT ON COLUMN ORG20_Appeal.SubmittedAt IS 'Kiedy złożono';
+
+COMMENT ON TABLE ORG20_AppealAttachment IS 'Plik dołączony do odwołania – w bazie tylko opis i skrót, plik leży poza bazą.';
+COMMENT ON COLUMN ORG20_AppealAttachment.AppealAttachmentKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG20_AppealAttachment.AppealKey IS 'Odwołanie';
+COMMENT ON COLUMN ORG20_AppealAttachment.FileName IS 'Nazwa pliku, np. lista_magazynow.pdf';
+COMMENT ON COLUMN ORG20_AppealAttachment.FileSizeKB IS 'Rozmiar w KB';
+COMMENT ON COLUMN ORG20_AppealAttachment.FileHash IS 'Skrót SHA-256 pliku – dowód, że plik się nie zmienił';
+COMMENT ON COLUMN ORG20_AppealAttachment.StoragePath IS 'Gdzie leży plik';
+COMMENT ON COLUMN ORG20_AppealAttachment.UploadedAt IS 'Kiedy dołączono';
+
+COMMENT ON TABLE ORG20_ModerationCase IS 'Sprawa w kolejce moderatora. Dotyczy dokładnie jednej rzeczy – wypełniony jest jeden z czterech kluczy obcych (łuk).';
+COMMENT ON COLUMN ORG20_ModerationCase.ModerationCaseKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG20_ModerationCase.AppealKey IS 'Odwołanie firmy';
+COMMENT ON COLUMN ORG20_ModerationCase.AbuseAlertKey IS 'Alert o fali zgłoszeń';
+COMMENT ON COLUMN ORG20_ModerationCase.RecruitmentReportKey IS 'Zgłoszenie z oceną „Do moderacji”';
+COMMENT ON COLUMN ORG20_ModerationCase.PublishedScoreKey IS 'Publikacja wstrzymana do decyzji moderatora';
+COMMENT ON COLUMN ORG20_ModerationCase.OpenedAt IS 'Kiedy sprawa trafiła do kolejki';
+COMMENT ON COLUMN ORG20_ModerationCase.DueDate IS 'Termin rozpatrzenia';
+
+COMMENT ON TABLE ORG20_CaseFile IS 'Teczka sprawy: oś czasu i liczby, które moderator ma przed oczami. Nowa teczka zastępuje starszą.';
+COMMENT ON COLUMN ORG20_CaseFile.CaseFileKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG20_CaseFile.ModerationCaseKey IS 'Sprawa';
+COMMENT ON COLUMN ORG20_CaseFile.PreparedAt IS 'Kiedy przygotowano';
+COMMENT ON COLUMN ORG20_CaseFile.CaseSummary IS 'Fakty: publikacje, podobne ogłoszenia, zgłoszenia';
+COMMENT ON COLUMN ORG20_CaseFile.IsCurrent IS '1 = teczka aktualna';
+
+COMMENT ON TABLE ORG20_CaseAssignment IS 'Który moderator prowadzi sprawę – przypisanie w czasie.';
+COMMENT ON COLUMN ORG20_CaseAssignment.CaseAssignmentKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG20_CaseAssignment.ModerationCaseKey IS 'Sprawa';
+COMMENT ON COLUMN ORG20_CaseAssignment.SystemUserKey IS 'Moderator';
+COMMENT ON COLUMN ORG20_CaseAssignment.AssignedAt IS 'Od kiedy prowadzi';
+COMMENT ON COLUMN ORG20_CaseAssignment.UnassignedAt IS 'Do kiedy (puste = nadal)';
+COMMENT ON COLUMN ORG20_CaseAssignment.IsCurrent IS '1 = prowadzi teraz';
+
+COMMENT ON TABLE ORG20_ModeratorDecision IS 'Decyzja moderatora z uzasadnieniem. Po ponownym rozpatrzeniu nowa decyzja zastępuje starą.';
+COMMENT ON COLUMN ORG20_ModeratorDecision.ModeratorDecisionKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG20_ModeratorDecision.ModerationCaseKey IS 'Sprawa';
+COMMENT ON COLUMN ORG20_ModeratorDecision.DecisionTypeKey IS 'Rodzaj decyzji';
+COMMENT ON COLUMN ORG20_ModeratorDecision.SystemUserKey IS 'Moderator, który zdecydował';
+COMMENT ON COLUMN ORG20_ModeratorDecision.Justification IS 'Uzasadnienie – widzi je też firma';
+COMMENT ON COLUMN ORG20_ModeratorDecision.DecidedAt IS 'Kiedy zdecydowano';
+COMMENT ON COLUMN ORG20_ModeratorDecision.IsCurrent IS '1 = decyzja obowiązująca';
+
+COMMENT ON TABLE ORG20_DecisionType IS 'Rodzaj decyzji moderatora – ten sam dla każdej sprawy.';
+COMMENT ON COLUMN ORG20_DecisionType.DecisionTypeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG20_DecisionType.DecisionTypeName IS 'Nazwa rodzaju decyzji';
+
+ALTER TABLE ORG20_AppealReason ADD CONSTRAINT ORG20_AppealReason_PK PRIMARY KEY (AppealReasonKey);
+ALTER TABLE ORG20_AppealReason ADD CONSTRAINT ORG20_AppealReason_AppealReasonName_UN UNIQUE (AppealReasonName);
+ALTER TABLE ORG20_Appeal ADD CONSTRAINT ORG20_Appeal_PK PRIMARY KEY (AppealKey);
+ALTER TABLE ORG20_AppealAttachment ADD CONSTRAINT ORG20_AppealAttachment_PK PRIMARY KEY (AppealAttachmentKey);
+ALTER TABLE ORG20_AppealAttachment ADD CONSTRAINT ORG20_AppealAttachment_CK1 CHECK (FileSizeKB > 0);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_PK PRIMARY KEY (ModerationCaseKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_AppealKey_UN UNIQUE (AppealKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_AbuseAlertKey_UN UNIQUE (AbuseAlertKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_RecruitmentReportKey_UN UNIQUE (RecruitmentReportKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_PublishedScoreKey_UN UNIQUE (PublishedScoreKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_CK1 CHECK (NVL2(AppealKey, 1, 0) + NVL2(AbuseAlertKey, 1, 0) + NVL2(RecruitmentReportKey, 1, 0) + NVL2(PublishedScoreKey, 1, 0) = 1);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_CK2 CHECK (DueDate >= TRUNC(OpenedAt));
+ALTER TABLE ORG20_CaseFile ADD CONSTRAINT ORG20_CaseFile_PK PRIMARY KEY (CaseFileKey);
+ALTER TABLE ORG20_CaseFile ADD CONSTRAINT ORG20_CaseFile_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG20_CaseAssignment ADD CONSTRAINT ORG20_CaseAssignment_PK PRIMARY KEY (CaseAssignmentKey);
+ALTER TABLE ORG20_CaseAssignment ADD CONSTRAINT ORG20_CaseAssignment_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG20_CaseAssignment ADD CONSTRAINT ORG20_CaseAssignment_CK1 CHECK (UnassignedAt IS NULL OR UnassignedAt >= AssignedAt);
+ALTER TABLE ORG20_CaseAssignment ADD CONSTRAINT ORG20_CaseAssignment_CK2 CHECK (IsCurrent = 1 OR UnassignedAt IS NOT NULL);
+ALTER TABLE ORG20_ModeratorDecision ADD CONSTRAINT ORG20_ModeratorDecision_PK PRIMARY KEY (ModeratorDecisionKey);
+ALTER TABLE ORG20_ModeratorDecision ADD CONSTRAINT ORG20_ModeratorDecision_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG20_DecisionType ADD CONSTRAINT ORG20_DecisionType_PK PRIMARY KEY (DecisionTypeKey);
+ALTER TABLE ORG20_DecisionType ADD CONSTRAINT ORG20_DecisionType_DecisionTypeName_UN UNIQUE (DecisionTypeName);
+
+ALTER TABLE ORG20_Appeal ADD CONSTRAINT ORG20_Appeal_AppealReason_FK FOREIGN KEY (AppealReasonKey) REFERENCES ORG20_AppealReason (AppealReasonKey);
+ALTER TABLE ORG20_AppealAttachment ADD CONSTRAINT ORG20_AppealAttachment_Appeal_FK FOREIGN KEY (AppealKey) REFERENCES ORG20_Appeal (AppealKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_Appeal_FK FOREIGN KEY (AppealKey) REFERENCES ORG20_Appeal (AppealKey);
+ALTER TABLE ORG20_CaseFile ADD CONSTRAINT ORG20_CaseFile_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG20_ModerationCase (ModerationCaseKey);
+ALTER TABLE ORG20_CaseAssignment ADD CONSTRAINT ORG20_CaseAssignment_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG20_ModerationCase (ModerationCaseKey);
+ALTER TABLE ORG20_ModeratorDecision ADD CONSTRAINT ORG20_ModeratorDecision_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG20_ModerationCase (ModerationCaseKey);
+ALTER TABLE ORG20_ModeratorDecision ADD CONSTRAINT ORG20_ModeratorDecision_DecisionType_FK FOREIGN KEY (DecisionTypeKey) REFERENCES ORG20_DecisionType (DecisionTypeKey);
+
+-- Organizm 21: Wnioski RODO
+-- Wnioski kandydatów o dostęp do danych albo ich usunięcie: zakres, terminy, stan i to, co zrobiliśmy.
+-- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
+-- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
+-- i bez indeksów warunkowych (nie są potrzebne do diagramu).
+-- Klucze obce do innych organizmów są w pliku 99_polaczenia_miedzy_organizmami.sql.
+
+CREATE TABLE ORG21_PrivacyRequestType (
+    PrivacyRequestTypeKey   NUMBER(2)     NOT NULL,
+    PrivacyRequestTypeName  VARCHAR2(50)  NOT NULL
+);
+
+CREATE TABLE ORG21_PrivacyRequest (
+    PrivacyRequestKey      NUMBER(7)  NOT NULL,
+    PrivacyRequestTypeKey  NUMBER(2)  NOT NULL,
+    CandidatePseudonymKey  NUMBER(9)  NOT NULL,
+    ReceivedAt             TIMESTAMP  NOT NULL,
+    DueDate                DATE       NOT NULL,
+    ExtendedDueDate        DATE
+);
+
+CREATE TABLE ORG21_PrivacyRequestStatusChange (
+    PrivacyRequestStatusChangeKey  NUMBER(7)  NOT NULL,
+    PrivacyRequestKey              NUMBER(7)  NOT NULL,
+    PrivacyRequestStatusKey        NUMBER(2)  NOT NULL,
+    SystemUserKey                  NUMBER(7),
+    ChangedAt                      TIMESTAMP  NOT NULL,
+    IsCurrent                      NUMBER(1)  NOT NULL
+);
+
+CREATE TABLE ORG21_PrivacyRequestStatus (
+    PrivacyRequestStatusKey   NUMBER(2)     NOT NULL,
+    PrivacyRequestStatusName  VARCHAR2(30)  NOT NULL
+);
+
+CREATE TABLE ORG21_DataCategory (
+    DataCategoryKey   NUMBER(2)     NOT NULL,
+    DataCategoryName  VARCHAR2(40)  NOT NULL
+);
+
+CREATE TABLE ORG21_PrivacyRequestScope (
+    PrivacyRequestScopeKey  NUMBER(7)  NOT NULL,
+    PrivacyRequestKey       NUMBER(7)  NOT NULL,
+    DataCategoryKey         NUMBER(2)  NOT NULL
+);
+
+CREATE TABLE ORG21_PrivacyAction (
+    PrivacyActionKey        NUMBER(8)   NOT NULL,
+    PrivacyRequestScopeKey  NUMBER(7)   NOT NULL,
+    PrivacyActionTypeKey    NUMBER(2)   NOT NULL,
+    TaskQueueItemKey        NUMBER(11),
+    AffectedRowCount        NUMBER(9)   NOT NULL,
+    DoneAt                  TIMESTAMP   NOT NULL
+);
+
+CREATE TABLE ORG21_PrivacyActionType (
+    PrivacyActionTypeKey   NUMBER(2)     NOT NULL,
+    PrivacyActionTypeName  VARCHAR2(40)  NOT NULL
+);
+
+COMMENT ON TABLE ORG21_PrivacyRequestType IS 'Rodzaj wniosku – jedno prawo z RODO.';
+COMMENT ON COLUMN ORG21_PrivacyRequestType.PrivacyRequestTypeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG21_PrivacyRequestType.PrivacyRequestTypeName IS 'Nazwa rodzaju wniosku';
+
+COMMENT ON TABLE ORG21_PrivacyRequest IS 'Wniosek RODO jednej osoby, przekazany przez platformę.';
+COMMENT ON COLUMN ORG21_PrivacyRequest.PrivacyRequestKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG21_PrivacyRequest.PrivacyRequestTypeKey IS 'Rodzaj wniosku';
+COMMENT ON COLUMN ORG21_PrivacyRequest.CandidatePseudonymKey IS 'Kto składa wniosek – znamy go tylko z pseudonimu';
+COMMENT ON COLUMN ORG21_PrivacyRequest.ReceivedAt IS 'Kiedy wniosek wpłynął';
+COMMENT ON COLUMN ORG21_PrivacyRequest.DueDate IS 'Termin odpowiedzi – miesiąc od wpływu';
+COMMENT ON COLUMN ORG21_PrivacyRequest.ExtendedDueDate IS 'Termin przedłużony (najwyżej o dwa miesiące)';
+
+COMMENT ON TABLE ORG21_PrivacyRequestStatusChange IS 'Stan wniosku – każda zmiana to nowy wiersz, aktualny jest jeden.';
+COMMENT ON COLUMN ORG21_PrivacyRequestStatusChange.PrivacyRequestStatusChangeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG21_PrivacyRequestStatusChange.PrivacyRequestKey IS 'Wniosek';
+COMMENT ON COLUMN ORG21_PrivacyRequestStatusChange.PrivacyRequestStatusKey IS 'Stan';
+COMMENT ON COLUMN ORG21_PrivacyRequestStatusChange.SystemUserKey IS 'Kto zmienił stan (puste = program)';
+COMMENT ON COLUMN ORG21_PrivacyRequestStatusChange.ChangedAt IS 'Kiedy';
+COMMENT ON COLUMN ORG21_PrivacyRequestStatusChange.IsCurrent IS '1 = stan aktualny';
+
+COMMENT ON TABLE ORG21_PrivacyRequestStatus IS 'Stan wniosku.';
+COMMENT ON COLUMN ORG21_PrivacyRequestStatus.PrivacyRequestStatusKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG21_PrivacyRequestStatus.PrivacyRequestStatusName IS 'Nazwa stanu';
+
+COMMENT ON TABLE ORG21_DataCategory IS 'Kategoria danych o kandydacie – na liście są tylko te, które naprawdę mamy.';
+COMMENT ON COLUMN ORG21_DataCategory.DataCategoryKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG21_DataCategory.DataCategoryName IS 'Nazwa kategorii';
+
+COMMENT ON TABLE ORG21_PrivacyRequestScope IS 'Zakres wniosku – których kategorii danych dotyczy; tabela łącząca.';
+COMMENT ON COLUMN ORG21_PrivacyRequestScope.PrivacyRequestScopeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG21_PrivacyRequestScope.PrivacyRequestKey IS 'Wniosek';
+COMMENT ON COLUMN ORG21_PrivacyRequestScope.DataCategoryKey IS 'Kategoria danych';
+
+COMMENT ON TABLE ORG21_PrivacyAction IS 'Co zrobiliśmy w ramach wniosku – jeden wiersz na działanie.';
+COMMENT ON COLUMN ORG21_PrivacyAction.PrivacyActionKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG21_PrivacyAction.PrivacyRequestScopeKey IS 'Której kategorii z zakresu wniosku dotyczy';
+COMMENT ON COLUMN ORG21_PrivacyAction.PrivacyActionTypeKey IS 'Co zrobiono';
+COMMENT ON COLUMN ORG21_PrivacyAction.TaskQueueItemKey IS 'Zlecenie dla programu, który jest właścicielem danych';
+COMMENT ON COLUMN ORG21_PrivacyAction.AffectedRowCount IS 'Ilu wierszy dotyczyło';
+COMMENT ON COLUMN ORG21_PrivacyAction.DoneAt IS 'Kiedy zrobiono';
+
+COMMENT ON TABLE ORG21_PrivacyActionType IS 'Rodzaj działania przy wniosku RODO.';
+COMMENT ON COLUMN ORG21_PrivacyActionType.PrivacyActionTypeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG21_PrivacyActionType.PrivacyActionTypeName IS 'Nazwa działania';
+
+ALTER TABLE ORG21_PrivacyRequestType ADD CONSTRAINT ORG21_PrivacyRequestType_PK PRIMARY KEY (PrivacyRequestTypeKey);
+ALTER TABLE ORG21_PrivacyRequestType ADD CONSTRAINT ORG21_PrivacyRequestType_PrivacyRequestTypeName_UN UNIQUE (PrivacyRequestTypeName);
+ALTER TABLE ORG21_PrivacyRequest ADD CONSTRAINT ORG21_PrivacyRequest_PK PRIMARY KEY (PrivacyRequestKey);
+ALTER TABLE ORG21_PrivacyRequest ADD CONSTRAINT ORG21_PrivacyRequest_CK1 CHECK (DueDate >= TRUNC(ReceivedAt));
+ALTER TABLE ORG21_PrivacyRequest ADD CONSTRAINT ORG21_PrivacyRequest_CK2 CHECK (ExtendedDueDate IS NULL OR ExtendedDueDate > DueDate);
+ALTER TABLE ORG21_PrivacyRequestStatusChange ADD CONSTRAINT ORG21_PrivacyRequestStatusChange_PK PRIMARY KEY (PrivacyRequestStatusChangeKey);
+ALTER TABLE ORG21_PrivacyRequestStatusChange ADD CONSTRAINT ORG21_PrivacyRequestStatusChange_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG21_PrivacyRequestStatus ADD CONSTRAINT ORG21_PrivacyRequestStatus_PK PRIMARY KEY (PrivacyRequestStatusKey);
+ALTER TABLE ORG21_PrivacyRequestStatus ADD CONSTRAINT ORG21_PrivacyRequestStatus_PrivacyRequestStatusName_UN UNIQUE (PrivacyRequestStatusName);
+ALTER TABLE ORG21_DataCategory ADD CONSTRAINT ORG21_DataCategory_PK PRIMARY KEY (DataCategoryKey);
+ALTER TABLE ORG21_DataCategory ADD CONSTRAINT ORG21_DataCategory_DataCategoryName_UN UNIQUE (DataCategoryName);
+ALTER TABLE ORG21_PrivacyRequestScope ADD CONSTRAINT ORG21_PrivacyRequestScope_PK PRIMARY KEY (PrivacyRequestScopeKey);
+ALTER TABLE ORG21_PrivacyRequestScope ADD CONSTRAINT ORG21_PrivacyRequestScope_UN UNIQUE (PrivacyRequestKey, DataCategoryKey);
+ALTER TABLE ORG21_PrivacyAction ADD CONSTRAINT ORG21_PrivacyAction_PK PRIMARY KEY (PrivacyActionKey);
+ALTER TABLE ORG21_PrivacyAction ADD CONSTRAINT ORG21_PrivacyAction_CK1 CHECK (AffectedRowCount >= 0);
+ALTER TABLE ORG21_PrivacyActionType ADD CONSTRAINT ORG21_PrivacyActionType_PK PRIMARY KEY (PrivacyActionTypeKey);
+ALTER TABLE ORG21_PrivacyActionType ADD CONSTRAINT ORG21_PrivacyActionType_PrivacyActionTypeName_UN UNIQUE (PrivacyActionTypeName);
+
+ALTER TABLE ORG21_PrivacyRequest ADD CONSTRAINT ORG21_PrivacyRequest_PrivacyRequestType_FK FOREIGN KEY (PrivacyRequestTypeKey) REFERENCES ORG21_PrivacyRequestType (PrivacyRequestTypeKey);
+ALTER TABLE ORG21_PrivacyRequestStatusChange ADD CONSTRAINT ORG21_PrivacyRequestStatusChange_PrivacyRequest_FK FOREIGN KEY (PrivacyRequestKey) REFERENCES ORG21_PrivacyRequest (PrivacyRequestKey);
+ALTER TABLE ORG21_PrivacyRequestStatusChange ADD CONSTRAINT ORG21_PrivacyRequestStatusChange_PrivacyRequestStatus_FK FOREIGN KEY (PrivacyRequestStatusKey) REFERENCES ORG21_PrivacyRequestStatus (PrivacyRequestStatusKey);
+ALTER TABLE ORG21_PrivacyRequestScope ADD CONSTRAINT ORG21_PrivacyRequestScope_PrivacyRequest_FK FOREIGN KEY (PrivacyRequestKey) REFERENCES ORG21_PrivacyRequest (PrivacyRequestKey);
+ALTER TABLE ORG21_PrivacyRequestScope ADD CONSTRAINT ORG21_PrivacyRequestScope_DataCategory_FK FOREIGN KEY (DataCategoryKey) REFERENCES ORG21_DataCategory (DataCategoryKey);
+ALTER TABLE ORG21_PrivacyAction ADD CONSTRAINT ORG21_PrivacyAction_PrivacyRequestScope_FK FOREIGN KEY (PrivacyRequestScopeKey) REFERENCES ORG21_PrivacyRequestScope (PrivacyRequestScopeKey);
+ALTER TABLE ORG21_PrivacyAction ADD CONSTRAINT ORG21_PrivacyAction_PrivacyActionType_FK FOREIGN KEY (PrivacyActionTypeKey) REFERENCES ORG21_PrivacyActionType (PrivacyActionTypeKey);
+
+-- Organizm 22: Odznaka przy ofercie i raporty publiczne
+-- Co widzi świat: odznaka zaufania przy ofercie z dzienną liczbą wyświetleń i raporty z liczbami zbiorczymi.
+-- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
+-- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
+-- i bez indeksów warunkowych (nie są potrzebne do diagramu).
+-- Klucze obce do innych organizmów są w pliku 99_polaczenia_miedzy_organizmami.sql.
+
+CREATE TABLE ORG22_BadgeLevel (
+    BadgeLevelKey   NUMBER(1)     NOT NULL,
+    BadgeLevelName  VARCHAR2(40)  NOT NULL,
+    MinScore        NUMBER(3),
+    MaxScore        NUMBER(3)
+);
+
+CREATE TABLE ORG22_BadgeViewDaily (
+    BadgeViewDailyKey  NUMBER(11)  NOT NULL,
+    JobPostingKey      NUMBER(9)   NOT NULL,
+    BadgeLevelKey      NUMBER(1)   NOT NULL,
+    ViewDate           DATE        NOT NULL,
+    ViewCount          NUMBER(9)   NOT NULL,
+    DetailsClickCount  NUMBER(9)   NOT NULL
+);
+
+CREATE TABLE ORG22_PublicReportType (
+    PublicReportTypeKey   NUMBER(2)     NOT NULL,
+    PublicReportTypeName  VARCHAR2(40)  NOT NULL
+);
+
+CREATE TABLE ORG22_PublicReport (
+    PublicReportKey      NUMBER(5)      NOT NULL,
+    PublicReportTypeKey  NUMBER(2)      NOT NULL,
+    ReportTitle          VARCHAR2(200)  NOT NULL,
+    PeriodFrom           DATE           NOT NULL,
+    PeriodTo             DATE           NOT NULL,
+    PKDCodeKey           NUMBER(4),
+    RegionKey            NUMBER(3)
+);
+
+CREATE TABLE ORG22_PublicReportVersion (
+    PublicReportVersionKey  NUMBER(5)      NOT NULL,
+    PublicReportKey         NUMBER(5)      NOT NULL,
+    VersionNumber           NUMBER(2)      NOT NULL,
+    PublishedAt             TIMESTAMP      NOT NULL,
+    DocumentURL             VARCHAR2(300)  NOT NULL,
+    SystemUserKey           NUMBER(7)      NOT NULL,
+    IsCurrent               NUMBER(1)      NOT NULL
+);
+
+CREATE TABLE ORG22_ReportFigure (
+    ReportFigureKey         NUMBER(7)     NOT NULL,
+    PublicReportVersionKey  NUMBER(5)     NOT NULL,
+    SignalTypeKey           NUMBER(3)     NOT NULL,
+    FigureValue             NUMBER(12,4)  NOT NULL,
+    EmployerCount           NUMBER(7)     NOT NULL
+);
+
+COMMENT ON TABLE ORG22_BadgeLevel IS 'Poziom odznaki zaufania – przedział wyniku, który mu odpowiada.';
+COMMENT ON COLUMN ORG22_BadgeLevel.BadgeLevelKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG22_BadgeLevel.BadgeLevelName IS 'Nazwa poziomu';
+COMMENT ON COLUMN ORG22_BadgeLevel.MinScore IS 'Najniższy wynik dla tego poziomu';
+COMMENT ON COLUMN ORG22_BadgeLevel.MaxScore IS 'Najwyższy wynik dla tego poziomu';
+
+COMMENT ON TABLE ORG22_BadgeViewDaily IS 'Ile razy jednego dnia pokazano odznakę przy jednej ofercie – bez danych osób.';
+COMMENT ON COLUMN ORG22_BadgeViewDaily.BadgeViewDailyKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG22_BadgeViewDaily.JobPostingKey IS 'Oferta, przy której była odznaka';
+COMMENT ON COLUMN ORG22_BadgeViewDaily.BadgeLevelKey IS 'Jaki poziom odznaki pokazano';
+COMMENT ON COLUMN ORG22_BadgeViewDaily.ViewDate IS 'Dzień';
+COMMENT ON COLUMN ORG22_BadgeViewDaily.ViewCount IS 'Ile razy pokazano odznakę';
+COMMENT ON COLUMN ORG22_BadgeViewDaily.DetailsClickCount IS 'Ile razy ktoś kliknął, żeby zobaczyć powody';
+
+COMMENT ON TABLE ORG22_PublicReportType IS 'Rodzaj raportu publicznego.';
+COMMENT ON COLUMN ORG22_PublicReportType.PublicReportTypeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG22_PublicReportType.PublicReportTypeName IS 'Nazwa rodzaju raportu';
+
+COMMENT ON TABLE ORG22_PublicReport IS 'Raport publiczny: rodzaj, okres i – gdy trzeba – branża albo województwo.';
+COMMENT ON COLUMN ORG22_PublicReport.PublicReportKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG22_PublicReport.PublicReportTypeKey IS 'Rodzaj raportu';
+COMMENT ON COLUMN ORG22_PublicReport.ReportTitle IS 'Tytuł';
+COMMENT ON COLUMN ORG22_PublicReport.PeriodFrom IS 'Początek okresu';
+COMMENT ON COLUMN ORG22_PublicReport.PeriodTo IS 'Koniec okresu';
+COMMENT ON COLUMN ORG22_PublicReport.PKDCodeKey IS 'Branża – w raporcie branżowym';
+COMMENT ON COLUMN ORG22_PublicReport.RegionKey IS 'Województwo – w raporcie regionalnym';
+
+COMMENT ON TABLE ORG22_PublicReportVersion IS 'Wersja raportu – poprawka po publikacji to nowa wersja, aktualna jest jedna.';
+COMMENT ON COLUMN ORG22_PublicReportVersion.PublicReportVersionKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG22_PublicReportVersion.PublicReportKey IS 'Raport';
+COMMENT ON COLUMN ORG22_PublicReportVersion.VersionNumber IS 'Numer wersji (1, 2…)';
+COMMENT ON COLUMN ORG22_PublicReportVersion.PublishedAt IS 'Kiedy opublikowano';
+COMMENT ON COLUMN ORG22_PublicReportVersion.DocumentURL IS 'Adres pliku z raportem';
+COMMENT ON COLUMN ORG22_PublicReportVersion.SystemUserKey IS 'Kto zatwierdził publikację';
+COMMENT ON COLUMN ORG22_PublicReportVersion.IsCurrent IS '1 = wersja aktualna';
+
+COMMENT ON TABLE ORG22_ReportFigure IS 'Liczba zbiorcza w raporcie – jeden sygnał w jednej wersji raportu.';
+COMMENT ON COLUMN ORG22_ReportFigure.ReportFigureKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG22_ReportFigure.PublicReportVersionKey IS 'Wersja raportu';
+COMMENT ON COLUMN ORG22_ReportFigure.SignalTypeKey IS 'Jaki sygnał, np. odsetek powtórek';
+COMMENT ON COLUMN ORG22_ReportFigure.FigureValue IS 'Wartość zbiorcza, np. średnia dla branży';
+COMMENT ON COLUMN ORG22_ReportFigure.EmployerCount IS 'Z ilu firm policzono';
+
+ALTER TABLE ORG22_BadgeLevel ADD CONSTRAINT ORG22_BadgeLevel_PK PRIMARY KEY (BadgeLevelKey);
+ALTER TABLE ORG22_BadgeLevel ADD CONSTRAINT ORG22_BadgeLevel_BadgeLevelName_UN UNIQUE (BadgeLevelName);
+ALTER TABLE ORG22_BadgeLevel ADD CONSTRAINT ORG22_BadgeLevel_CK1 CHECK (MinScore <= MaxScore);
+ALTER TABLE ORG22_BadgeLevel ADD CONSTRAINT ORG22_BadgeLevel_CK2 CHECK ((MinScore IS NULL AND MaxScore IS NULL) OR (MinScore IS NOT NULL AND MaxScore IS NOT NULL));
+ALTER TABLE ORG22_BadgeViewDaily ADD CONSTRAINT ORG22_BadgeViewDaily_PK PRIMARY KEY (BadgeViewDailyKey);
+ALTER TABLE ORG22_BadgeViewDaily ADD CONSTRAINT ORG22_BadgeViewDaily_UN UNIQUE (JobPostingKey, ViewDate, BadgeLevelKey);
+ALTER TABLE ORG22_BadgeViewDaily ADD CONSTRAINT ORG22_BadgeViewDaily_CK1 CHECK (ViewCount >= 0 AND DetailsClickCount >= 0);
+ALTER TABLE ORG22_BadgeViewDaily ADD CONSTRAINT ORG22_BadgeViewDaily_CK2 CHECK (DetailsClickCount <= ViewCount);
+ALTER TABLE ORG22_PublicReportType ADD CONSTRAINT ORG22_PublicReportType_PK PRIMARY KEY (PublicReportTypeKey);
+ALTER TABLE ORG22_PublicReportType ADD CONSTRAINT ORG22_PublicReportType_PublicReportTypeName_UN UNIQUE (PublicReportTypeName);
+ALTER TABLE ORG22_PublicReport ADD CONSTRAINT ORG22_PublicReport_PK PRIMARY KEY (PublicReportKey);
+ALTER TABLE ORG22_PublicReport ADD CONSTRAINT ORG22_PublicReport_CK1 CHECK (PeriodTo >= PeriodFrom);
+ALTER TABLE ORG22_PublicReportVersion ADD CONSTRAINT ORG22_PublicReportVersion_PK PRIMARY KEY (PublicReportVersionKey);
+ALTER TABLE ORG22_PublicReportVersion ADD CONSTRAINT ORG22_PublicReportVersion_UN UNIQUE (PublicReportKey, VersionNumber);
+ALTER TABLE ORG22_PublicReportVersion ADD CONSTRAINT ORG22_PublicReportVersion_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG22_PublicReportVersion ADD CONSTRAINT ORG22_PublicReportVersion_CK1 CHECK (VersionNumber >= 1);
+ALTER TABLE ORG22_ReportFigure ADD CONSTRAINT ORG22_ReportFigure_PK PRIMARY KEY (ReportFigureKey);
+ALTER TABLE ORG22_ReportFigure ADD CONSTRAINT ORG22_ReportFigure_UN UNIQUE (PublicReportVersionKey, SignalTypeKey);
+ALTER TABLE ORG22_ReportFigure ADD CONSTRAINT ORG22_ReportFigure_CK1 CHECK (EmployerCount >= 5);
+
+ALTER TABLE ORG22_BadgeViewDaily ADD CONSTRAINT ORG22_BadgeViewDaily_BadgeLevel_FK FOREIGN KEY (BadgeLevelKey) REFERENCES ORG22_BadgeLevel (BadgeLevelKey);
+ALTER TABLE ORG22_PublicReport ADD CONSTRAINT ORG22_PublicReport_PublicReportType_FK FOREIGN KEY (PublicReportTypeKey) REFERENCES ORG22_PublicReportType (PublicReportTypeKey);
+ALTER TABLE ORG22_PublicReportVersion ADD CONSTRAINT ORG22_PublicReportVersion_PublicReport_FK FOREIGN KEY (PublicReportKey) REFERENCES ORG22_PublicReport (PublicReportKey);
+ALTER TABLE ORG22_ReportFigure ADD CONSTRAINT ORG22_ReportFigure_PublicReportVersion_FK FOREIGN KEY (PublicReportVersionKey) REFERENCES ORG22_PublicReportVersion (PublicReportVersionKey);
+
+-- Organizm 23: Programy, parametry i kolejka zleceń
+-- Zaplecze: nasze programy, ich ustawienia z historią, harmonogram, każde uruchomienie, zlecenia i alarmy.
+-- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
+-- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
+-- i bez indeksów warunkowych (nie są potrzebne do diagramu).
+-- Klucze obce do innych organizmów są w pliku 99_polaczenia_miedzy_organizmami.sql.
+
+CREATE TABLE ORG23_SystemProgram (
+    SystemProgramKey   NUMBER(2)     NOT NULL,
+    SystemProgramName  VARCHAR2(60)  NOT NULL,
+    ProgramFile        VARCHAR2(60)  NOT NULL,
+    DatabaseAccount    VARCHAR2(30)  NOT NULL,
+    LayerNumber        NUMBER(1)     NOT NULL,
+    IsActive           NUMBER(1)     NOT NULL
+);
+
+CREATE TABLE ORG23_SystemParameter (
+    SystemParameterKey    NUMBER(3)      NOT NULL,
+    SystemParameterName   VARCHAR2(80)   NOT NULL,
+    ParameterDescription  VARCHAR2(300)  NOT NULL,
+    MeasureUnitKey        NUMBER(2)      NOT NULL,
+    SystemProgramKey      NUMBER(2)
+);
+
+CREATE TABLE ORG23_ParameterValue (
+    ParameterValueKey   NUMBER(5)     NOT NULL,
+    SystemParameterKey  NUMBER(3)     NOT NULL,
+    NumericValue        NUMBER(12,4)  NOT NULL,
+    ValidFrom           TIMESTAMP     NOT NULL,
+    ValidTo             TIMESTAMP,
+    IsCurrent           NUMBER(1)     NOT NULL,
+    SystemUserKey       NUMBER(7)
+);
+
+CREATE TABLE ORG23_JobSchedule (
+    JobScheduleKey    NUMBER(3)      NOT NULL,
+    SystemProgramKey  NUMBER(2)      NOT NULL,
+    CronExpression    VARCHAR2(50)   NOT NULL,
+    ScheduleNote      VARCHAR2(200),
+    IsActive          NUMBER(1)      NOT NULL
+);
+
+CREATE TABLE ORG23_JobRunStatus (
+    JobRunStatusKey   NUMBER(1)     NOT NULL,
+    JobRunStatusName  VARCHAR2(30)  NOT NULL
+);
+
+CREATE TABLE ORG23_JobRun (
+    JobRunKey         NUMBER(9)  NOT NULL,
+    SystemProgramKey  NUMBER(2)  NOT NULL,
+    JobScheduleKey    NUMBER(3),
+    JobRunStatusKey   NUMBER(1)  NOT NULL,
+    StartedAt         TIMESTAMP  NOT NULL,
+    FinishedAt        TIMESTAMP,
+    ProcessedCount    NUMBER(9),
+    ErrorCount        NUMBER(7)
+);
+
+CREATE TABLE ORG23_TaskType (
+    TaskTypeKey   NUMBER(2)     NOT NULL,
+    TaskTypeName  VARCHAR2(40)  NOT NULL
+);
+
+CREATE TABLE ORG23_TaskStatus (
+    TaskStatusKey   NUMBER(1)     NOT NULL,
+    TaskStatusName  VARCHAR2(20)  NOT NULL
+);
+
+CREATE TABLE ORG23_TaskQueueItem (
+    TaskQueueItemKey     NUMBER(11)  NOT NULL,
+    TaskTypeKey          NUMBER(2)   NOT NULL,
+    CreatedByProgramKey  NUMBER(2)   NOT NULL,
+    AssignedProgramKey   NUMBER(2)   NOT NULL,
+    TaskStatusKey        NUMBER(1)   NOT NULL,
+    ReferenceKey         NUMBER(12)  NOT NULL,
+    CreatedAt            TIMESTAMP   NOT NULL,
+    TakenAt              TIMESTAMP,
+    FinishedAt           TIMESTAMP,
+    AttemptCount         NUMBER(2)   NOT NULL,
+    JobRunKey            NUMBER(9)
+);
+
+CREATE TABLE ORG23_SystemAlertType (
+    SystemAlertTypeKey   NUMBER(2)     NOT NULL,
+    SystemAlertTypeName  VARCHAR2(40)  NOT NULL
+);
+
+CREATE TABLE ORG23_SystemAlert (
+    SystemAlertKey      NUMBER(7)      NOT NULL,
+    SystemAlertTypeKey  NUMBER(2)      NOT NULL,
+    SystemProgramKey    NUMBER(2),
+    JobRunKey           NUMBER(9),
+    RaisedAt            TIMESTAMP      NOT NULL,
+    ResolvedAt          TIMESTAMP,
+    SystemUserKey       NUMBER(7),
+    AlertNote           VARCHAR2(300)
+);
+
+COMMENT ON TABLE ORG23_SystemProgram IS 'Program systemu – „pracownik” z mapy warstw, z własnym kontem w bazie.';
+COMMENT ON COLUMN ORG23_SystemProgram.SystemProgramKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_SystemProgram.SystemProgramName IS 'Nazwa, np. Importer ogłoszeń';
+COMMENT ON COLUMN ORG23_SystemProgram.ProgramFile IS 'Plik albo usługa, np. import_job_posting.py';
+COMMENT ON COLUMN ORG23_SystemProgram.DatabaseAccount IS 'Konto programu w bazie – osobny użytkownik z własnymi uprawnieniami';
+COMMENT ON COLUMN ORG23_SystemProgram.LayerNumber IS 'Warstwa na mapie (1–6)';
+COMMENT ON COLUMN ORG23_SystemProgram.IsActive IS '1 = program działa';
+
+COMMENT ON TABLE ORG23_SystemParameter IS 'Ustawienie systemu: próg, termin albo limit. Wartość ma osobną tabelę z historią.';
+COMMENT ON COLUMN ORG23_SystemParameter.SystemParameterKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_SystemParameter.SystemParameterName IS 'Nazwa ustawienia';
+COMMENT ON COLUMN ORG23_SystemParameter.ParameterDescription IS 'Do czego służy';
+COMMENT ON COLUMN ORG23_SystemParameter.MeasureUnitKey IS 'Jednostka (słownik z organizmu 17)';
+COMMENT ON COLUMN ORG23_SystemParameter.SystemProgramKey IS 'Program, który go używa (puste = kilka programów)';
+
+COMMENT ON TABLE ORG23_ParameterValue IS 'Wartość ustawienia – każda zmiana to nowy wiersz z autorem, aktualna jest jedna.';
+COMMENT ON COLUMN ORG23_ParameterValue.ParameterValueKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_ParameterValue.SystemParameterKey IS 'Ustawienie';
+COMMENT ON COLUMN ORG23_ParameterValue.NumericValue IS 'Wartość';
+COMMENT ON COLUMN ORG23_ParameterValue.ValidFrom IS 'Od kiedy obowiązuje';
+COMMENT ON COLUMN ORG23_ParameterValue.ValidTo IS 'Do kiedy (puste = nadal)';
+COMMENT ON COLUMN ORG23_ParameterValue.IsCurrent IS '1 = wartość aktualna';
+COMMENT ON COLUMN ORG23_ParameterValue.SystemUserKey IS 'Kto ustawił (puste = wartość startowa)';
+
+COMMENT ON TABLE ORG23_JobSchedule IS 'Harmonogram programu: kiedy uruchamiać.';
+COMMENT ON COLUMN ORG23_JobSchedule.JobScheduleKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_JobSchedule.SystemProgramKey IS 'Program';
+COMMENT ON COLUMN ORG23_JobSchedule.CronExpression IS 'Kiedy – zapis cron, np. 0 10 * * * = codziennie o 10:00';
+COMMENT ON COLUMN ORG23_JobSchedule.ScheduleNote IS 'Opis po polsku';
+COMMENT ON COLUMN ORG23_JobSchedule.IsActive IS '1 = harmonogram działa';
+
+COMMENT ON TABLE ORG23_JobRunStatus IS 'Wynik uruchomienia programu.';
+COMMENT ON COLUMN ORG23_JobRunStatus.JobRunStatusKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_JobRunStatus.JobRunStatusName IS 'Nazwa wyniku';
+
+COMMENT ON TABLE ORG23_JobRun IS 'Jedno uruchomienie programu: kiedy, według którego harmonogramu i z jakim skutkiem.';
+COMMENT ON COLUMN ORG23_JobRun.JobRunKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_JobRun.SystemProgramKey IS 'Program';
+COMMENT ON COLUMN ORG23_JobRun.JobScheduleKey IS 'Według którego harmonogramu (puste = uruchomione ręcznie)';
+COMMENT ON COLUMN ORG23_JobRun.JobRunStatusKey IS 'Wynik';
+COMMENT ON COLUMN ORG23_JobRun.StartedAt IS 'Początek';
+COMMENT ON COLUMN ORG23_JobRun.FinishedAt IS 'Koniec (puste = trwa)';
+COMMENT ON COLUMN ORG23_JobRun.ProcessedCount IS 'Ile rekordów przetworzył';
+COMMENT ON COLUMN ORG23_JobRun.ErrorCount IS 'Ile było błędów';
+
+COMMENT ON TABLE ORG23_TaskType IS 'Rodzaj zlecenia między programami.';
+COMMENT ON COLUMN ORG23_TaskType.TaskTypeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_TaskType.TaskTypeName IS 'Nazwa rodzaju zlecenia';
+
+COMMENT ON TABLE ORG23_TaskStatus IS 'Stan zlecenia.';
+COMMENT ON COLUMN ORG23_TaskStatus.TaskStatusKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_TaskStatus.TaskStatusName IS 'Nazwa stanu';
+
+COMMENT ON TABLE ORG23_TaskQueueItem IS 'Zlecenie od jednego programu dla drugiego – czeka w kolejce, aż wykonawca je weźmie.';
+COMMENT ON COLUMN ORG23_TaskQueueItem.TaskQueueItemKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_TaskQueueItem.TaskTypeKey IS 'Rodzaj zlecenia';
+COMMENT ON COLUMN ORG23_TaskQueueItem.CreatedByProgramKey IS 'Program, który zlecił';
+COMMENT ON COLUMN ORG23_TaskQueueItem.AssignedProgramKey IS 'Program, który ma wykonać';
+COMMENT ON COLUMN ORG23_TaskQueueItem.TaskStatusKey IS 'Stan';
+COMMENT ON COLUMN ORG23_TaskQueueItem.ReferenceKey IS 'Numer wiersza, którego dotyczy zlecenie – tabelę wyznacza rodzaj zlecenia';
+COMMENT ON COLUMN ORG23_TaskQueueItem.CreatedAt IS 'Kiedy zlecono';
+COMMENT ON COLUMN ORG23_TaskQueueItem.TakenAt IS 'Kiedy wykonawca wziął zlecenie';
+COMMENT ON COLUMN ORG23_TaskQueueItem.FinishedAt IS 'Kiedy skończył';
+COMMENT ON COLUMN ORG23_TaskQueueItem.AttemptCount IS 'Ile było prób (ponowienia po błędzie)';
+COMMENT ON COLUMN ORG23_TaskQueueItem.JobRunKey IS 'W którym uruchomieniu programu wykonano';
+
+COMMENT ON TABLE ORG23_SystemAlertType IS 'Rodzaj alarmu technicznego.';
+COMMENT ON COLUMN ORG23_SystemAlertType.SystemAlertTypeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_SystemAlertType.SystemAlertTypeName IS 'Nazwa rodzaju alarmu';
+
+COMMENT ON TABLE ORG23_SystemAlert IS 'Alarm techniczny dla administratora – zamknąć go może tylko człowiek.';
+COMMENT ON COLUMN ORG23_SystemAlert.SystemAlertKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG23_SystemAlert.SystemAlertTypeKey IS 'Rodzaj alarmu';
+COMMENT ON COLUMN ORG23_SystemAlert.SystemProgramKey IS 'Którego programu dotyczy';
+COMMENT ON COLUMN ORG23_SystemAlert.JobRunKey IS 'Którego uruchomienia dotyczy';
+COMMENT ON COLUMN ORG23_SystemAlert.RaisedAt IS 'Kiedy podniesiono';
+COMMENT ON COLUMN ORG23_SystemAlert.ResolvedAt IS 'Kiedy zamknięto (puste = otwarty)';
+COMMENT ON COLUMN ORG23_SystemAlert.SystemUserKey IS 'Kto zamknął';
+COMMENT ON COLUMN ORG23_SystemAlert.AlertNote IS 'Opis';
+
+ALTER TABLE ORG23_SystemProgram ADD CONSTRAINT ORG23_SystemProgram_PK PRIMARY KEY (SystemProgramKey);
+ALTER TABLE ORG23_SystemProgram ADD CONSTRAINT ORG23_SystemProgram_SystemProgramName_UN UNIQUE (SystemProgramName);
+ALTER TABLE ORG23_SystemProgram ADD CONSTRAINT ORG23_SystemProgram_DatabaseAccount_UN UNIQUE (DatabaseAccount);
+ALTER TABLE ORG23_SystemProgram ADD CONSTRAINT ORG23_SystemProgram_IsActive_CK CHECK (IsActive IN (0, 1));
+ALTER TABLE ORG23_SystemProgram ADD CONSTRAINT ORG23_SystemProgram_CK1 CHECK (LayerNumber BETWEEN 1 AND 6);
+ALTER TABLE ORG23_SystemProgram ADD CONSTRAINT ORG23_SystemProgram_CK2 CHECK (REGEXP_LIKE(DatabaseAccount, '^[A-Z][A-Z0-9_]*$'));
+ALTER TABLE ORG23_SystemParameter ADD CONSTRAINT ORG23_SystemParameter_PK PRIMARY KEY (SystemParameterKey);
+ALTER TABLE ORG23_SystemParameter ADD CONSTRAINT ORG23_SystemParameter_SystemParameterName_UN UNIQUE (SystemParameterName);
+ALTER TABLE ORG23_ParameterValue ADD CONSTRAINT ORG23_ParameterValue_PK PRIMARY KEY (ParameterValueKey);
+ALTER TABLE ORG23_ParameterValue ADD CONSTRAINT ORG23_ParameterValue_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG23_ParameterValue ADD CONSTRAINT ORG23_ParameterValue_CK1 CHECK (ValidTo IS NULL OR ValidTo > ValidFrom);
+ALTER TABLE ORG23_ParameterValue ADD CONSTRAINT ORG23_ParameterValue_CK2 CHECK (IsCurrent = 1 OR ValidTo IS NOT NULL);
+ALTER TABLE ORG23_JobSchedule ADD CONSTRAINT ORG23_JobSchedule_PK PRIMARY KEY (JobScheduleKey);
+ALTER TABLE ORG23_JobSchedule ADD CONSTRAINT ORG23_JobSchedule_IsActive_CK CHECK (IsActive IN (0, 1));
+ALTER TABLE ORG23_JobRunStatus ADD CONSTRAINT ORG23_JobRunStatus_PK PRIMARY KEY (JobRunStatusKey);
+ALTER TABLE ORG23_JobRunStatus ADD CONSTRAINT ORG23_JobRunStatus_JobRunStatusName_UN UNIQUE (JobRunStatusName);
+ALTER TABLE ORG23_JobRun ADD CONSTRAINT ORG23_JobRun_PK PRIMARY KEY (JobRunKey);
+ALTER TABLE ORG23_JobRun ADD CONSTRAINT ORG23_JobRun_CK1 CHECK (FinishedAt IS NULL OR FinishedAt >= StartedAt);
+ALTER TABLE ORG23_JobRun ADD CONSTRAINT ORG23_JobRun_CK2 CHECK (ProcessedCount >= 0 AND ErrorCount >= 0);
+ALTER TABLE ORG23_TaskType ADD CONSTRAINT ORG23_TaskType_PK PRIMARY KEY (TaskTypeKey);
+ALTER TABLE ORG23_TaskType ADD CONSTRAINT ORG23_TaskType_TaskTypeName_UN UNIQUE (TaskTypeName);
+ALTER TABLE ORG23_TaskStatus ADD CONSTRAINT ORG23_TaskStatus_PK PRIMARY KEY (TaskStatusKey);
+ALTER TABLE ORG23_TaskStatus ADD CONSTRAINT ORG23_TaskStatus_TaskStatusName_UN UNIQUE (TaskStatusName);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_PK PRIMARY KEY (TaskQueueItemKey);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_CK1 CHECK (TakenAt IS NULL OR TakenAt >= CreatedAt);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_CK2 CHECK (FinishedAt IS NULL OR FinishedAt >= TakenAt);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_CK3 CHECK (FinishedAt IS NULL OR TakenAt IS NOT NULL);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_CK4 CHECK (AttemptCount >= 0);
+ALTER TABLE ORG23_SystemAlertType ADD CONSTRAINT ORG23_SystemAlertType_PK PRIMARY KEY (SystemAlertTypeKey);
+ALTER TABLE ORG23_SystemAlertType ADD CONSTRAINT ORG23_SystemAlertType_SystemAlertTypeName_UN UNIQUE (SystemAlertTypeName);
+ALTER TABLE ORG23_SystemAlert ADD CONSTRAINT ORG23_SystemAlert_PK PRIMARY KEY (SystemAlertKey);
+ALTER TABLE ORG23_SystemAlert ADD CONSTRAINT ORG23_SystemAlert_CK1 CHECK (ResolvedAt IS NULL OR ResolvedAt >= RaisedAt);
+ALTER TABLE ORG23_SystemAlert ADD CONSTRAINT ORG23_SystemAlert_CK2 CHECK (ResolvedAt IS NULL OR SystemUserKey IS NOT NULL);
+
+ALTER TABLE ORG23_SystemParameter ADD CONSTRAINT ORG23_SystemParameter_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG23_ParameterValue ADD CONSTRAINT ORG23_ParameterValue_SystemParameter_FK FOREIGN KEY (SystemParameterKey) REFERENCES ORG23_SystemParameter (SystemParameterKey);
+ALTER TABLE ORG23_JobSchedule ADD CONSTRAINT ORG23_JobSchedule_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG23_JobRun ADD CONSTRAINT ORG23_JobRun_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG23_JobRun ADD CONSTRAINT ORG23_JobRun_JobSchedule_FK FOREIGN KEY (JobScheduleKey) REFERENCES ORG23_JobSchedule (JobScheduleKey);
+ALTER TABLE ORG23_JobRun ADD CONSTRAINT ORG23_JobRun_JobRunStatus_FK FOREIGN KEY (JobRunStatusKey) REFERENCES ORG23_JobRunStatus (JobRunStatusKey);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_TaskType_FK FOREIGN KEY (TaskTypeKey) REFERENCES ORG23_TaskType (TaskTypeKey);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_CreatedByProgramKey_FK FOREIGN KEY (CreatedByProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_AssignedProgramKey_FK FOREIGN KEY (AssignedProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_TaskStatus_FK FOREIGN KEY (TaskStatusKey) REFERENCES ORG23_TaskStatus (TaskStatusKey);
+ALTER TABLE ORG23_TaskQueueItem ADD CONSTRAINT ORG23_TaskQueueItem_JobRun_FK FOREIGN KEY (JobRunKey) REFERENCES ORG23_JobRun (JobRunKey);
+ALTER TABLE ORG23_SystemAlert ADD CONSTRAINT ORG23_SystemAlert_SystemAlertType_FK FOREIGN KEY (SystemAlertTypeKey) REFERENCES ORG23_SystemAlertType (SystemAlertTypeKey);
+ALTER TABLE ORG23_SystemAlert ADD CONSTRAINT ORG23_SystemAlert_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG23_SystemAlert ADD CONSTRAINT ORG23_SystemAlert_JobRun_FK FOREIGN KEY (JobRunKey) REFERENCES ORG23_JobRun (JobRunKey);
+
+-- Organizm 24: Zapytania do AI: pamięć i koszty
+-- Każde zapytanie do modelu AI: którym modelem, jakim poleceniem, ile tokenów i ile kosztowało – z pamięcią odpowiedzi.
+-- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
+-- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
+-- i bez indeksów warunkowych (nie są potrzebne do diagramu).
+-- Klucze obce do innych organizmów są w pliku 99_polaczenia_miedzy_organizmami.sql.
+
+CREATE TABLE ORG24_AIProvider (
+    AIProviderKey   NUMBER(2)     NOT NULL,
+    AIProviderName  VARCHAR2(60)  NOT NULL
+);
+
+CREATE TABLE ORG24_AIModel (
+    AIModelKey     NUMBER(3)     NOT NULL,
+    AIProviderKey  NUMBER(2)     NOT NULL,
+    AIModelName    VARCHAR2(80)  NOT NULL,
+    IsActive       NUMBER(1)     NOT NULL
+);
+
+CREATE TABLE ORG24_AIModelPrice (
+    AIModelPriceKey   NUMBER(4)    NOT NULL,
+    AIModelKey        NUMBER(3)    NOT NULL,
+    InputPricePer1M   NUMBER(8,4)  NOT NULL,
+    OutputPricePer1M  NUMBER(8,4)  NOT NULL,
+    CurrencyKey       NUMBER(3)    NOT NULL,
+    ValidFrom         DATE         NOT NULL,
+    ValidTo           DATE,
+    IsCurrent         NUMBER(1)    NOT NULL
+);
+
+CREATE TABLE ORG24_PromptVersion (
+    PromptVersionKey  NUMBER(4)     NOT NULL,
+    SystemProgramKey  NUMBER(2)     NOT NULL,
+    PromptName        VARCHAR2(80)  NOT NULL,
+    VersionLabel      VARCHAR2(20)  NOT NULL,
+    PromptText        CLOB          NOT NULL,
+    ValidFrom         DATE          NOT NULL,
+    ValidTo           DATE,
+    IsCurrent         NUMBER(1)     NOT NULL
+);
+
+CREATE TABLE ORG24_AIResponseCache (
+    AIResponseCacheKey  NUMBER(10)    NOT NULL,
+    AIModelKey          NUMBER(3)     NOT NULL,
+    PromptVersionKey    NUMBER(4)     NOT NULL,
+    InputHash           VARCHAR2(64)  NOT NULL,
+    ResponseText        CLOB          NOT NULL,
+    CreatedAt           TIMESTAMP     NOT NULL,
+    HitCount            NUMBER(9)     NOT NULL
+);
+
+CREATE TABLE ORG24_AIUsageLog (
+    AIUsageLogKey       NUMBER(11)    NOT NULL,
+    AIModelKey          NUMBER(3)     NOT NULL,
+    PromptVersionKey    NUMBER(4)     NOT NULL,
+    AIResponseCacheKey  NUMBER(10),
+    CalledAt            TIMESTAMP     NOT NULL,
+    InputTokens         NUMBER(9)     NOT NULL,
+    OutputTokens        NUMBER(9)     NOT NULL,
+    WasCacheHit         NUMBER(1)     NOT NULL,
+    CostAmount          NUMBER(12,6)  NOT NULL,
+    CurrencyKey         NUMBER(3)     NOT NULL
+);
+
+CREATE TABLE ORG24_AIBudget (
+    AIBudgetKey       NUMBER(5)     NOT NULL,
+    BudgetMonth       DATE          NOT NULL,
+    SystemProgramKey  NUMBER(2),
+    BudgetAmount      NUMBER(10,2)  NOT NULL,
+    CurrencyKey       NUMBER(3)     NOT NULL
+);
+
+COMMENT ON TABLE ORG24_AIProvider IS 'Dostawca modeli AI.';
+COMMENT ON COLUMN ORG24_AIProvider.AIProviderKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG24_AIProvider.AIProviderName IS 'Nazwa dostawcy';
+
+COMMENT ON TABLE ORG24_AIModel IS 'Model AI jednego dostawcy.';
+COMMENT ON COLUMN ORG24_AIModel.AIModelKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG24_AIModel.AIProviderKey IS 'Dostawca';
+COMMENT ON COLUMN ORG24_AIModel.AIModelName IS 'Nazwa modelu u dostawcy';
+COMMENT ON COLUMN ORG24_AIModel.IsActive IS '1 = model w użyciu';
+
+COMMENT ON TABLE ORG24_AIModelPrice IS 'Cena modelu – zmienia się w czasie, aktualna jest jedna.';
+COMMENT ON COLUMN ORG24_AIModelPrice.AIModelPriceKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG24_AIModelPrice.AIModelKey IS 'Model';
+COMMENT ON COLUMN ORG24_AIModelPrice.InputPricePer1M IS 'Cena za milion tokenów wysłanych';
+COMMENT ON COLUMN ORG24_AIModelPrice.OutputPricePer1M IS 'Cena za milion tokenów odpowiedzi';
+COMMENT ON COLUMN ORG24_AIModelPrice.CurrencyKey IS 'Waluta (słownik z organizmu 9)';
+COMMENT ON COLUMN ORG24_AIModelPrice.ValidFrom IS 'Od kiedy';
+COMMENT ON COLUMN ORG24_AIModelPrice.ValidTo IS 'Do kiedy (puste = nadal)';
+COMMENT ON COLUMN ORG24_AIModelPrice.IsCurrent IS '1 = cena aktualna';
+
+COMMENT ON TABLE ORG24_PromptVersion IS 'Wersja polecenia, które program wysyła do modelu.';
+COMMENT ON COLUMN ORG24_PromptVersion.PromptVersionKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG24_PromptVersion.SystemProgramKey IS 'Program, który wysyła polecenie';
+COMMENT ON COLUMN ORG24_PromptVersion.PromptName IS 'Do czego służy, np. „Wymagania z treści ogłoszenia”';
+COMMENT ON COLUMN ORG24_PromptVersion.VersionLabel IS 'Wersja, np. 1.1';
+COMMENT ON COLUMN ORG24_PromptVersion.PromptText IS 'Pełna treść polecenia';
+COMMENT ON COLUMN ORG24_PromptVersion.ValidFrom IS 'Od kiedy';
+COMMENT ON COLUMN ORG24_PromptVersion.ValidTo IS 'Do kiedy (puste = nadal)';
+COMMENT ON COLUMN ORG24_PromptVersion.IsCurrent IS '1 = wersja w użyciu';
+
+COMMENT ON TABLE ORG24_AIResponseCache IS 'Pamięć odpowiedzi: ta sama treść, model i wersja polecenia = ta sama odpowiedź bez opłaty.';
+COMMENT ON COLUMN ORG24_AIResponseCache.AIResponseCacheKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG24_AIResponseCache.AIModelKey IS 'Model';
+COMMENT ON COLUMN ORG24_AIResponseCache.PromptVersionKey IS 'Wersja polecenia';
+COMMENT ON COLUMN ORG24_AIResponseCache.InputHash IS 'Skrót treści wysłanej do modelu';
+COMMENT ON COLUMN ORG24_AIResponseCache.ResponseText IS 'Odpowiedź modelu';
+COMMENT ON COLUMN ORG24_AIResponseCache.CreatedAt IS 'Kiedy zapisano';
+COMMENT ON COLUMN ORG24_AIResponseCache.HitCount IS 'Ile razy odpowiedź wzięto z pamięci';
+
+COMMENT ON TABLE ORG24_AIUsageLog IS 'Jedno zapytanie do AI: tokeny i koszt. Odpowiedź z pamięci nic nie kosztuje.';
+COMMENT ON COLUMN ORG24_AIUsageLog.AIUsageLogKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG24_AIUsageLog.AIModelKey IS 'Model';
+COMMENT ON COLUMN ORG24_AIUsageLog.PromptVersionKey IS 'Wersja polecenia (z niej wiadomo, który program pytał)';
+COMMENT ON COLUMN ORG24_AIUsageLog.AIResponseCacheKey IS 'Odpowiedź w pamięci – wzięta z niej albo do niej zapisana';
+COMMENT ON COLUMN ORG24_AIUsageLog.CalledAt IS 'Kiedy';
+COMMENT ON COLUMN ORG24_AIUsageLog.InputTokens IS 'Tokeny wysłane';
+COMMENT ON COLUMN ORG24_AIUsageLog.OutputTokens IS 'Tokeny odpowiedzi';
+COMMENT ON COLUMN ORG24_AIUsageLog.WasCacheHit IS '1 = odpowiedź z pamięci, bez opłaty';
+COMMENT ON COLUMN ORG24_AIUsageLog.CostAmount IS 'Koszt zapytania';
+COMMENT ON COLUMN ORG24_AIUsageLog.CurrencyKey IS 'Waluta kosztu';
+
+COMMENT ON TABLE ORG24_AIBudget IS 'Budżet na zapytania do AI na miesiąc – dla całego systemu albo jednego programu.';
+COMMENT ON COLUMN ORG24_AIBudget.AIBudgetKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG24_AIBudget.BudgetMonth IS 'Miesiąc – pierwszy dzień miesiąca';
+COMMENT ON COLUMN ORG24_AIBudget.SystemProgramKey IS 'Program (puste = cały system)';
+COMMENT ON COLUMN ORG24_AIBudget.BudgetAmount IS 'Kwota';
+COMMENT ON COLUMN ORG24_AIBudget.CurrencyKey IS 'Waluta';
+
+ALTER TABLE ORG24_AIProvider ADD CONSTRAINT ORG24_AIProvider_PK PRIMARY KEY (AIProviderKey);
+ALTER TABLE ORG24_AIProvider ADD CONSTRAINT ORG24_AIProvider_AIProviderName_UN UNIQUE (AIProviderName);
+ALTER TABLE ORG24_AIModel ADD CONSTRAINT ORG24_AIModel_PK PRIMARY KEY (AIModelKey);
+ALTER TABLE ORG24_AIModel ADD CONSTRAINT ORG24_AIModel_UN UNIQUE (AIProviderKey, AIModelName);
+ALTER TABLE ORG24_AIModel ADD CONSTRAINT ORG24_AIModel_IsActive_CK CHECK (IsActive IN (0, 1));
+ALTER TABLE ORG24_AIModelPrice ADD CONSTRAINT ORG24_AIModelPrice_PK PRIMARY KEY (AIModelPriceKey);
+ALTER TABLE ORG24_AIModelPrice ADD CONSTRAINT ORG24_AIModelPrice_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG24_AIModelPrice ADD CONSTRAINT ORG24_AIModelPrice_CK1 CHECK (InputPricePer1M >= 0 AND OutputPricePer1M >= 0);
+ALTER TABLE ORG24_AIModelPrice ADD CONSTRAINT ORG24_AIModelPrice_CK2 CHECK (ValidTo IS NULL OR ValidTo >= ValidFrom);
+ALTER TABLE ORG24_AIModelPrice ADD CONSTRAINT ORG24_AIModelPrice_CK3 CHECK (IsCurrent = 1 OR ValidTo IS NOT NULL);
+ALTER TABLE ORG24_PromptVersion ADD CONSTRAINT ORG24_PromptVersion_PK PRIMARY KEY (PromptVersionKey);
+ALTER TABLE ORG24_PromptVersion ADD CONSTRAINT ORG24_PromptVersion_UN UNIQUE (SystemProgramKey, PromptName, VersionLabel);
+ALTER TABLE ORG24_PromptVersion ADD CONSTRAINT ORG24_PromptVersion_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG24_PromptVersion ADD CONSTRAINT ORG24_PromptVersion_CK1 CHECK (ValidTo IS NULL OR ValidTo >= ValidFrom);
+ALTER TABLE ORG24_PromptVersion ADD CONSTRAINT ORG24_PromptVersion_CK2 CHECK (IsCurrent = 1 OR ValidTo IS NOT NULL);
+ALTER TABLE ORG24_AIResponseCache ADD CONSTRAINT ORG24_AIResponseCache_PK PRIMARY KEY (AIResponseCacheKey);
+ALTER TABLE ORG24_AIResponseCache ADD CONSTRAINT ORG24_AIResponseCache_UN UNIQUE (AIModelKey, PromptVersionKey, InputHash);
+ALTER TABLE ORG24_AIResponseCache ADD CONSTRAINT ORG24_AIResponseCache_CK1 CHECK (HitCount >= 0);
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_PK PRIMARY KEY (AIUsageLogKey);
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_WasCacheHit_CK CHECK (WasCacheHit IN (0, 1));
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_CK1 CHECK (InputTokens >= 0 AND OutputTokens >= 0 AND CostAmount >= 0);
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_CK2 CHECK (WasCacheHit = 0 OR (InputTokens = 0 AND OutputTokens = 0 AND CostAmount = 0));
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_CK3 CHECK (WasCacheHit = 0 OR AIResponseCacheKey IS NOT NULL);
+ALTER TABLE ORG24_AIBudget ADD CONSTRAINT ORG24_AIBudget_PK PRIMARY KEY (AIBudgetKey);
+ALTER TABLE ORG24_AIBudget ADD CONSTRAINT ORG24_AIBudget_UN UNIQUE (BudgetMonth, SystemProgramKey);
+ALTER TABLE ORG24_AIBudget ADD CONSTRAINT ORG24_AIBudget_CK1 CHECK (BudgetMonth = TRUNC(BudgetMonth, 'MM'));
+ALTER TABLE ORG24_AIBudget ADD CONSTRAINT ORG24_AIBudget_CK2 CHECK (BudgetAmount > 0);
+
+ALTER TABLE ORG24_AIModel ADD CONSTRAINT ORG24_AIModel_AIProvider_FK FOREIGN KEY (AIProviderKey) REFERENCES ORG24_AIProvider (AIProviderKey);
+ALTER TABLE ORG24_AIModelPrice ADD CONSTRAINT ORG24_AIModelPrice_AIModel_FK FOREIGN KEY (AIModelKey) REFERENCES ORG24_AIModel (AIModelKey);
+ALTER TABLE ORG24_AIResponseCache ADD CONSTRAINT ORG24_AIResponseCache_AIModel_FK FOREIGN KEY (AIModelKey) REFERENCES ORG24_AIModel (AIModelKey);
+ALTER TABLE ORG24_AIResponseCache ADD CONSTRAINT ORG24_AIResponseCache_PromptVersion_FK FOREIGN KEY (PromptVersionKey) REFERENCES ORG24_PromptVersion (PromptVersionKey);
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_AIModel_FK FOREIGN KEY (AIModelKey) REFERENCES ORG24_AIModel (AIModelKey);
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_PromptVersion_FK FOREIGN KEY (PromptVersionKey) REFERENCES ORG24_PromptVersion (PromptVersionKey);
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_AIResponseCache_FK FOREIGN KEY (AIResponseCacheKey) REFERENCES ORG24_AIResponseCache (AIResponseCacheKey);
+
+-- Organizm 25: Dziennik audytu
+-- Kto (człowiek albo program), kiedy i na czym coś zrobił – dziennik, którego nikt nie poprawia.
+-- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
+-- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
+-- i bez indeksów warunkowych (nie są potrzebne do diagramu).
+-- Klucze obce do innych organizmów są w pliku 99_polaczenia_miedzy_organizmami.sql.
+
+CREATE TABLE ORG25_AuditActionType (
+    AuditActionTypeKey   NUMBER(2)     NOT NULL,
+    AuditActionTypeName  VARCHAR2(40)  NOT NULL
+);
+
+CREATE TABLE ORG25_AuditedObjectType (
+    AuditedObjectTypeKey   NUMBER(2)      NOT NULL,
+    AuditedObjectTypeName  VARCHAR2(40)   NOT NULL,
+    ObjectTableName        VARCHAR2(128)  NOT NULL
+);
+
+CREATE TABLE ORG25_UserSession (
+    UserSessionKey  NUMBER(9)     NOT NULL,
+    SystemUserKey   NUMBER(7)     NOT NULL,
+    StartedAt       TIMESTAMP     NOT NULL,
+    EndedAt         TIMESTAMP,
+    IsSuccessful    NUMBER(1)     NOT NULL,
+    ClientHash      VARCHAR2(64)  NOT NULL
+);
+
+CREATE TABLE ORG25_AuditEntry (
+    AuditEntryKey         NUMBER(12)      NOT NULL,
+    OccurredAt            TIMESTAMP       NOT NULL,
+    AuditActionTypeKey    NUMBER(2)       NOT NULL,
+    UserSessionKey        NUMBER(9),
+    SystemProgramKey      NUMBER(2),
+    AuditedObjectTypeKey  NUMBER(2),
+    ObjectKey             NUMBER(12),
+    ChangeDescription     VARCHAR2(1000)
+);
+
+COMMENT ON TABLE ORG25_AuditActionType IS 'Rodzaj działania zapisanego w dzienniku.';
+COMMENT ON COLUMN ORG25_AuditActionType.AuditActionTypeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG25_AuditActionType.AuditActionTypeName IS 'Nazwa rodzaju działania';
+
+COMMENT ON TABLE ORG25_AuditedObjectType IS 'Rodzaj obiektu, którego dotyczy wpis, i tabela, w której leży.';
+COMMENT ON COLUMN ORG25_AuditedObjectType.AuditedObjectTypeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG25_AuditedObjectType.AuditedObjectTypeName IS 'Nazwa rodzaju obiektu';
+COMMENT ON COLUMN ORG25_AuditedObjectType.ObjectTableName IS 'Tabela, w której leży obiekt';
+
+COMMENT ON TABLE ORG25_UserSession IS 'Sesja logowania – także nieudana próba (flaga 0).';
+COMMENT ON COLUMN ORG25_UserSession.UserSessionKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG25_UserSession.SystemUserKey IS 'Kto się logował';
+COMMENT ON COLUMN ORG25_UserSession.StartedAt IS 'Początek';
+COMMENT ON COLUMN ORG25_UserSession.EndedAt IS 'Koniec (puste = trwa)';
+COMMENT ON COLUMN ORG25_UserSession.IsSuccessful IS '1 = zalogowano, 0 = nieudana próba';
+COMMENT ON COLUMN ORG25_UserSession.ClientHash IS 'Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy';
+
+COMMENT ON TABLE ORG25_AuditEntry IS 'Wpis w dzienniku audytu – tylko dopisujemy, nikt go nie poprawia.';
+COMMENT ON COLUMN ORG25_AuditEntry.AuditEntryKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG25_AuditEntry.OccurredAt IS 'Kiedy';
+COMMENT ON COLUMN ORG25_AuditEntry.AuditActionTypeKey IS 'Rodzaj działania';
+COMMENT ON COLUMN ORG25_AuditEntry.UserSessionKey IS 'Sesja człowieka, który to zrobił';
+COMMENT ON COLUMN ORG25_AuditEntry.SystemProgramKey IS 'Program, który to zrobił';
+COMMENT ON COLUMN ORG25_AuditEntry.AuditedObjectTypeKey IS 'Rodzaj obiektu';
+COMMENT ON COLUMN ORG25_AuditEntry.ObjectKey IS 'Numer wiersza obiektu (bez klucza obcego)';
+COMMENT ON COLUMN ORG25_AuditEntry.ChangeDescription IS 'Co zrobiono, np. „ocena zgłoszenia: Odrzucone”';
+
+ALTER TABLE ORG25_AuditActionType ADD CONSTRAINT ORG25_AuditActionType_PK PRIMARY KEY (AuditActionTypeKey);
+ALTER TABLE ORG25_AuditActionType ADD CONSTRAINT ORG25_AuditActionType_AuditActionTypeName_UN UNIQUE (AuditActionTypeName);
+ALTER TABLE ORG25_AuditedObjectType ADD CONSTRAINT ORG25_AuditedObjectType_PK PRIMARY KEY (AuditedObjectTypeKey);
+ALTER TABLE ORG25_AuditedObjectType ADD CONSTRAINT ORG25_AuditedObjectType_AuditedObjectTypeName_UN UNIQUE (AuditedObjectTypeName);
+ALTER TABLE ORG25_UserSession ADD CONSTRAINT ORG25_UserSession_PK PRIMARY KEY (UserSessionKey);
+ALTER TABLE ORG25_UserSession ADD CONSTRAINT ORG25_UserSession_IsSuccessful_CK CHECK (IsSuccessful IN (0, 1));
+ALTER TABLE ORG25_UserSession ADD CONSTRAINT ORG25_UserSession_CK1 CHECK (EndedAt IS NULL OR EndedAt >= StartedAt);
+ALTER TABLE ORG25_AuditEntry ADD CONSTRAINT ORG25_AuditEntry_PK PRIMARY KEY (AuditEntryKey);
+ALTER TABLE ORG25_AuditEntry ADD CONSTRAINT ORG25_AuditEntry_CK1 CHECK (NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1);
+ALTER TABLE ORG25_AuditEntry ADD CONSTRAINT ORG25_AuditEntry_CK2 CHECK ((AuditedObjectTypeKey IS NULL AND ObjectKey IS NULL) OR (AuditedObjectTypeKey IS NOT NULL AND ObjectKey IS NOT NULL));
+
+ALTER TABLE ORG25_AuditEntry ADD CONSTRAINT ORG25_AuditEntry_AuditActionType_FK FOREIGN KEY (AuditActionTypeKey) REFERENCES ORG25_AuditActionType (AuditActionTypeKey);
+ALTER TABLE ORG25_AuditEntry ADD CONSTRAINT ORG25_AuditEntry_UserSession_FK FOREIGN KEY (UserSessionKey) REFERENCES ORG25_UserSession (UserSessionKey);
+ALTER TABLE ORG25_AuditEntry ADD CONSTRAINT ORG25_AuditEntry_AuditedObjectType_FK FOREIGN KEY (AuditedObjectTypeKey) REFERENCES ORG25_AuditedObjectType (AuditedObjectTypeKey);
+
 -- Połączenia między organizmami: klucze obce do tabel z innych organizmów.
 -- Uruchom po plikach 01–18. Wygenerowane z narzedzia/organizmy.py.
 
 -- organizm 4: Odbiór danych z platformy
 ALTER TABLE ORG04_DataDelivery ADD CONSTRAINT ORG04_DataDelivery_APIEndpoint_FK FOREIGN KEY (APIEndpointKey) REFERENCES ORG01_APIEndpoint (APIEndpointKey);
+ALTER TABLE ORG04_DataDelivery ADD CONSTRAINT ORG04_DataDelivery_APIEnvironment_FK FOREIGN KEY (APIEnvironmentKey) REFERENCES ORG01_APIEnvironment (APIEnvironmentKey);
 
 -- organizm 5: Konto firmy na platformie
 ALTER TABLE ORG05_EmployerAccount ADD CONSTRAINT ORG05_EmployerAccount_SourcePlatform_FK FOREIGN KEY (SourcePlatformKey) REFERENCES ORG01_SourcePlatform (SourcePlatformKey);
@@ -2449,3 +3342,40 @@ ALTER TABLE ORG18_PublishedScore ADD CONSTRAINT ORG18_PublishedScore_Employer_FK
 
 -- organizm 19: Użytkownicy systemu i role
 ALTER TABLE ORG19_EmployerRepresentative ADD CONSTRAINT ORG19_EmployerRepresentative_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG06_Employer (EmployerKey);
+
+-- organizm 20: Moderacja i odwołania firm
+ALTER TABLE ORG20_Appeal ADD CONSTRAINT ORG20_Appeal_PublishedScore_FK FOREIGN KEY (PublishedScoreKey) REFERENCES ORG18_PublishedScore (PublishedScoreKey);
+ALTER TABLE ORG20_Appeal ADD CONSTRAINT ORG20_Appeal_EmployerRepresentative_FK FOREIGN KEY (EmployerRepresentativeKey) REFERENCES ORG19_EmployerRepresentative (EmployerRepresentativeKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_AbuseAlert_FK FOREIGN KEY (AbuseAlertKey) REFERENCES ORG16_AbuseAlert (AbuseAlertKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_RecruitmentReport_FK FOREIGN KEY (RecruitmentReportKey) REFERENCES ORG14_RecruitmentReport (RecruitmentReportKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_PublishedScore_FK FOREIGN KEY (PublishedScoreKey) REFERENCES ORG18_PublishedScore (PublishedScoreKey);
+ALTER TABLE ORG20_CaseAssignment ADD CONSTRAINT ORG20_CaseAssignment_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG20_ModeratorDecision ADD CONSTRAINT ORG20_ModeratorDecision_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+
+-- organizm 21: Wnioski RODO
+ALTER TABLE ORG21_PrivacyRequest ADD CONSTRAINT ORG21_PrivacyRequest_CandidatePseudonym_FK FOREIGN KEY (CandidatePseudonymKey) REFERENCES ORG13_CandidatePseudonym (CandidatePseudonymKey);
+ALTER TABLE ORG21_PrivacyRequestStatusChange ADD CONSTRAINT ORG21_PrivacyRequestStatusChange_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG21_PrivacyAction ADD CONSTRAINT ORG21_PrivacyAction_TaskQueueItem_FK FOREIGN KEY (TaskQueueItemKey) REFERENCES ORG23_TaskQueueItem (TaskQueueItemKey);
+
+-- organizm 22: Odznaka przy ofercie i raporty publiczne
+ALTER TABLE ORG22_BadgeViewDaily ADD CONSTRAINT ORG22_BadgeViewDaily_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG08_JobPosting (JobPostingKey);
+ALTER TABLE ORG22_PublicReport ADD CONSTRAINT ORG22_PublicReport_PKDCode_FK FOREIGN KEY (PKDCodeKey) REFERENCES ORG06_PKDCode (PKDCodeKey);
+ALTER TABLE ORG22_PublicReport ADD CONSTRAINT ORG22_PublicReport_Region_FK FOREIGN KEY (RegionKey) REFERENCES ORG08_Region (RegionKey);
+ALTER TABLE ORG22_PublicReportVersion ADD CONSTRAINT ORG22_PublicReportVersion_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG22_ReportFigure ADD CONSTRAINT ORG22_ReportFigure_SignalType_FK FOREIGN KEY (SignalTypeKey) REFERENCES ORG17_SignalType (SignalTypeKey);
+
+-- organizm 23: Programy, parametry i kolejka zleceń
+ALTER TABLE ORG23_SystemParameter ADD CONSTRAINT ORG23_SystemParameter_MeasureUnit_FK FOREIGN KEY (MeasureUnitKey) REFERENCES ORG17_MeasureUnit (MeasureUnitKey);
+ALTER TABLE ORG23_ParameterValue ADD CONSTRAINT ORG23_ParameterValue_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG23_SystemAlert ADD CONSTRAINT ORG23_SystemAlert_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+
+-- organizm 24: Zapytania do AI: pamięć i koszty
+ALTER TABLE ORG24_AIModelPrice ADD CONSTRAINT ORG24_AIModelPrice_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG09_Currency (CurrencyKey);
+ALTER TABLE ORG24_PromptVersion ADD CONSTRAINT ORG24_PromptVersion_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG09_Currency (CurrencyKey);
+ALTER TABLE ORG24_AIBudget ADD CONSTRAINT ORG24_AIBudget_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG24_AIBudget ADD CONSTRAINT ORG24_AIBudget_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG09_Currency (CurrencyKey);
+
+-- organizm 25: Dziennik audytu
+ALTER TABLE ORG25_UserSession ADD CONSTRAINT ORG25_UserSession_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG25_AuditEntry ADD CONSTRAINT ORG25_AuditEntry_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);

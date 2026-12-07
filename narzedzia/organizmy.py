@@ -86,7 +86,7 @@ ETAPY = {
     "C": "Ogłoszenie",
     "D": "Kandydat i zgłoszenia",
     "E": "Ocena firmy",
-    "F": "Zaplecze systemu",
+    "F": "Obsługa i zaplecze systemu",
 }
 
 # Schemat pokazany przez prowadzącego – punkt wyjścia organizmu 1.
@@ -98,15 +98,8 @@ SCHEMAT_PROWADZACEGO = [
     ("PlatformAPIData", "rozbita na APIEndpoint → EndpointResponse → EndpointData, organizm 1 – brakowało endpointów"),
 ]
 
-# Fragmenty mapy, które rozpiszemy po uwagach prowadzącego (te same zasady).
-DO_ROZPISANIA = [
-    ("Moderacja i odwołania firm", 5, "appeals, moderator_decisions, moderation_queue, case_files"),
-    ("Wnioski RODO", 5, "privacy_requests"),
-    ("Odznaka przy ofercie i raporty publiczne", 5, "badge_view_stats, public_reports"),
-    ("Dziennik audytu", 6, "audit_log"),
-    ("Parametry, harmonogram i kolejka zleceń", 6, "system_parameters, job_runs, task_queue, system_alerts"),
-    ("Pamięć i koszty zapytań do AI", 6, "llm_cache, llm_usage_log"),
-]
+# Fragmenty mapy, które czekają na rozpisanie (puste = wszystkie części mapy są rozpisane).
+DO_ROZPISANIA = []
 
 _kraj, _kraj_ck = kod("CountryCode", "CHAR(2)", "Kod kraju ISO 3166, np. PL", "^[A-Z]{2}$")
 _http, _http_ck = kod("HTTPStatusCode", "CHAR(3)", "Kod odpowiedzi HTTP, np. 200, 404, 429 – tekst, bo to kod, a nie liczba",
@@ -119,6 +112,35 @@ _woj, _woj_ck = kod("RegionCode", "CHAR(2)", "Kod województwa z rejestru TERYT,
 _simc, _simc_ck = kod("SIMCCode", "CHAR(7)", "Identyfikator miejscowości z rejestru TERYT (SIMC), np. 0950463 – "
                       "Kraków (puste za granicą)", "^[0-9]{7}$", pusta=True)
 _waluta, _waluta_ck = kod("CurrencyCode", "CHAR(3)", "Kod waluty ISO 4217, np. PLN", "^[A-Z]{3}$")
+
+# Programy z mapy warstw (narzedzia/data.py) – wiersze startowe tabeli SystemProgram (organizm 23).
+from data import LAYERS as _WARSTWY  # noqa: E402
+
+_PROGRAMY = [(p["name"], p["sub"].split(" ")[0], p["key"].upper().replace("-", "_"), w["id"], 1)
+             for w in _WARSTWY for p in w["programs"]]
+_KLUCZ_PROGRAMU = {p["key"]: i for i, p in enumerate((p for w in _WARSTWY for p in w["programs"]), 1)}
+
+
+def program(klucz):
+    """Numer programu (SystemProgramKey) po kluczu z mapy, np. program("wysylacz-przypomnien")."""
+    return _KLUCZ_PROGRAMU[klucz]
+
+
+# Ustawienia systemu: (nazwa, opis, jednostka z MeasureUnit, program, wartość startowa).
+_USTAWIENIA = [
+    ("Dni od aplikacji do przypomnienia", "Po ilu dniach bez odpowiedzi prosimy platformę o przypomnienie", 2,
+     "wysylacz-przypomnien", 30),
+    ("Próg pewności do publikacji wyniku", "Poniżej tej pewności pokazujemy „za mało danych”", 3,
+     "publikator-trust-score", 0.6),
+    ("Okno czasowe fali zgłoszeń", "W ilu godzinach liczymy zgłoszenia o jednej firmie", 5, "wykrywacz-kampanii", 3),
+    ("Liczba zgłoszeń tworząca falę", "Od ilu zgłoszeń w oknie czasowym podnosimy alert", 3, "wykrywacz-kampanii", 10),
+    ("Dni przechowywania skrótu urządzenia", "Po ilu dniach usuwamy skrót cech urządzenia", 2, "usuwacz-danych", 90),
+    ("Najmniejsza liczba firm w liczbie publicznej", "Z ilu firm co najmniej musi pochodzić liczba w raporcie", 3,
+     "generator-raportow", 5),
+    ("Dni na rozpatrzenie sprawy", "Termin dla moderatora od wpłynięcia sprawy", 2, "zapisywacz-decyzji", 14),
+]
+_PARAMETRY = [(n, o, j, program(p)) for n, o, j, p, _ in _USTAWIENIA]
+_WARTOSCI_PARAMETROW = [(i, w, "2026-11-01 00:00", None, 1, None) for i, (*_, w) in enumerate(_USTAWIENIA, 1)]
 
 ORGANIZMY = [
     # ───────────── A. ŹRÓDŁO DANYCH ─────────────
@@ -253,7 +275,8 @@ ORGANIZMY = [
             tabela("APIEnvironment", 60000, "Środowisko danej wersji API z własnym adresem i limitem zapytań.", [
                 fk("APIVersion", "Wersja API"),
                 fk("EnvironmentType", "Rodzaj środowiska"),
-                kol("BaseURL", "VARCHAR2(200)", "Adres bazowy, np. https://api.platforma.example/v2"),
+                kol("BaseURL", "VARCHAR2(200)", "Adres bazowy bez wersji, np. https://api.platforma.example – wersja jest w "
+                    "ścieżce endpointu"),
                 kol("RequestLimitPerMinute", "NUMBER(6)", "Ile zapytań na minutę pozwala platforma", pusta=True),
             ], (4, 2), unikalne=[("APIVersionKey", "EnvironmentTypeKey")]),
             slownik("HTTPMethod", 20, "Metoda HTTP endpointu.", ["GET", "POST", "PUT", "PATCH", "DELETE"], (4, 3),
@@ -317,6 +340,8 @@ ORGANIZMY = [
             ("Dostawa kończy się w całości, częściowo albo wcale.", ["DeliveryStatus"]),
             ("Błąd dotyczy całej dostawy (np. odrzucony klucz API) albo jednego rekordu (brak pola) i bywa różnego "
              "rodzaju.", ["DeliveryError", "ErrorType"]),
+            ("Ta sama wersja API ma środowisko testowe i produkcyjne – przy dostawie zapisujemy, którego użyliśmy, żeby "
+             "dane testowe nie wymieszały się z prawdziwymi.", ["DataDelivery", "APIEnvironment"]),
             ("Surową kopię rekordu trzymamy bez zmian, żeby po poprawce programu przetworzyć ją jeszcze raz; po skrócie "
              "treści rozpoznajemy duplikaty.", ["RawRecord"]),
         ],
@@ -330,6 +355,7 @@ ORGANIZMY = [
                     (2, 0), dlugosc=30, opis_nazwy="Nazwa wyniku"),
             tabela("DataDelivery", 1000000000, "Jedna dostawa danych jednym endpointem.", [
                 fk("APIEndpoint", "Którym endpointem przyszły dane"),
+                fk("APIEnvironment", "Którym środowiskiem (testowym czy produkcyjnym) pobraliśmy dane"),
                 fk("DeliveryMode", "Sposób dostawy"),
                 fk("DeliveryStatus", "Wynik dostawy"),
                 kol("StartedAt", "TIMESTAMP", "Początek"),
@@ -356,7 +382,7 @@ ORGANIZMY = [
                     ["Brak wymaganego pola", "Zły format danych", "Odrzucony klucz API", "Przekroczony limit zapytań",
                      "Brak odpowiedzi platformy", "Nieznana wersja API"], (2, 2), opis_nazwy="Nazwa rodzaju błędu"),
         ],
-        zewnetrzne={"APIEndpoint": (1, 0)},
+        zewnetrzne={"APIEndpoint": (1, 0), "APIEnvironment": (0, 1)},
     ),
     # ───────────── B. FIRMA ─────────────
     organizm(
@@ -1187,7 +1213,8 @@ ORGANIZMY = [
                           ("Odsetek ogłoszeń z widełkami", 3, 1, 1, None),
                           ("Wiek firmy w rejestrze", 4, 2, 1, None)]),
             slownik("MeasureUnit", 20, "Jednostka sygnału – wybierana z listy, a nie wpisywana.",
-                    [("procent", "%"), ("dzień", "dni"), ("liczba", None), ("liczba na 100 aplikacji", "/100")], (2, 2),
+                    [("procent", "%"), ("dzień", "dni"), ("liczba", None), ("liczba na 100 aplikacji", "/100"),
+                     ("godzina", "h")], (2, 2),
                     opis_nazwy="Nazwa jednostki",
                     kolumny=[kol("MeasureUnitSymbol", "VARCHAR2(10)", "Skrót pokazywany przy wartości, np. %",
                                  pusta=True)]),
@@ -1320,5 +1347,469 @@ ORGANIZMY = [
                 unikalne_gdy=[("IsCurrent = 1", ("SystemUserKey", "EmployerKey"))]),
         ],
         zewnetrzne={"Employer": (2, 0)},
+    ),
+    # ───────────── F. OBSŁUGA I ZAPLECZE SYSTEMU (cd.) ─────────────
+    organizm(
+        20, "F", "Moderacja i odwołania firm",
+        "Sprawy, które rozstrzyga człowiek: odwołania firm od wyniku, alerty o nadużyciach i wstrzymane publikacje.",
+        "Sprawa moderacji to w szerszym kontekście wszystko, czego program nie może rozstrzygnąć sam: firma odwołuje się "
+        "od wyniku, program wykrył podejrzaną falę zgłoszeń, zgłoszenie dostało ocenę „Do moderacji” albo spadek wyniku "
+        "czeka na decyzję człowieka. Każda taka sprawa ma teczkę z faktami, moderatora i decyzję z uzasadnieniem.",
+        [
+            ("Firma odwołuje się z różnych powodów (błąd w danych, stanowisko już obsadzone, „to nie nasze ogłoszenie”) – "
+             "powód wybiera z listy, a dowody dołącza jako pliki.", ["AppealReason", "Appeal", "AppealAttachment"]),
+            ("Sprawa dotyczy dokładnie jednej rzeczy: odwołania, alertu, zgłoszenia albo wstrzymanej publikacji – każda "
+             "ma swój klucz obcy, a wypełniony jest zawsze tylko jeden (łuk).", ["ModerationCase"]),
+            ("Teczka sprawy powstaje od nowa, gdy przybywa faktów; aktualna jest jedna.", ["CaseFile"]),
+            ("Sprawę prowadzi moderator, a sprawa może przejść do innego – przypisanie w czasie.", ["CaseAssignment"]),
+            ("Decyzja ma rodzaj z listy, uzasadnienie i autora; po ponownym rozpatrzeniu nowa decyzja zastępuje starą.",
+             ["ModeratorDecision", "DecisionType"]),
+        ],
+        [
+            "Czy sprawa ma mieć łuk czterech kluczy obcych (tak jest teraz – baza pilnuje, że obiekt istnieje), czy "
+            "jedną kolumnę „rodzaj sprawy” i numer obiektu bez klucza obcego?",
+            "Czy kolejkę moderatora (sprawy bez decyzji) zapisać jako widok (VIEW), czy wystarczy zapytanie w programie?",
+        ],
+        [(5, "zbiory appeals, moderator_decisions, case_files i widok moderation_queue")],
+        [
+            slownik("AppealReason", 20, "Powód odwołania wybierany przez firmę.",
+                    ["Błąd w danych", "Stanowisko już obsadzone", "To nie nasze ogłoszenie", "Inny powód"], (0, 0),
+                    opis_nazwy="Nazwa powodu"),
+            tabela("Appeal", 100000, "Odwołanie firmy od opublikowanego wyniku.", [
+                fk("PublishedScore", "Publikacja wyniku, od której firma się odwołuje"),
+                fk("EmployerRepresentative", "Kto się odwołuje – przedstawiciel firmy"),
+                fk("AppealReason", "Powód odwołania"),
+                kol("AppealText", "VARCHAR2(2000)", "Treść odwołania"),
+                kol("SubmittedAt", "TIMESTAMP", "Kiedy złożono"),
+            ], (1, 1)),
+            tabela("AppealAttachment", 300000, "Plik dołączony do odwołania – w bazie tylko opis i skrót, plik leży "
+                   "poza bazą.", [
+                       fk("Appeal", "Odwołanie"),
+                       kol("FileName", "VARCHAR2(200)", "Nazwa pliku, np. lista_magazynow.pdf"),
+                       kol("FileSizeKB", "NUMBER(6)", "Rozmiar w KB"),
+                       kol("FileHash", "VARCHAR2(64)", "Skrót SHA-256 pliku – dowód, że plik się nie zmienił"),
+                       kol("StoragePath", "VARCHAR2(300)", "Gdzie leży plik"),
+                       kol("UploadedAt", "TIMESTAMP", "Kiedy dołączono"),
+                   ], (0, 1), warunki=["FileSizeKB > 0"]),
+            tabela("ModerationCase", 1000000, "Sprawa w kolejce moderatora. Dotyczy dokładnie jednej rzeczy – "
+                   "wypełniony jest jeden z czterech kluczy obcych (łuk).", [
+                       fk("Appeal", "Odwołanie firmy", pusta=True, unikalna=True),
+                       fk("AbuseAlert", "Alert o fali zgłoszeń", pusta=True, unikalna=True),
+                       fk("RecruitmentReport", "Zgłoszenie z oceną „Do moderacji”", pusta=True, unikalna=True),
+                       fk("PublishedScore", "Publikacja wstrzymana do decyzji moderatora", pusta=True, unikalna=True),
+                       kol("OpenedAt", "TIMESTAMP", "Kiedy sprawa trafiła do kolejki"),
+                       kol("DueDate", "DATE", "Termin rozpatrzenia"),
+                   ], (2, 2),
+                   warunki=["NVL2(AppealKey, 1, 0) + NVL2(AbuseAlertKey, 1, 0) + NVL2(RecruitmentReportKey, 1, 0) "
+                            "+ NVL2(PublishedScoreKey, 1, 0) = 1",
+                            "DueDate >= TRUNC(OpenedAt)"]),
+            tabela("CaseFile", 2000000, "Teczka sprawy: oś czasu i liczby, które moderator ma przed oczami. Nowa "
+                   "teczka zastępuje starszą.", [
+                       fk("ModerationCase", "Sprawa"),
+                       kol("PreparedAt", "TIMESTAMP", "Kiedy przygotowano"),
+                       kol("CaseSummary", "VARCHAR2(4000)", "Fakty: publikacje, podobne ogłoszenia, zgłoszenia"),
+                       flaga("IsCurrent", "1 = teczka aktualna"),
+                   ], (1, 3), rodzaj="historia", unikalne_gdy=[("IsCurrent = 1", ("ModerationCaseKey",))]),
+            tabela("CaseAssignment", 2000000, "Który moderator prowadzi sprawę – przypisanie w czasie.", [
+                fk("ModerationCase", "Sprawa"),
+                fk("SystemUser", "Moderator"),
+                kol("AssignedAt", "TIMESTAMP", "Od kiedy prowadzi"),
+                kol("UnassignedAt", "TIMESTAMP", "Do kiedy (puste = nadal)", pusta=True),
+                flaga("IsCurrent", "1 = prowadzi teraz"),
+            ], (2, 3), rodzaj="przypisanie",
+                warunki=[po_kolei("AssignedAt", "UnassignedAt"), zamkniety("IsCurrent", "UnassignedAt")],
+                unikalne_gdy=[("IsCurrent = 1", ("ModerationCaseKey",))]),
+            tabela("ModeratorDecision", 2000000, "Decyzja moderatora z uzasadnieniem. Po ponownym rozpatrzeniu nowa "
+                   "decyzja zastępuje starą.", [
+                       fk("ModerationCase", "Sprawa"),
+                       fk("DecisionType", "Rodzaj decyzji"),
+                       fk("SystemUser", "Moderator, który zdecydował"),
+                       kol("Justification", "VARCHAR2(2000)", "Uzasadnienie – widzi je też firma"),
+                       kol("DecidedAt", "TIMESTAMP", "Kiedy zdecydowano"),
+                       flaga("IsCurrent", "1 = decyzja obowiązująca"),
+                   ], (3, 3), rodzaj="historia", unikalne_gdy=[("IsCurrent = 1", ("ModerationCaseKey",))]),
+            slownik("DecisionType", 20, "Rodzaj decyzji moderatora – ten sam dla każdej sprawy.",
+                    ["Uznano za zasadne", "Uznano częściowo", "Uznano za bezzasadne"], (4, 3),
+                    opis_nazwy="Nazwa rodzaju decyzji"),
+        ],
+        zewnetrzne={"EmployerRepresentative": (1, 0), "PublishedScore": (2, 0), "AbuseAlert": (3, 1),
+                    "RecruitmentReport": (3, 2), "SystemUser": (2, 4)},
+    ),
+    organizm(
+        21, "F", "Wnioski RODO",
+        "Wnioski kandydatów o dostęp do danych albo ich usunięcie: zakres, terminy, stan i to, co zrobiliśmy.",
+        "Wniosek RODO to w szerszym kontekście prawo osoby do kontroli nad swoimi danymi: może zapytać, co o niej wiemy, "
+        "poprawić je, kazać je usunąć albo sprzeciwić się ich użyciu. Mamy na odpowiedź miesiąc (z możliwością "
+        "przedłużenia) i musimy umieć pokazać, że wniosek wykonaliśmy – bez przechowywania samych usuniętych danych.",
+        [
+            ("Wnioski są różnych rodzajów – każdy odpowiada innemu artykułowi RODO.", ["PrivacyRequestType"]),
+            ("Wniosek obejmuje jedną albo kilka kategorii danych (aplikacje, zgody, przypomnienia…) – zakres to tabela "
+             "łącząca wniosek z kategoriami.", ["PrivacyRequestScope", "DataCategory"]),
+            ("Wniosek przechodzi przez stany, a terminy liczymy od dnia wpływu.",
+             ["PrivacyRequest", "PrivacyRequestStatusChange", "PrivacyRequestStatus"]),
+            ("Każde działanie (kopia danych, usunięcie, anonimizacja) zapisujemy osobno – ze zleceniem dla programu, "
+             "który jest właścicielem danych.", ["PrivacyAction", "PrivacyActionType"]),
+        ],
+        [
+            "Czy wnioski mogą składać tylko kandydaci (tak jest teraz), czy też przedstawiciele firm i personel?",
+            "Czy usunięcie danych robimy przez anonimizację (wiersz zostaje, znika pseudonim), żeby nie psuć statystyk?",
+        ],
+        [(5, "zbiór privacy_requests i program Realizator wniosków RODO")],
+        [
+            slownik("PrivacyRequestType", 20, "Rodzaj wniosku – jedno prawo z RODO.",
+                    ["Dostęp do danych (art. 15)", "Sprostowanie danych (art. 16)", "Usunięcie danych (art. 17)",
+                     "Ograniczenie przetwarzania (art. 18)", "Przeniesienie danych (art. 20)", "Sprzeciw (art. 21)"],
+                    (0, 0), dlugosc=50, opis_nazwy="Nazwa rodzaju wniosku"),
+            tabela("PrivacyRequest", 1000000, "Wniosek RODO jednej osoby, przekazany przez platformę.", [
+                fk("PrivacyRequestType", "Rodzaj wniosku"),
+                fk("CandidatePseudonym", "Kto składa wniosek – znamy go tylko z pseudonimu"),
+                kol("ReceivedAt", "TIMESTAMP", "Kiedy wniosek wpłynął"),
+                kol("DueDate", "DATE", "Termin odpowiedzi – miesiąc od wpływu"),
+                kol("ExtendedDueDate", "DATE", "Termin przedłużony (najwyżej o dwa miesiące)", pusta=True),
+            ], (1, 1), warunki=["DueDate >= TRUNC(ReceivedAt)",
+                                "ExtendedDueDate IS NULL OR ExtendedDueDate > DueDate"]),
+            tabela("PrivacyRequestStatusChange", 5000000, "Stan wniosku – każda zmiana to nowy wiersz, aktualny jest "
+                   "jeden.", [
+                       fk("PrivacyRequest", "Wniosek"),
+                       fk("PrivacyRequestStatus", "Stan"),
+                       fk("SystemUser", "Kto zmienił stan (puste = program)", pusta=True),
+                       kol("ChangedAt", "TIMESTAMP", "Kiedy"),
+                       flaga("IsCurrent", "1 = stan aktualny"),
+                   ], (2, 1), rodzaj="historia", unikalne_gdy=[("IsCurrent = 1", ("PrivacyRequestKey",))]),
+            slownik("PrivacyRequestStatus", 20, "Stan wniosku.", ["Przyjęty", "W realizacji", "Zrealizowany",
+                                                                   "Odrzucony"], (3, 1), dlugosc=30,
+                    opis_nazwy="Nazwa stanu"),
+            slownik("DataCategory", 50, "Kategoria danych o kandydacie – na liście są tylko te, które naprawdę mamy.",
+                    ["Pseudonim", "Aplikacje", "Zgody", "Przypomnienia", "Zgłoszenia wyniku rekrutacji",
+                     "Skrót cech urządzenia"], (0, 2), opis_nazwy="Nazwa kategorii"),
+            tabela("PrivacyRequestScope", 5000000, "Zakres wniosku – których kategorii danych dotyczy; tabela łącząca.", [
+                fk("PrivacyRequest", "Wniosek"),
+                fk("DataCategory", "Kategoria danych"),
+            ], (1, 2), rodzaj="łącząca", unikalne=[("PrivacyRequestKey", "DataCategoryKey")]),
+            tabela("PrivacyAction", 20000000, "Co zrobiliśmy w ramach wniosku – jeden wiersz na działanie.", [
+                fk("PrivacyRequestScope", "Której kategorii z zakresu wniosku dotyczy"),
+                fk("PrivacyActionType", "Co zrobiono"),
+                fk("TaskQueueItem", "Zlecenie dla programu, który jest właścicielem danych", pusta=True),
+                kol("AffectedRowCount", "NUMBER(9)", "Ilu wierszy dotyczyło"),
+                kol("DoneAt", "TIMESTAMP", "Kiedy zrobiono"),
+            ], (1, 3), rodzaj="zdarzenia", warunki=["AffectedRowCount >= 0"]),
+            slownik("PrivacyActionType", 20, "Rodzaj działania przy wniosku RODO.",
+                    ["Wydano kopię danych", "Usunięto dane", "Zanonimizowano dane", "Poprawiono dane",
+                     "Wstrzymano przetwarzanie"], (0, 3), opis_nazwy="Nazwa działania"),
+        ],
+        zewnetrzne={"CandidatePseudonym": (1, 0), "SystemUser": (3, 0), "TaskQueueItem": (2, 3)},
+    ),
+    organizm(
+        22, "E", "Odznaka przy ofercie i raporty publiczne",
+        "Co widzi świat: odznaka zaufania przy ofercie z dzienną liczbą wyświetleń i raporty z liczbami zbiorczymi.",
+        "Publikacja to w szerszym kontekście wszystko, co z naszych danych wychodzi na zewnątrz: odznaka przy ofercie "
+        "pracy, którą widzi kandydat, i raporty dla mediów, inspekcji pracy i badaczy. Odznaka pokazuje poziom zaufania "
+        "do firmy, a raport – wyłącznie liczby zbiorcze, z których nie da się rozpoznać jednej osoby ani jednej firmy.",
+        [
+            ("Odznaka ma kilka poziomów, a każdy odpowiada przedziałowi wyniku; osobny poziom to „za mało danych”.",
+             ["BadgeLevel"]),
+            ("Wyświetlenia liczymy na dzień i ofertę – bez danych osób, które oglądały.", ["BadgeViewDaily"]),
+            ("Raport bywa miesięczny, branżowy albo regionalny – branża i województwo są wtedy kluczami obcymi.",
+             ["PublicReportType", "PublicReport"]),
+            ("Opublikowany raport można poprawić – poprawka to nowa wersja, a stara zostaje.", ["PublicReportVersion"]),
+            ("Liczby w raporcie są przypisane do sygnałów (organizm 17) i zawsze pochodzą z co najmniej 5 firm.",
+             ["ReportFigure"]),
+        ],
+        [
+            "Czy pakiety dowodowe dla instytucji (np. o jednej firmie dla inspekcji pracy) to osobny rodzaj raportu, "
+            "skoro zasada „co najmniej 5 firm” ich nie dotyczy?",
+        ],
+        [(5, "zbiory badge_view_stats i public_reports")],
+        [
+            slownik("BadgeLevel", 9, "Poziom odznaki zaufania – przedział wyniku, który mu odpowiada.",
+                    [("Wysokie zaufanie", 70, 100), ("Średnie zaufanie", 40, 69), ("Niskie zaufanie", 0, 39),
+                     ("Za mało danych", None, None)], (2, 0), opis_nazwy="Nazwa poziomu",
+                    kolumny=[kol("MinScore", "NUMBER(3)", "Najniższy wynik dla tego poziomu", pusta=True),
+                             kol("MaxScore", "NUMBER(3)", "Najwyższy wynik dla tego poziomu", pusta=True)],
+                    warunki=["MinScore <= MaxScore",
+                             "(MinScore IS NULL AND MaxScore IS NULL) OR (MinScore IS NOT NULL AND MaxScore IS NOT NULL)"]),
+            tabela("BadgeViewDaily", 10000000000, "Ile razy jednego dnia pokazano odznakę przy jednej ofercie – bez "
+                   "danych osób.", [
+                       fk("JobPosting", "Oferta, przy której była odznaka"),
+                       fk("BadgeLevel", "Jaki poziom odznaki pokazano"),
+                       kol("ViewDate", "DATE", "Dzień"),
+                       kol("ViewCount", "NUMBER(9)", "Ile razy pokazano odznakę"),
+                       kol("DetailsClickCount", "NUMBER(9)", "Ile razy ktoś kliknął, żeby zobaczyć powody"),
+                   ], (1, 0), rodzaj="migawka", unikalne=[("JobPostingKey", "ViewDate", "BadgeLevelKey")],
+                   warunki=["ViewCount >= 0 AND DetailsClickCount >= 0", "DetailsClickCount <= ViewCount"]),
+            slownik("PublicReportType", 20, "Rodzaj raportu publicznego.",
+                    ["Raport miesięczny rynku pracy", "Raport branżowy (PKD)", "Raport regionalny (województwo)"],
+                    (0, 2), opis_nazwy="Nazwa rodzaju raportu"),
+            tabela("PublicReport", 10000, "Raport publiczny: rodzaj, okres i – gdy trzeba – branża albo województwo.", [
+                fk("PublicReportType", "Rodzaj raportu"),
+                kol("ReportTitle", "VARCHAR2(200)", "Tytuł"),
+                kol("PeriodFrom", "DATE", "Początek okresu"),
+                kol("PeriodTo", "DATE", "Koniec okresu"),
+                fk("PKDCode", "Branża – w raporcie branżowym", pusta=True),
+                fk("Region", "Województwo – w raporcie regionalnym", pusta=True),
+            ], (1, 2), warunki=["PeriodTo >= PeriodFrom"]),
+            tabela("PublicReportVersion", 30000, "Wersja raportu – poprawka po publikacji to nowa wersja, aktualna jest "
+                   "jedna.", [
+                       fk("PublicReport", "Raport"),
+                       kol("VersionNumber", "NUMBER(2)", "Numer wersji (1, 2…)"),
+                       kol("PublishedAt", "TIMESTAMP", "Kiedy opublikowano"),
+                       kol("DocumentURL", "VARCHAR2(300)", "Adres pliku z raportem"),
+                       fk("SystemUser", "Kto zatwierdził publikację"),
+                       flaga("IsCurrent", "1 = wersja aktualna"),
+                   ], (1, 3), rodzaj="historia", unikalne=[("PublicReportKey", "VersionNumber")],
+                   warunki=["VersionNumber >= 1"], unikalne_gdy=[("IsCurrent = 1", ("PublicReportKey",))]),
+            tabela("ReportFigure", 1000000, "Liczba zbiorcza w raporcie – jeden sygnał w jednej wersji raportu.", [
+                fk("PublicReportVersion", "Wersja raportu"),
+                fk("SignalType", "Jaki sygnał, np. odsetek powtórek"),
+                kol("FigureValue", "NUMBER(12,4)", "Wartość zbiorcza, np. średnia dla branży"),
+                kol("EmployerCount", "NUMBER(7)", "Z ilu firm policzono"),
+            ], (1, 4), unikalne=[("PublicReportVersionKey", "SignalTypeKey")], warunki=["EmployerCount >= 5"]),
+        ],
+        zewnetrzne={"JobPosting": (0, 0), "PKDCode": (0, 1), "Region": (2, 1), "SystemUser": (2, 3),
+                    "SignalType": (2, 4)},
+    ),
+    organizm(
+        23, "F", "Programy, parametry i kolejka zleceń",
+        "Zaplecze: nasze programy, ich ustawienia z historią, harmonogram, każde uruchomienie, zlecenia i alarmy.",
+        "Program to w szerszym kontekście pracownik systemu – ma swoje konto w bazie, ustawienia, godziny pracy i "
+        "zadania od innych programów. Zapisujemy, kiedy pracował i z jakim skutkiem, a zlecenia między programami czekają "
+        "w kolejce, żeby awaria jednego programu nie gubiła pracy poprzedniego.",
+        [
+            ("Programów jest 37 (z mapy warstw); każdy ma własne konto w bazie.", ["SystemProgram"]),
+            ("Ustawienia (progi, terminy, limity) zmieniają się w czasie – każda zmiana to nowa wartość z autorem.",
+             ["SystemParameter", "ParameterValue"]),
+            ("Program działa według harmonogramu albo jest uruchamiany ręcznie; każde uruchomienie kończy się różnie.",
+             ["JobSchedule", "JobRun", "JobRunStatus"]),
+            ("Zlecenia między programami mają rodzaj, nadawcę, wykonawcę i stan.",
+             ["TaskQueueItem", "TaskType", "TaskStatus"]),
+            ("Alarm techniczny ma rodzaj z listy; zamknąć go może tylko człowiek.", ["SystemAlert", "SystemAlertType"]),
+        ],
+        [
+            "Czy zlecenie w kolejce może wskazywać „numer wiersza” bez klucza obcego (tak jest teraz – tabelę wyznacza "
+            "rodzaj zlecenia), czy potrzebne są osobne kolejki dla każdego rodzaju?",
+        ],
+        [(6, "zbiory system_parameters, job_runs, task_queue i system_alerts")],
+        [
+            tabela("SystemProgram", 99, "Program systemu – „pracownik” z mapy warstw, z własnym kontem w bazie.", [
+                kol("SystemProgramName", "VARCHAR2(60)", "Nazwa, np. Importer ogłoszeń", unikalna=True),
+                kol("ProgramFile", "VARCHAR2(60)", "Plik albo usługa, np. import_job_posting.py"),
+                kol("DatabaseAccount", "VARCHAR2(30)", "Konto programu w bazie – osobny użytkownik z własnymi "
+                    "uprawnieniami", unikalna=True),
+                kol("LayerNumber", "NUMBER(1)", "Warstwa na mapie (1–6)"),
+                flaga("IsActive", "1 = program działa"),
+            ], (1, 1), rodzaj="słownik", wartosci=_PROGRAMY,
+                warunki=["LayerNumber BETWEEN 1 AND 6", "REGEXP_LIKE(DatabaseAccount, '^[A-Z][A-Z0-9_]*$')"]),
+            tabela("SystemParameter", 500, "Ustawienie systemu: próg, termin albo limit. Wartość ma osobną tabelę z "
+                   "historią.", [
+                       kol("SystemParameterName", "VARCHAR2(80)", "Nazwa ustawienia", unikalna=True),
+                       kol("ParameterDescription", "VARCHAR2(300)", "Do czego służy"),
+                       fk("MeasureUnit", "Jednostka (słownik z organizmu 17)"),
+                       fk("SystemProgram", "Program, który go używa (puste = kilka programów)", pusta=True),
+                   ], (1, 0), rodzaj="słownik", wartosci=_PARAMETRY),
+            tabela("ParameterValue", 10000, "Wartość ustawienia – każda zmiana to nowy wiersz z autorem, aktualna jest "
+                   "jedna.", [
+                       fk("SystemParameter", "Ustawienie"),
+                       kol("NumericValue", "NUMBER(12,4)", "Wartość"),
+                       kol("ValidFrom", "TIMESTAMP", "Od kiedy obowiązuje"),
+                       kol("ValidTo", "TIMESTAMP", "Do kiedy (puste = nadal)", pusta=True),
+                       flaga("IsCurrent", "1 = wartość aktualna"),
+                       fk("SystemUser", "Kto ustawił (puste = wartość startowa)", pusta=True),
+                   ], (2, 0), rodzaj="historia", wartosci=_WARTOSCI_PARAMETROW,
+                   warunki=[po_kolei("ValidFrom", "ValidTo", ostro=True), zamkniety("IsCurrent", "ValidTo")],
+                   unikalne_gdy=[("IsCurrent = 1", ("SystemParameterKey",))]),
+            tabela("JobSchedule", 500, "Harmonogram programu: kiedy uruchamiać.", [
+                fk("SystemProgram", "Program"),
+                kol("CronExpression", "VARCHAR2(50)", "Kiedy – zapis cron, np. 0 10 * * * = codziennie o 10:00"),
+                kol("ScheduleNote", "VARCHAR2(200)", "Opis po polsku", pusta=True),
+                flaga("IsActive", "1 = harmonogram działa"),
+            ], (0, 1)),
+            slownik("JobRunStatus", 9, "Wynik uruchomienia programu.",
+                    ["W toku", "Zakończone", "Zakończone z błędami", "Przerwane"], (0, 2), dlugosc=30,
+                    opis_nazwy="Nazwa wyniku"),
+            tabela("JobRun", 100000000, "Jedno uruchomienie programu: kiedy, według którego harmonogramu i z jakim "
+                   "skutkiem.", [
+                       fk("SystemProgram", "Program"),
+                       fk("JobSchedule", "Według którego harmonogramu (puste = uruchomione ręcznie)", pusta=True),
+                       fk("JobRunStatus", "Wynik"),
+                       kol("StartedAt", "TIMESTAMP", "Początek"),
+                       kol("FinishedAt", "TIMESTAMP", "Koniec (puste = trwa)", pusta=True),
+                       kol("ProcessedCount", "NUMBER(9)", "Ile rekordów przetworzył", pusta=True),
+                       kol("ErrorCount", "NUMBER(7)", "Ile było błędów", pusta=True),
+                   ], (1, 2), rodzaj="zdarzenia",
+                   warunki=[po_kolei("StartedAt", "FinishedAt"), "ProcessedCount >= 0 AND ErrorCount >= 0"]),
+            slownik("TaskType", 50, "Rodzaj zlecenia między programami.",
+                    ["Sprawdź firmę w rejestrach", "Porównaj ogłoszenie z poprzednimi", "Przelicz sygnały firmy",
+                     "Poproś platformę o przypomnienie", "Zbierz dane osoby (RODO)", "Usuń dane osoby (RODO)",
+                     "Przygotuj teczkę sprawy"], (3, 2), opis_nazwy="Nazwa rodzaju zlecenia"),
+            slownik("TaskStatus", 9, "Stan zlecenia.", ["Czeka", "W toku", "Wykonane", "Błąd"], (2, 3), dlugosc=20,
+                    opis_nazwy="Nazwa stanu"),
+            tabela("TaskQueueItem", 10000000000, "Zlecenie od jednego programu dla drugiego – czeka w kolejce, aż "
+                   "wykonawca je weźmie.", [
+                       fk("TaskType", "Rodzaj zlecenia"),
+                       fk("SystemProgram", "Program, który zlecił", nazwa="CreatedByProgramKey"),
+                       fk("SystemProgram", "Program, który ma wykonać", nazwa="AssignedProgramKey"),
+                       fk("TaskStatus", "Stan"),
+                       kol("ReferenceKey", "NUMBER(12)", "Numer wiersza, którego dotyczy zlecenie – tabelę wyznacza "
+                           "rodzaj zlecenia"),
+                       kol("CreatedAt", "TIMESTAMP", "Kiedy zlecono"),
+                       kol("TakenAt", "TIMESTAMP", "Kiedy wykonawca wziął zlecenie", pusta=True),
+                       kol("FinishedAt", "TIMESTAMP", "Kiedy skończył", pusta=True),
+                       kol("AttemptCount", "NUMBER(2)", "Ile było prób (ponowienia po błędzie)"),
+                       fk("JobRun", "W którym uruchomieniu programu wykonano", pusta=True),
+                   ], (2, 2), warunki=[po_kolei("CreatedAt", "TakenAt"), po_kolei("TakenAt", "FinishedAt"),
+                                       "FinishedAt IS NULL OR TakenAt IS NOT NULL", "AttemptCount >= 0"]),
+            slownik("SystemAlertType", 50, "Rodzaj alarmu technicznego.",
+                    ["Program nie uruchomił się o czasie", "Za dużo błędów w uruchomieniu", "Kolejka zleceń rośnie",
+                     "Budżet na AI prawie wyczerpany"], (3, 1), opis_nazwy="Nazwa rodzaju alarmu"),
+            tabela("SystemAlert", 1000000, "Alarm techniczny dla administratora – zamknąć go może tylko człowiek.", [
+                fk("SystemAlertType", "Rodzaj alarmu"),
+                fk("SystemProgram", "Którego programu dotyczy", pusta=True),
+                fk("JobRun", "Którego uruchomienia dotyczy", pusta=True),
+                kol("RaisedAt", "TIMESTAMP", "Kiedy podniesiono"),
+                kol("ResolvedAt", "TIMESTAMP", "Kiedy zamknięto (puste = otwarty)", pusta=True),
+                fk("SystemUser", "Kto zamknął", pusta=True),
+                kol("AlertNote", "VARCHAR2(300)", "Opis", pusta=True),
+            ], (2, 1), rodzaj="zdarzenia",
+                warunki=[po_kolei("RaisedAt", "ResolvedAt"), "ResolvedAt IS NULL OR SystemUserKey IS NOT NULL"]),
+        ],
+        zewnetrzne={"MeasureUnit": (0, 0), "SystemUser": (3, 0)},
+    ),
+    organizm(
+        24, "F", "Zapytania do AI: pamięć i koszty",
+        "Każde zapytanie do modelu AI: którym modelem, jakim poleceniem, ile tokenów i ile kosztowało – z pamięcią odpowiedzi.",
+        "Zapytanie do AI to w szerszym kontekście płatna usługa zewnętrzna: kilka programów (odczyt wymagań, wektory, "
+        "teczki spraw) wysyła treść do modelu przez jednego pośrednika. Ta sama treść z tym samym poleceniem nie powinna "
+        "kosztować drugi raz – odpowiedź bierzemy z pamięci. Ceny i polecenia się zmieniają, więc mają historię.",
+        [
+            ("Modele mają różnych dostawców, a cena modelu zmienia się w czasie.",
+             ["AIProvider", "AIModel", "AIModelPrice"]),
+            ("Polecenie dla modelu (prompt) ma wersje – po zmianie polecenia stare odpowiedzi z pamięci przestają "
+             "pasować.", ["PromptVersion"]),
+            ("Odpowiedź zapisujemy pod skrótem treści, modelem i wersją polecenia; ten sam zestaw = odpowiedź z pamięci, "
+             "bez opłaty.", ["AIResponseCache"]),
+            ("Każde zapytanie zapisujemy z tokenami i kosztem; budżet jest na miesiąc – dla całego systemu albo programu.",
+             ["AIUsageLog", "AIBudget"]),
+        ],
+        [
+            "Czy koszt zapytania zapisywać w wierszu (tak jest teraz – cena mogła się potem zmienić), czy liczyć z "
+            "historii cen przy każdym zestawieniu?",
+        ],
+        [(6, "zbiory llm_cache i llm_usage_log, program Pośrednik zapytań do AI")],
+        [
+            slownik("AIProvider", 20, "Dostawca modeli AI.",
+                    ["Dostawca A (usługa w chmurze)", "Dostawca B (usługa w chmurze)",
+                     "Model uruchamiany na naszym serwerze"], (0, 0), dlugosc=60, opis_nazwy="Nazwa dostawcy"),
+            tabela("AIModel", 200, "Model AI jednego dostawcy.", [
+                fk("AIProvider", "Dostawca"),
+                kol("AIModelName", "VARCHAR2(80)", "Nazwa modelu u dostawcy"),
+                flaga("IsActive", "1 = model w użyciu"),
+            ], (1, 0), unikalne=[("AIProviderKey", "AIModelName")]),
+            tabela("AIModelPrice", 2000, "Cena modelu – zmienia się w czasie, aktualna jest jedna.", [
+                fk("AIModel", "Model"),
+                kol("InputPricePer1M", "NUMBER(8,4)", "Cena za milion tokenów wysłanych"),
+                kol("OutputPricePer1M", "NUMBER(8,4)", "Cena za milion tokenów odpowiedzi"),
+                fk("Currency", "Waluta (słownik z organizmu 9)"),
+                kol("ValidFrom", "DATE", "Od kiedy"),
+                kol("ValidTo", "DATE", "Do kiedy (puste = nadal)", pusta=True),
+                flaga("IsCurrent", "1 = cena aktualna"),
+            ], (2, 0), rodzaj="historia",
+                warunki=["InputPricePer1M >= 0 AND OutputPricePer1M >= 0", po_kolei("ValidFrom", "ValidTo"),
+                         zamkniety("IsCurrent", "ValidTo")],
+                unikalne_gdy=[("IsCurrent = 1", ("AIModelKey",))]),
+            tabela("PromptVersion", 1000, "Wersja polecenia, które program wysyła do modelu.", [
+                fk("SystemProgram", "Program, który wysyła polecenie"),
+                kol("PromptName", "VARCHAR2(80)", "Do czego służy, np. „Wymagania z treści ogłoszenia”"),
+                kol("VersionLabel", "VARCHAR2(20)", "Wersja, np. 1.1"),
+                kol("PromptText", "CLOB", "Pełna treść polecenia"),
+                kol("ValidFrom", "DATE", "Od kiedy"),
+                kol("ValidTo", "DATE", "Do kiedy (puste = nadal)", pusta=True),
+                flaga("IsCurrent", "1 = wersja w użyciu"),
+            ], (1, 2), rodzaj="historia", unikalne=[("SystemProgramKey", "PromptName", "VersionLabel")],
+                warunki=[po_kolei("ValidFrom", "ValidTo"), zamkniety("IsCurrent", "ValidTo")],
+                unikalne_gdy=[("IsCurrent = 1", ("SystemProgramKey", "PromptName"))]),
+            tabela("AIResponseCache", 1000000000, "Pamięć odpowiedzi: ta sama treść, model i wersja polecenia = ta sama "
+                   "odpowiedź bez opłaty.", [
+                       fk("AIModel", "Model"),
+                       fk("PromptVersion", "Wersja polecenia"),
+                       kol("InputHash", "VARCHAR2(64)", "Skrót treści wysłanej do modelu"),
+                       kol("ResponseText", "CLOB", "Odpowiedź modelu"),
+                       kol("CreatedAt", "TIMESTAMP", "Kiedy zapisano"),
+                       kol("HitCount", "NUMBER(9)", "Ile razy odpowiedź wzięto z pamięci"),
+                   ], (1, 1), unikalne=[("AIModelKey", "PromptVersionKey", "InputHash")], warunki=["HitCount >= 0"]),
+            tabela("AIUsageLog", 10000000000, "Jedno zapytanie do AI: tokeny i koszt. Odpowiedź z pamięci nic nie "
+                   "kosztuje.", [
+                       fk("AIModel", "Model"),
+                       fk("PromptVersion", "Wersja polecenia (z niej wiadomo, który program pytał)"),
+                       fk("AIResponseCache", "Odpowiedź w pamięci – wzięta z niej albo do niej zapisana", pusta=True),
+                       kol("CalledAt", "TIMESTAMP", "Kiedy"),
+                       kol("InputTokens", "NUMBER(9)", "Tokeny wysłane"),
+                       kol("OutputTokens", "NUMBER(9)", "Tokeny odpowiedzi"),
+                       flaga("WasCacheHit", "1 = odpowiedź z pamięci, bez opłaty"),
+                       kol("CostAmount", "NUMBER(12,6)", "Koszt zapytania"),
+                       fk("Currency", "Waluta kosztu"),
+                   ], (2, 1), rodzaj="zdarzenia",
+                   warunki=["InputTokens >= 0 AND OutputTokens >= 0 AND CostAmount >= 0",
+                            "WasCacheHit = 0 OR (InputTokens = 0 AND OutputTokens = 0 AND CostAmount = 0)",
+                            "WasCacheHit = 0 OR AIResponseCacheKey IS NOT NULL"]),
+            tabela("AIBudget", 10000, "Budżet na zapytania do AI na miesiąc – dla całego systemu albo jednego programu.", [
+                kol("BudgetMonth", "DATE", "Miesiąc – pierwszy dzień miesiąca"),
+                fk("SystemProgram", "Program (puste = cały system)", pusta=True),
+                kol("BudgetAmount", "NUMBER(10,2)", "Kwota"),
+                fk("Currency", "Waluta"),
+            ], (3, 2), unikalne=[("BudgetMonth", "SystemProgramKey")],
+                warunki=["BudgetMonth = TRUNC(BudgetMonth, 'MM')", "BudgetAmount > 0"]),
+        ],
+        zewnetrzne={"Currency": (3, 0), "SystemProgram": (2, 2)},
+    ),
+    organizm(
+        25, "F", "Dziennik audytu",
+        "Kto (człowiek albo program), kiedy i na czym coś zrobił – dziennik, którego nikt nie poprawia.",
+        "Dziennik audytu to w szerszym kontekście dowód: gdy firma zakwestionuje wynik, gdy osoba zapyta, kto oglądał jej "
+        "dane, albo gdy coś zmieni się bez powodu – sprawdzamy, kto to zrobił i kiedy. RODO wymaga, żebyśmy umieli to "
+        "wykazać. Wpisy tylko przybywają, a dziennik nie ma kluczy obcych do opisywanych obiektów, bo musi przetrwać ich "
+        "usunięcie.",
+        [
+            ("Działania są różnych rodzajów: logowanie, odczyt danych osobowych, zmiana, usunięcie, eksport, zmiana "
+             "uprawnień.", ["AuditActionType"]),
+            ("Działa człowiek (w ramach sesji logowania) albo program – wypełniony jest dokładnie jeden z dwóch kluczy "
+             "(łuk).", ["AuditEntry", "UserSession"]),
+            ("Obiekt opisujemy rodzajem z listy i numerem wiersza – bez klucza obcego.", ["AuditedObjectType"]),
+        ],
+        [
+            "Czy dziennik bez kluczy obcych do obiektów (tak jest teraz – zapis przetrwa usunięcie obiektu) jest "
+            "dobrym wyjątkiem od zasady „relacje przez klucze”?",
+        ],
+        [(6, "zbiór audit_log i program Zapisywacz dziennika audytu")],
+        [
+            slownik("AuditActionType", 50, "Rodzaj działania zapisanego w dzienniku.",
+                    ["Logowanie", "Odczyt danych osobowych", "Zmiana danych", "Usunięcie lub anonimizacja",
+                     "Eksport danych", "Zmiana uprawnień"], (2, 0), opis_nazwy="Nazwa rodzaju działania"),
+            slownik("AuditedObjectType", 50, "Rodzaj obiektu, którego dotyczy wpis, i tabela, w której leży.",
+                    [("Publikacja wyniku firmy", "ORG18_PublishedScore"), ("Ocena zgłoszenia", "ORG15_ReportVerdict"),
+                     ("Decyzja moderatora", "ORG20_ModeratorDecision"), ("Wniosek RODO", "ORG21_PrivacyRequest"),
+                     ("Wartość parametru", "ORG23_ParameterValue"), ("Konto użytkownika", "ORG19_SystemUser")],
+                    (1, 2), opis_nazwy="Nazwa rodzaju obiektu",
+                    kolumny=[kol("ObjectTableName", "VARCHAR2(128)", "Tabela, w której leży obiekt")]),
+            tabela("UserSession", 100000000, "Sesja logowania – także nieudana próba (flaga 0).", [
+                fk("SystemUser", "Kto się logował"),
+                kol("StartedAt", "TIMESTAMP", "Początek"),
+                kol("EndedAt", "TIMESTAMP", "Koniec (puste = trwa)", pusta=True),
+                flaga("IsSuccessful", "1 = zalogowano, 0 = nieudana próba"),
+                kol("ClientHash", "VARCHAR2(64)", "Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy"),
+            ], (0, 1), rodzaj="zdarzenia", warunki=[po_kolei("StartedAt", "EndedAt")]),
+            tabela("AuditEntry", 100000000000, "Wpis w dzienniku audytu – tylko dopisujemy, nikt go nie poprawia.", [
+                kol("OccurredAt", "TIMESTAMP", "Kiedy"),
+                fk("AuditActionType", "Rodzaj działania"),
+                fk("UserSession", "Sesja człowieka, który to zrobił", pusta=True),
+                fk("SystemProgram", "Program, który to zrobił", pusta=True),
+                fk("AuditedObjectType", "Rodzaj obiektu", pusta=True),
+                kol("ObjectKey", "NUMBER(12)", "Numer wiersza obiektu (bez klucza obcego)", pusta=True),
+                kol("ChangeDescription", "VARCHAR2(1000)", "Co zrobiono, np. „ocena zgłoszenia: Odrzucone”", pusta=True),
+            ], (1, 1), rodzaj="zdarzenia",
+                warunki=["NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1",
+                         "(AuditedObjectTypeKey IS NULL AND ObjectKey IS NULL) OR "
+                         "(AuditedObjectTypeKey IS NOT NULL AND ObjectKey IS NOT NULL)"]),
+        ],
+        zewnetrzne={"SystemUser": (0, 0), "SystemProgram": (2, 1)},
     ),
 ]

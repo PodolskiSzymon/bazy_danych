@@ -1,0 +1,109 @@
+// Organizm 22: Odznaka przy ofercie i raporty publiczne – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG22_BadgeLevel {
+  BadgeLevelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BadgeLevelName VARCHAR2(40) [not null, unique, note: 'Nazwa poziomu']
+  MinScore NUMBER(3) [note: 'Najniższy wynik dla tego poziomu']
+  MaxScore NUMBER(3) [note: 'Najwyższy wynik dla tego poziomu']
+  Note: 'Poziom odznaki zaufania – przedział wyniku, który mu odpowiada. Szacunek: do 9 wierszy. Warunek: MinScore <= MaxScore. Warunek: (MinScore IS NULL AND MaxScore IS NULL) OR (MinScore IS NOT NULL AND MaxScore IS NOT NULL).'
+}
+
+Table ORG22_BadgeViewDaily {
+  BadgeViewDailyKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, note: 'Oferta, przy której była odznaka']
+  BadgeLevelKey NUMBER(1) [not null, note: 'Jaki poziom odznaki pokazano']
+  ViewDate DATE [not null, note: 'Dzień']
+  ViewCount NUMBER(9) [not null, note: 'Ile razy pokazano odznakę']
+  DetailsClickCount NUMBER(9) [not null, note: 'Ile razy ktoś kliknął, żeby zobaczyć powody']
+  indexes {
+    (JobPostingKey, ViewDate, BadgeLevelKey) [unique, name: 'ORG22_BadgeViewDaily_UN']
+  }
+  Note: 'Ile razy jednego dnia pokazano odznakę przy jednej ofercie – bez danych osób. Szacunek: do 10000000000 wierszy. Warunek: ViewCount >= 0 AND DetailsClickCount >= 0. Warunek: DetailsClickCount <= ViewCount.'
+}
+
+Table ORG22_PublicReportType {
+  PublicReportTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicReportTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju raportu']
+  Note: 'Rodzaj raportu publicznego. Szacunek: do 20 wierszy.'
+}
+
+Table ORG22_PublicReport {
+  PublicReportKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicReportTypeKey NUMBER(2) [not null, note: 'Rodzaj raportu']
+  ReportTitle VARCHAR2(200) [not null, note: 'Tytuł']
+  PeriodFrom DATE [not null, note: 'Początek okresu']
+  PeriodTo DATE [not null, note: 'Koniec okresu']
+  PKDCodeKey NUMBER(4) [note: 'Branża – w raporcie branżowym']
+  RegionKey NUMBER(3) [note: 'Województwo – w raporcie regionalnym']
+  Note: 'Raport publiczny: rodzaj, okres i – gdy trzeba – branża albo województwo. Szacunek: do 10000 wierszy. Warunek: PeriodTo >= PeriodFrom.'
+}
+
+Table ORG22_PublicReportVersion {
+  PublicReportVersionKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicReportKey NUMBER(5) [not null, note: 'Raport']
+  VersionNumber NUMBER(2) [not null, note: 'Numer wersji (1, 2…)']
+  PublishedAt TIMESTAMP [not null, note: 'Kiedy opublikowano']
+  DocumentURL VARCHAR2(300) [not null, note: 'Adres pliku z raportem']
+  SystemUserKey NUMBER(7) [not null, note: 'Kto zatwierdził publikację']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja aktualna']
+  indexes {
+    (PublicReportKey, VersionNumber) [unique, name: 'ORG22_PublicReportVersion_UN']
+  }
+  Note: 'Wersja raportu – poprawka po publikacji to nowa wersja, aktualna jest jedna. Szacunek: do 30000 wierszy. Unikalne, gdy IsCurrent = 1: PublicReportKey. Warunek: VersionNumber >= 1.'
+}
+
+Table ORG22_ReportFigure {
+  ReportFigureKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicReportVersionKey NUMBER(5) [not null, note: 'Wersja raportu']
+  SignalTypeKey NUMBER(3) [not null, note: 'Jaki sygnał, np. odsetek powtórek']
+  FigureValue NUMBER(12,4) [not null, note: 'Wartość zbiorcza, np. średnia dla branży']
+  EmployerCount NUMBER(7) [not null, note: 'Z ilu firm policzono']
+  indexes {
+    (PublicReportVersionKey, SignalTypeKey) [unique, name: 'ORG22_ReportFigure_UN']
+  }
+  Note: 'Liczba zbiorcza w raporcie – jeden sygnał w jednej wersji raportu. Szacunek: do 1000000 wierszy. Warunek: EmployerCount >= 5.'
+}
+
+Table ORG08_JobPosting {
+  JobPostingKey NUMBER(9) [pk, not null]
+  Note: 'Tabela z organizmu 8 – tu pokazany tylko klucz.'
+}
+
+Table ORG06_PKDCode {
+  PKDCodeKey NUMBER(4) [pk, not null]
+  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
+}
+
+Table ORG08_Region {
+  RegionKey NUMBER(3) [pk, not null]
+  Note: 'Tabela z organizmu 8 – tu pokazany tylko klucz.'
+}
+
+Table ORG19_SystemUser {
+  SystemUserKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 19 – tu pokazany tylko klucz.'
+}
+
+Table ORG17_SignalType {
+  SignalTypeKey NUMBER(3) [pk, not null]
+  Note: 'Tabela z organizmu 17 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_22 {
+  ORG22_BadgeLevel
+  ORG22_BadgeViewDaily
+  ORG22_PublicReportType
+  ORG22_PublicReport
+  ORG22_PublicReportVersion
+  ORG22_ReportFigure
+}
+
+Ref: ORG22_BadgeViewDaily.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG22_BadgeViewDaily.BadgeLevelKey > ORG22_BadgeLevel.BadgeLevelKey
+Ref: ORG22_PublicReport.PublicReportTypeKey > ORG22_PublicReportType.PublicReportTypeKey
+Ref: ORG22_PublicReport.PKDCodeKey > ORG06_PKDCode.PKDCodeKey
+Ref: ORG22_PublicReport.RegionKey > ORG08_Region.RegionKey
+Ref: ORG22_PublicReportVersion.PublicReportKey > ORG22_PublicReport.PublicReportKey
+Ref: ORG22_PublicReportVersion.SystemUserKey > ORG19_SystemUser.SystemUserKey
+Ref: ORG22_ReportFigure.PublicReportVersionKey > ORG22_PublicReportVersion.PublicReportVersionKey
+Ref: ORG22_ReportFigure.SignalTypeKey > ORG17_SignalType.SignalTypeKey

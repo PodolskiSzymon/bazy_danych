@@ -28,7 +28,7 @@ KIND_LABEL = {
     "zdarzenia": "dziennik zdarzeń",
     "migawka": "stan na dany dzień",
 }
-SQL_WORDS = {"IS", "NULL", "NOT", "OR", "AND", "BETWEEN", "IN", "REGEXP_LIKE"}
+SQL_WORDS = {"IS", "NULL", "NOT", "OR", "AND", "BETWEEN", "IN", "REGEXP_LIKE", "NVL2", "TRUNC"}
 
 
 def sql_words(expr):
@@ -352,7 +352,7 @@ def sql_value(c, v):
     if c["type"] == "DATE":
         return f"DATE '{s}'"
     if c["type"].startswith("TIMESTAMP"):
-        return f"TIMESTAMP '{s}'"
+        return f"TIMESTAMP '{s}:00'" if len(s) == 16 else f"TIMESTAMP '{s}'"
     return f"'{s}'"
 
 
@@ -684,6 +684,7 @@ def example_html(name, tables):
     why = p.get("znaczy")
     head = "".join(f"<th>{esc(n)}</th>" for n in show) + ("<th>co to znaczy</th>" if why else "")
     body = []
+    rows = [r for r in rows if len(r) == len(names)]  # zła liczba wartości – ostrzeżenie daje check_examples
     for j, r in enumerate(rows[:limit]):
         cells = "".join(ex_cell(tables, t["columns"][i], r[i]) for i in idx)
         if why:
@@ -762,8 +763,6 @@ def sql_examples(tables):
         for r in rows:
             vals = []
             for c, v in zip(t["columns"], r):
-                if isinstance(v, str) and c["type"].startswith("TIMESTAMP") and len(v) == 16:
-                    v += ":00"
                 vals.append(sql_value(c, v))
             out.append(f"INSERT INTO {t['sql']} ({', '.join(c['name'] for c in t['columns'])}) VALUES ({', '.join(vals)});")
     out.append("COMMIT;")
@@ -1067,6 +1066,11 @@ def overview(tables):
         lecturer.append(f'<li><span class="mono">{esc(a)}</span>{in_db} – {esc(b)}</li>')
     lecturer = "".join(lecturer)
     todo = "".join(f'<li><b>{esc(a)}</b> <span class="dim">(warstwa {w}: {esc(z)})</span></li>' for a, w, z in DO_ROZPISANIA)
+    todo = (f'<section class="block"><h3 class="eyebrow">Jeszcze nierozpisane – tym samym sposobem</h3>'
+            f'<ul class="plain">{todo}</ul></section>' if DO_ROZPISANIA else
+            '<section class="block"><h3 class="eyebrow">Cała mapa rozpisana</h3><p class="hint">Wszystkie zbiory z mapy '
+            'warstw mają już swoje tabele: warstwy 5 i 6 rozpisaliśmy w organizmach 20–25 (moderacja, RODO, odznaka i '
+            'raporty, programy, AI, dziennik audytu).</p></section>')
     total = sum(len(o["own"]) for o in ORGANIZMY)
     links = esc(sql_links(tables))
     prefix_li = (f'<li><span class="lg-mk">{prefix(1)}</span> przedrostek nazwy tabeli w bazie: ORG i numer organizmu – tabele jednego '
@@ -1103,8 +1107,7 @@ def overview(tables):
     </ul></section>
   {"".join(groups)}
   {DATA_MODELER}
-  <section class="block"><h3 class="eyebrow">Jeszcze nierozpisane – po uwagach prowadzącego, tym samym sposobem</h3>
-    <ul class="plain">{todo}</ul></section>
+  {todo}
   <details class="sqlbox"><summary>SQL połączeń między organizmami (99_polaczenia_miedzy_organizmami.sql)</summary>
     <div class="sql-bar"><span class="hint">Uruchom po plikach 01–18, gdy organizmy mają już działać razem.</span>
     <button type="button" class="tbtn copy">Kopiuj SQL</button></div><pre class="sql"><code>{links}</code></pre></details>
