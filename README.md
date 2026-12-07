@@ -16,7 +16,7 @@ Etap obecny: **model tabel** – po uwagach prowadzącego zaczynamy od źródła
 | `docs/mapa-warstw.txt` | Mapa jako czysty tekst z identyfikatorami (np. `W3-P7`) – do wspólnego pliku z poprawkami |
 | `docs/img/` | Obrazy: cała struktura, każda warstwa, DFD poziomu 1, droga zgłoszenia |
 | `web/index.html` | Klikalna mapa: cała struktura → warstwa → szczegóły kafelka (otwórz w przeglądarce) |
-| `web/organizmy.html` | **Model tabel**: 23 organizmy (175 tabel) – od platformy źródłowej przez Trust Score do moderacji, RODO, zaplecza i dziennika audytu – diagramy jak w Data Modeler, opisy kolumn, szacunek liczby wierszy, przykład na danych przy każdej tabeli, warianty, pytania do prowadzącego, SQL, lista zmian po uwagach prowadzącego. Widok **Przepływ** (`organizmy.html#przeplyw`): droga danych w 23 krokach – który program działa, co czyta, które tabele zapisuje (każda z zadaniem w jednym zdaniu) i co przekazuje dalej. Widok **Opisy** (`organizmy.html#opisy`): każdy organizm opisany prostym językiem i krótko dla technicznych – do czytania i druku |
+| `web/organizmy.html` | **Model tabel**: 10 organizmów (175 tabel) – od platformy źródłowej przez Trust Score do moderacji, RODO, zaplecza i dziennika audytu – diagramy jak w Data Modeler, opisy kolumn, szacunek liczby wierszy, przykład na danych przy każdej tabeli, warianty, pytania do prowadzącego, SQL, lista zmian po uwagach prowadzącego. Widok **Przepływ** (`organizmy.html#przeplyw`): droga danych w 23 krokach – który program działa, co czyta, które tabele zapisuje (każda z zadaniem w jednym zdaniu) i co przekazuje dalej. Widok **Opisy** (`organizmy.html#opisy`): każdy organizm opisany prostym językiem i krótko dla technicznych – do czytania i druku |
 | `sql/organizmy/` | Skrypty Oracle: jeden plik na organizm (`01_…`, `04_…` – `25_…`), połączenia między organizmami (`99_…`) `usun_wszystkie_tabele.sql` i `przyklady_danych.sql` (wiersze z przykładów na stronie); w `data_modeler/` te same tabele bez przykładowych wierszy – do importu w Data Modeler; w `dbdiagram/` ten sam model w języku DBML – do wklejenia na dbdiagram.io |
 | `narzedzia/` | Źródło treści (`data.py`, `organizmy.py`, `opisy_organizmow.py`, `przyklady.py`) i generatory stron, rysunków oraz SQL |
 
@@ -27,18 +27,18 @@ Strona `web/organizmy.html` (link jest też na górze mapy warstw). Każdy organ
 1. **Co to jest w szerszym kontekście?** – np. platforma to każde źródło ofert pracy, nie tylko portal.
 2. **Jakie mogą być warianty?** – każdy wariant, który się powtarza albo zmienia, dostaje własną tabelę: słownik (np. `PlatformType`), tabelę łączącą wiele do wielu (np. `PlatformMarket`) albo historię / przypisanie w czasie (np. `PartnerAgreement`, `PlatformMarket`).
 
-Konwencja jak na schemacie z zajęć: tabele po angielsku w PascalCase (`SourcePlatform`), klucz główny `<Tabela>Key` typu `NUMBER`, klucz obcy nazywa się tak samo jak klucz, do którego prowadzi. W bazie nazwa tabeli zaczyna się od `ORG` i numeru organizmu, np. `ORG01_SourcePlatform`, `ORG08_JobPosting` – dzięki temu tabele jednego organizmu stoją na liście obok siebie, a wpisanie `ORG08_` w wyszukiwarkę tabel (Database Actions → Navigator) pokazuje tylko organizm 8. Kolumny i klucze zostają bez przedrostka (`SourcePlatformKey`); przedrostki wyłącza `PRZEDROSTEK_TABEL = False` w `narzedzia/organizmy.py`. Organizm 1 powstał z połączenia dawnych organizmów 1–3 (platforma, API, endpointy) i ma klucze obce między wszystkimi swoimi tabelami; dlatego numery 2 i 3 są wolne. Pozostałe organizmy są na razie osobne – tabela z innego organizmu jest na diagramie szarą ramką, a klucze obce między organizmami są w osobnym pliku `sql/organizmy/99_polaczenia_miedzy_organizmami.sql`.
+Konwencja jak na schemacie z zajęć: tabele po angielsku w PascalCase (`SourcePlatform`), klucz główny `<Tabela>Key` typu `NUMBER`, klucz obcy nazywa się tak samo jak klucz, do którego prowadzi. W bazie nazwa tabeli zaczyna się od `ORG` i numeru organizmu, np. `ORG01_SourcePlatform`, `ORG04_JobPosting` – dzięki temu tabele jednego organizmu stoją na liście obok siebie, a wpisanie `ORG04_` w wyszukiwarkę tabel (Database Actions → Navigator) pokazuje tylko organizm 4. Kolumny i klucze zostają bez przedrostka (`SourcePlatformKey`); przedrostki wyłącza `PRZEDROSTEK_TABEL = False` w `narzedzia/organizmy.py`. Każdy organizm ma klucze obce między wszystkimi swoimi tabelami. Tabela z innego organizmu jest na diagramie szarą ramką, a klucze obce między organizmami są w osobnym pliku `sql/organizmy/99_polaczenia_miedzy_organizmami.sql`.
 
 | Etap | Organizmy |
 |---|---|
-| A. Źródło danych | 1 Źródło danych: platforma, API i endpointy (dawne 1–3) · 4 Odbiór danych z platformy |
-| B. Firma | 5 Konto firmy na platformie · 6 Firma w rejestrach publicznych · 7 Powiązanie kont z firmą |
-| C. Ogłoszenie | 8 Ogłoszenie i miejsce pracy · 9 Warunki zatrudnienia · 10 Wymagania i obowiązki · 11 Historia i treść ogłoszenia · 12 Podobne ogłoszenia i rodziny |
-| D. Kandydat i zgłoszenia | 13 Kandydat, aplikacje i zgody · 14 Zgłoszenie wyniku rekrutacji · 15 Weryfikacja zgłoszenia · 16 Wykrywanie nadużyć |
-| E. Ocena firmy | 17 Sygnały o firmie · 18 Trust Score i publikacja · 22 Odznaka przy ofercie i raporty publiczne |
-| F. Obsługa i zaplecze systemu | 19 Użytkownicy systemu i role · 20 Moderacja i odwołania firm · 21 Wnioski RODO · 23 Programy, parametry i kolejka zleceń · 24 Zapytania do AI: pamięć i koszty · 25 Dziennik audytu |
+| A. Źródło danych | 1 Źródło danych: platforma, API i endpointy · 2 Odbiór danych i konto firmy |
+| B. Firma | 3 Firma z rejestrów i powiązanie kont |
+| C. Ogłoszenie | 4 Ogłoszenie i warunki pracy · 5 Treść, wymagania, historia i powtórki ogłoszeń |
+| D. Kandydat i zgłoszenia | 6 Kandydat, aplikacje i zgłoszenia wyniku · 7 Weryfikacja zgłoszeń i nadużycia |
+| E. Ocena firmy | 8 Ocena firmy i publikacja |
+| F. Obsługa i zaplecze systemu | 9 Użytkownicy, moderacja i RODO · 10 Zaplecze: programy, AI i audyt |
 
-Cała mapa warstw jest rozpisana: zbiory warstw 5 i 6 (odwołania i decyzje moderatorów, wnioski RODO, odznaka i raporty, parametry, harmonogram i kolejka zleceń, pamięć i koszty AI, dziennik audytu) mają tabele w organizmach 20–25. Nowe pojęcie w tych organizmach to **łuk**: kilka kluczy obcych, z których wypełniony jest dokładnie jeden (np. sprawa moderatora dotyczy odwołania albo alertu) – pilnuje tego CHECK.
+Cała mapa warstw jest rozpisana: zbiory warstw 5 i 6 (odwołania i decyzje moderatorów, wnioski RODO, odznaka i raporty, parametry, harmonogram i kolejka zleceń, pamięć i koszty AI, dziennik audytu) mają tabele w organizmach 8–10. Nowe pojęcie w tych organizmach to **łuk**: kilka kluczy obcych, z których wypełniony jest dokładnie jeden (np. sprawa moderatora dotyczy odwołania albo alertu) – pilnuje tego CHECK.
 
 ### Zmiany po uwagach prowadzącego (omówienie projektu przychodni)
 
@@ -50,12 +50,12 @@ Pełna lista z tabelami, których dotyczy: `web/organizmy.html#opisy/wnioski`.
 4. **Przypisanie w czasie zamiast usuwania** – `ValidFrom`, `ValidTo` i flaga `IsCurrent`; „jeden aktualny wiersz” pilnuje unikalny indeks warunkowy (`…_UX`).
 5. **Flagi 0/1** – `NUMBER(1)` z warunkiem `IN (0, 1)`.
 6. **Wybór z listy zamiast wpisywania** – nowe słowniki: `Region`, `PKDClassification`, `SimilarityMethod`, `VerdictRuleSet`, `MeasureUnit`.
-7. **Użytkownicy i role** – nowy organizm 19: konta, role z listy, role przypisane w czasie, przedstawiciele firm; decyzje moderatorów mają autora.
+7. **Użytkownicy i role** – organizm 9: konta, role z listy, role przypisane w czasie, przedstawiciele firm; decyzje moderatorów mają autora.
 8. **Spójne nazwy** – po angielsku, w liczbie pojedynczej.
 
 **Opisy organizmów** – widok „Opisy” na stronie (`web/organizmy.html#opisy`) i blok „Opis organizmu” w każdym organizmie. Każdy organizm jest opisany dwa razy: *dla każdego* (o czym jest, przykład, każda tabela prostym językiem; przez wszystkie organizmy idzie jeden zmyślony przykład firmy „Przykład Logistyka”) i *dla technicznych* (relacje, decyzje projektowe i ich skutki, czego baza jeszcze nie pilnuje, zależności między organizmami). Teksty są w `narzedzia/opisy_organizmow.py`; relacje i liczby generator wylicza sam. Pod opisem każdej tabeli jest **przykład na danych**: mała tabelka z wierszami i wyjaśnienie, co z nich wynika. Wszystkie przykłady to jeden spójny zestaw (`narzedzia/przyklady.py`) – ta sama firma, ogłoszenie i kandydat we wszystkich organizmach, a numer klucza obcego ma obok podpis, np. `1 (pracuj.pl)`. Zestaw jest też w `sql/organizmy/przyklady_danych.sql` i został wstawiony do testowej bazy Oracle razem ze wszystkimi kluczami i warunkami (bez błędów).
 
-Wszystkie skrypty z `sql/organizmy/` zostały uruchomione w testowej bazie Oracle AI Database 26ai: 175 tabel, 228 kluczy obcych razem z plikiem 99, 153 warunki CHECK, 33 indeksy „jeden aktualny” i 782 wiersze (startowe i z przykładów), bez błędów; 105 testów sprawdza, że baza odrzuca złe dane, np. drugi aktualny etap umowy, flagę 2 albo sprawę moderatora bez obiektu. Kolejność wgrywania: pliki 01–25, potem 99 (klucze między organizmami), potem `przyklady_danych.sql`. Można je uruchomić w SQL Developer (VS Code albo przeglądarka).
+Wszystkie skrypty z `sql/organizmy/` zostały uruchomione w testowej bazie Oracle AI Database 26ai: 175 tabel, 228 kluczy obcych razem z plikiem 99, 153 warunki CHECK, 33 indeksy „jeden aktualny” i 782 wiersze (startowe i z przykładów), bez błędów; 105 testów sprawdza, że baza odrzuca złe dane, np. drugi aktualny etap umowy, flagę 2 albo sprawę moderatora bez obiektu. Kolejność wgrywania: pliki 01–10, potem 99 (klucze między organizmami), potem `przyklady_danych.sql`. Można je uruchomić w SQL Developer (VS Code albo przeglądarka).
 
 ### Diagram w Oracle Data Modeler (jak na zajęciach)
 

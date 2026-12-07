@@ -1,0 +1,158 @@
+// Organizm 7: Weryfikacja zgłoszeń i nadużycia – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG07_CheckType {
+  CheckTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CheckTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa sprawdzenia']
+  Note: 'Rodzaj sprawdzenia. Szacunek: do 20 wierszy.'
+}
+
+Table ORG07_VerdictDecision {
+  VerdictDecisionKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  VerdictDecisionName VARCHAR2(20) [not null, unique, note: 'Nazwa decyzji']
+  Note: 'Decyzja o zgłoszeniu. Szacunek: do 9 wierszy.'
+}
+
+Table ORG07_ReportCheck {
+  ReportCheckKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
+  CheckTypeKey NUMBER(2) [not null, note: 'Rodzaj sprawdzenia']
+  CheckResultKey NUMBER(1) [not null, note: 'Wynik']
+  CheckedAt TIMESTAMP [not null, note: 'Kiedy sprawdzono']
+  CheckDetails VARCHAR2(400) [note: 'Szczegóły, np. „aplikacja 34 dni temu”']
+  Note: 'Wynik jednego sprawdzenia jednego zgłoszenia. Szacunek: do 3000000000 wierszy.'
+}
+
+Table ORG07_ReportVerdict {
+  ReportVerdictKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
+  VerdictDecisionKey NUMBER(1) [not null, note: 'Decyzja']
+  VerdictRuleSetKey NUMBER(3) [not null, note: 'Według której wersji reguł']
+  ReportWeight NUMBER(3,2) [not null, note: 'Waga od 0 do 1']
+  DecidedAt TIMESTAMP [not null, note: 'Kiedy oceniono']
+  IsCurrent NUMBER(1) [not null, note: '1 = ocena aktualna']
+  SystemUserKey NUMBER(7) [note: 'Kto ocenił (puste = program)']
+  Note: 'Ocena zgłoszenia – każda ponowna ocena to nowy wiersz, aktualna jest jedna. Szacunek: do 1000000000 wierszy. Unikalne, gdy IsCurrent = 1: RecruitmentReportKey. Warunek: ReportWeight BETWEEN 0 AND 1.'
+}
+
+Table ORG07_VerdictRuleSet {
+  VerdictRuleSetKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  VersionLabel VARCHAR2(20) [not null, unique, note: 'Wersja, np. 1.0']
+  RuleDescription VARCHAR2(300) [not null, note: 'Co mówią reguły']
+  ValidFrom DATE [not null, note: 'Od kiedy obowiązują']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = reguły używane teraz']
+  Note: 'Wersja reguł oceny zgłoszeń – wybierana z listy; aktualna jest jedna. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: jeden wiersz. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG07_CheckResult {
+  CheckResultKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CheckResultName VARCHAR2(30) [not null, unique, note: 'Nazwa wyniku']
+  Note: 'Wynik sprawdzenia. Szacunek: do 9 wierszy.'
+}
+
+Table ORG07_ReportDevice {
+  ReportDeviceKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  RecruitmentReportKey NUMBER(9) [not null, unique, note: 'Zgłoszenie']
+  DeviceFingerprintKey NUMBER(9) [not null, note: 'Urządzenie']
+  Note: 'Urządzenie, z którego wysłano zgłoszenie – tabela łącząca. Szacunek: do 500000000 wierszy.'
+}
+
+Table ORG07_DeviceFingerprint {
+  DeviceFingerprintKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  FingerprintHash VARCHAR2(64) [not null, unique, note: 'Skrót cech urządzenia (bez samych cech)']
+  FirstSeenAt TIMESTAMP [not null, note: 'Kiedy pierwszy raz']
+  ExpiresAt DATE [not null, note: 'Kiedy usunąć – dane osobowe trzymamy krótko']
+  Note: 'Urządzenie zapisane tylko jako skrót cech. Szacunek: do 100000000 wierszy.'
+}
+
+Table ORG07_AlertType {
+  AlertTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AlertTypeName VARCHAR2(50) [not null, unique, note: 'Nazwa wzorca']
+  Note: 'Rodzaj podejrzanego wzorca. Szacunek: do 20 wierszy.'
+}
+
+Table ORG07_AlertStatus {
+  AlertStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AlertStatusName VARCHAR2(30) [not null, unique, note: 'Nazwa stanu']
+  Note: 'Stan alertu. Szacunek: do 20 wierszy.'
+}
+
+Table ORG07_AbuseAlert {
+  AbuseAlertKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  AlertTypeKey NUMBER(2) [not null, note: 'Rodzaj wzorca']
+  WindowStart TIMESTAMP [not null, note: 'Początek okresu fali']
+  WindowEnd TIMESTAMP [not null, note: 'Koniec okresu fali']
+  DetectedAt TIMESTAMP [not null, note: 'Kiedy wykryto']
+  ReportCount NUMBER(6) [not null, note: 'Ile zgłoszeń w fali']
+  Note: 'Alert o podejrzanej fali zgłoszeń dotyczącej jednej firmy. Szacunek: do 1000000 wierszy. Warunek: WindowEnd >= WindowStart.'
+}
+
+Table ORG07_AlertStatusChange {
+  AlertStatusChangeKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AbuseAlertKey NUMBER(7) [not null, note: 'Alert']
+  AlertStatusKey NUMBER(2) [not null, note: 'Nowy stan']
+  ChangedAt TIMESTAMP [not null, note: 'Kiedy']
+  ChangeComment VARCHAR2(300) [note: 'Uzasadnienie']
+  SystemUserKey NUMBER(7) [note: 'Kto zmienił (puste = program)']
+  IsCurrent NUMBER(1) [not null, note: '1 = stan aktualny']
+  Note: 'Zmiana stanu alertu – historia z autorem; aktualny stan jest jeden. Szacunek: do 5000000 wierszy. Unikalne, gdy IsCurrent = 1: AbuseAlertKey.'
+}
+
+Table ORG07_AlertReport {
+  AlertReportKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AbuseAlertKey NUMBER(7) [not null, note: 'Alert']
+  RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
+  indexes {
+    (AbuseAlertKey, RecruitmentReportKey) [unique, name: 'ORG07_AlertReport_UN']
+  }
+  Note: 'Zgłoszenie objęte alertem – tabela łącząca. Szacunek: do 50000000 wierszy.'
+}
+
+Table ORG06_RecruitmentReport {
+  RecruitmentReportKey NUMBER(9) [pk, not null]
+  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
+}
+
+Table ORG09_SystemUser {
+  SystemUserKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 9 – tu pokazany tylko klucz.'
+}
+
+Table ORG03_Employer {
+  EmployerKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_07 {
+  ORG07_CheckType
+  ORG07_VerdictDecision
+  ORG07_ReportCheck
+  ORG07_ReportVerdict
+  ORG07_VerdictRuleSet
+  ORG07_CheckResult
+  ORG07_ReportDevice
+  ORG07_DeviceFingerprint
+  ORG07_AlertType
+  ORG07_AlertStatus
+  ORG07_AbuseAlert
+  ORG07_AlertStatusChange
+  ORG07_AlertReport
+}
+
+Ref: ORG07_ReportCheck.RecruitmentReportKey > ORG06_RecruitmentReport.RecruitmentReportKey
+Ref: ORG07_ReportCheck.CheckTypeKey > ORG07_CheckType.CheckTypeKey
+Ref: ORG07_ReportCheck.CheckResultKey > ORG07_CheckResult.CheckResultKey
+Ref: ORG07_ReportVerdict.RecruitmentReportKey > ORG06_RecruitmentReport.RecruitmentReportKey
+Ref: ORG07_ReportVerdict.VerdictDecisionKey > ORG07_VerdictDecision.VerdictDecisionKey
+Ref: ORG07_ReportVerdict.VerdictRuleSetKey > ORG07_VerdictRuleSet.VerdictRuleSetKey
+Ref: ORG07_ReportVerdict.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG07_ReportDevice.RecruitmentReportKey > ORG06_RecruitmentReport.RecruitmentReportKey
+Ref: ORG07_ReportDevice.DeviceFingerprintKey > ORG07_DeviceFingerprint.DeviceFingerprintKey
+Ref: ORG07_AbuseAlert.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG07_AbuseAlert.AlertTypeKey > ORG07_AlertType.AlertTypeKey
+Ref: ORG07_AlertStatusChange.AbuseAlertKey > ORG07_AbuseAlert.AbuseAlertKey
+Ref: ORG07_AlertStatusChange.AlertStatusKey > ORG07_AlertStatus.AlertStatusKey
+Ref: ORG07_AlertStatusChange.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG07_AlertReport.AbuseAlertKey > ORG07_AbuseAlert.AbuseAlertKey
+Ref: ORG07_AlertReport.RecruitmentReportKey > ORG06_RecruitmentReport.RecruitmentReportKey

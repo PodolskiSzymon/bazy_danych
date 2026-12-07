@@ -1072,8 +1072,8 @@ def overview(tables):
     todo = (f'<section class="block"><h3 class="eyebrow">Jeszcze nierozpisane – tym samym sposobem</h3>'
             f'<ul class="plain">{todo}</ul></section>' if DO_ROZPISANIA else
             '<section class="block"><h3 class="eyebrow">Cała mapa rozpisana</h3><p class="hint">Wszystkie zbiory z mapy '
-            'warstw mają już swoje tabele: warstwy 5 i 6 rozpisaliśmy w organizmach 20–25 (moderacja, RODO, odznaka i '
-            'raporty, programy, AI, dziennik audytu).</p></section>')
+            'warstw mają już swoje tabele: warstwy 5 i 6 rozpisaliśmy w organizmach 8–10 (odznaka i '
+            'raporty, moderacja, RODO, programy, AI, dziennik audytu).</p></section>')
     total = sum(len(o["own"]) for o in ORGANIZMY)
     links = esc(sql_links(tables))
     prefix_li = (f'<li><span class="lg-mk">{prefix(1)}</span> przedrostek nazwy tabeli w bazie: ORG i numer organizmu – tabele jednego '

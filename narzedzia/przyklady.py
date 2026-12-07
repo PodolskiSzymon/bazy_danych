@@ -17,12 +17,17 @@ mają domenę .example, bo też są wymyślone.
 """
 from datetime import datetime, timedelta
 
-from organizmy import program  # numer programu z mapy warstw, np. program("importer-ogloszen")
+from organizmy import ORGANIZMY, program  # numer programu z mapy warstw, np. program("importer-ogloszen")
+from opisy_organizmow import tu  # „z organizmu 8” w organizmie 8 → „z tego organizmu”
+
+_ORGANIZM_TABELI = {t["name"]: o["id"] for o in ORGANIZMY for t in o["tables"]}
 
 PRZYKLADY = {}
 
 
 def p(tabela, wstep, koniec, wiersze=None, pokaz=None, dodatkowe=None, znaczy=None, ile=None, klucze=None):
+    nr = _ORGANIZM_TABELI[tabela]
+    wstep, koniec, znaczy = tu(wstep, nr), tu(koniec, nr), tu(znaczy, nr)
     PRZYKLADY[tabela] = {"wstep": wstep, "koniec": koniec, "wiersze": wiersze, "pokaz": pokaz,
                          "dodatkowe": dodatkowe or [], "znaczy": znaczy, "ile": ile, "klucze": klucze}
 
@@ -153,7 +158,7 @@ p("APIEnvironment", "Przykład na danych – środowiska wersji API (adresy są 
   "Wersja v2 ma osobny adres testowy i produkcyjny, każdy z własnym limitem zapytań na minutę. W adresie nie ma numeru "
   "wersji – jest w ścieżce endpointu, więc pełny adres to adres bazowy i ścieżka, np. https://api.pracuj.example + "
   "/v2/jobs. Para „wersja – rodzaj środowiska” nie może się powtórzyć: drugiego środowiska produkcyjnego dla v2 baza "
-  "nie przyjmie. Każda dostawa danych zapisuje, którego środowiska użyła (organizm 4).",
+  "nie przyjmie. Każda dostawa danych zapisuje, którego środowiska użyła (organizm 2).",
   wiersze=[(1, 2, 1, "https://sandbox.api.pracuj.example", 60),
            (2, 2, 2, "https://api.pracuj.example", 600),
            (3, 1, 2, "https://api.pracuj.example", 300),
@@ -268,7 +273,7 @@ p("EmployerAccount", "Przykład na danych – trzy konta na platformach:",
            (3, 2, "77120", 3, "2026-11-05 12:40")])
 p("EmployerAccountVersion", "Przykład na danych – wersje danych trzech kont:",
   "20 listopada konto 77120 zmieniło nazwę: pierwsza wersja dostała datę końca i flagę 0, a druga – z nową nazwą – "
-  "flagę 1. Konto z OLX też podaje NIP 1234563218 – na tej podstawie organizm 7 połączy je z firmą. Drugiej aktualnej "
+  "flagę 1. Konto z OLX też podaje NIP 1234563218 – na tej podstawie organizm 3 połączy je z firmą. Drugiej aktualnej "
   "wersji tego samego konta baza nie przyjmie.",
   wiersze=[(1, 1, "Przykład Logistyka", "1234563218", "przyklad-logistyka.pl", 1, 0, "2026-11-03 06:01",
             "2026-11-20 10:00", 0, 1),
@@ -301,7 +306,7 @@ p("EmployerIdentifier", "Przykład na danych – numery dwóch firm:",
            (3, 1, 3, "0000123456", 1),
            (4, 2, 1, "9876543210", 1)])
 p("Employer", "Przykład na danych – dwie firmy:",
-  "To dwie osobne firmy, choć jedna rekrutuje dla drugiej (organizm 7). Status Przykład Logistyka to teraz „W "
+  "To dwie osobne firmy, choć jedna rekrutuje dla drugiej (organizm 3). Status Przykład Logistyka to teraz „W "
   "likwidacji” – zmienił się po sprawdzeniu w KRS 5 grudnia, a poprzedni status widać w historii sprawdzeń "
   "(`RegistryCheck`).",
   wiersze=[(1, "Przykład Logistyka sp. z o.o.", 1, 1, 3, "2019-03-12"),
@@ -487,7 +492,7 @@ p("PostingEventType", "Przykład na danych – lista rodzajów zdarzeń:",
   "Ogłoszenie „Magazynier/ka” ma w historii zdarzenia rodzajów 1, 2, 3, 4 i 6 – zobacz `PostingEvent`.")
 p("PostingEvent", "Przykład na danych – historia ogłoszenia „Magazynier/ka”:",
   "Każde zdarzenie to nowy wiersz – wierszy się nie zmienia ani nie usuwa. Z tej listy widać, że ogłoszenie było "
-  "odświeżane co tydzień, wygasło 3 grudnia i po dwóch dniach wróciło. Właśnie takie powtórki liczy organizm 12.",
+  "odświeżane co tydzień, wygasło 3 grudnia i po dwóch dniach wróciło. Właśnie takie powtórki liczy ten organizm.",
   wiersze=[(1, 1, 1, 1, "2026-11-03 06:01", 1, None),
            (2, 1, 3, 1, "2026-11-10 06:00", None, None),
            (3, 1, 3, 1, "2026-11-17 06:00", None, None),
@@ -550,23 +555,23 @@ p("PostingFamily", "Przykład na danych – rodzina ogłoszeń:",
 p("FamilyLifecycle", "Przykład na danych – historia rodziny policzona dwa razy:",
   "Co miesiąc liczymy rodzinę od nowa i dopisujemy wiersz – stary zostaje, więc widać zmianę: od 1 listopada przybyła "
   "jedna publikacja i druga platforma (OLX). Jedna rodzina ma najwyżej jedno obliczenie na dzień. Te liczby trafiają "
-  "potem do sygnałów (organizm 17).",
+  "potem do sygnałów (organizm 8).",
   wiersze=[(1, 1, "2026-11-01", 6, 132, 5, 27, 1, 1),
            (2, 1, "2026-12-01", 7, 160, 6, 31, 2, 1)])
 
 # ───────────── 13. Kandydat, aplikacje i zgody ─────────────
-# Fala zgłoszeń z 8 grudnia (organizmy 14–16): 12 pseudonimów z jednego urządzenia, co 14 minut od 20:00.
+# Fala zgłoszeń z 8 grudnia (organizmy 6 i 7): 12 pseudonimów z jednego urządzenia, co 14 minut od 20:00.
 FALA = [(datetime(2026, 12, 8, 20, 0) + timedelta(minutes=14 * i)).strftime("%Y-%m-%d %H:%M") for i in range(12)]
 p("CandidatePseudonym", "Przykład na danych – pseudonimy kandydatów (skrócone):",
   "Nie znamy imienia, nazwiska ani e-maila kandydata – tylko ciąg znaków od platformy. Pseudonimy od 3 wzwyż to 12 "
-  "pseudonimów z fali zgłoszeń 8 grudnia (organizm 16). Ten sam ciąg na innej platformie byłby inną osobą, dlatego "
+  "pseudonimów z fali zgłoszeń 8 grudnia (organizm 7). Ten sam ciąg na innej platformie byłby inną osobą, dlatego "
   "pseudonim jest unikalny razem z platformą.",
   wiersze=[(1, 1, "c3f9a7e1…4b20", "2026-11-04 19:00"),
            (2, 1, "8b02d4c9…71ee", "2026-11-05 19:00")]
   + [(3 + i, 1, f"f0{i + 1:02d}b7e3…9d{i + 1:02d}", czas) for i, czas in enumerate(FALA)], ile=4)
 p("Application", "Przykład na danych – dwie aplikacje na ogłoszenie „Magazynier/ka”:",
   "Aplikacja to para „kandydat – ogłoszenie” z własnym kluczem, bo odwołują się do niej stany, przypomnienia i dowód "
-  "aplikacji w organizmie 15 – jak wizyta u lekarza w konkretnej klinice. Ta sama osoba może zaaplikować na to samo "
+  "aplikacji w organizmie 7 – jak wizyta u lekarza w konkretnej klinice. Ta sama osoba może zaaplikować na to samo "
   "ogłoszenie tylko raz.",
   wiersze=[(1, 1, 1, "2026-11-04 18:20", 3),
            (2, 2, 1, "2026-11-05 08:10", 4)])
@@ -602,8 +607,8 @@ p("ReportOutcome", "Przykład na danych – lista wyników:",
   "Wszystkie zgłoszenia z przykładu (`RecruitmentReport`) mają wynik 1 – Brak odpowiedzi (cisza).")
 p("RecruitmentReport", "Przykład na danych – zgłoszenia o ogłoszeniu „Magazynier/ka”:",
   "Zgłoszenie 1 przyszło po przypomnieniu 1, więc ma jego numer. Zgłoszenia od 2 wzwyż przyszły 8 grudnia wieczorem "
-  "przez widżet od 12 różnych pseudonimów – to fala, którą wykrywa organizm 16. Zgłoszeń się nie poprawia: każda ocena "
-  "jest osobno, w organizmie 15.",
+  "przez widżet od 12 różnych pseudonimów – to fala, którą wykrywa organizm 7. Zgłoszeń się nie poprawia: każda ocena "
+  "jest osobno, w organizmie 7.",
   wiersze=[(1, 1, 1, 1, 1, 2, 1, "2026-12-05 10:00")]
   + [(2 + i, 3 + i, 1, 1, 1, 1, None, czas) for i, czas in enumerate(FALA)], ile=3,
   pokaz=["RecruitmentReportKey", "CandidatePseudonymKey", "JobPostingKey", "ReportOutcomeKey", "ReportChannelKey",
@@ -652,7 +657,7 @@ p("CheckResult", "Przykład na danych – lista wyników sprawdzenia:",
   "Zgłoszenie 1 ma cztery wyniki 1 – Pozytywny, a zgłoszenie 2 – dwa wyniki 2 – Negatywny (`ReportCheck`).")
 p("ReportDevice", "Przykład na danych – urządzenia, z których przyszły zgłoszenia:",
   "Zgłoszenie 1 przyszło z urządzenia 1. Wszystkie 12 zgłoszeń z fali przyszło z tego samego urządzenia 2 – tak "
-  "organizm 16 rozpoznaje jedno urządzenie z wieloma pseudonimami. Jedno zgłoszenie ma najwyżej jedno urządzenie.",
+  "organizm 7 rozpoznaje jedno urządzenie z wieloma pseudonimami. Jedno zgłoszenie ma najwyżej jedno urządzenie.",
   wiersze=[(1, 1, 1)] + [(2 + i, 2 + i, 2) for i in range(12)], ile=3)
 p("DeviceFingerprint", "Przykład na danych – dwa urządzenia (skrót skrócony):",
   "Zapisujemy tylko skrót cech urządzenia, a nie same cechy, i datę usunięcia – 90 dni po pierwszym zgłoszeniu. Ten "
@@ -697,11 +702,11 @@ p("SignalValue", "Przykład na danych – wartości sygnałów:",
            (6, 2, 6, 2821, None), (7, 1, 1, 33, 18), (8, 3, 1, 10, 4)])
 p("SignalType", "Przykład na danych – lista sygnałów:",
   "Przy każdym sygnale jest grupa, jednostka i kierunek: dla powtórek więcej znaczy gorzej (`HigherIsBetter` = 0), a "
-  "dla zatrudnień – lepiej (1). Dzięki temu metoda punktowania (organizm 18) nie musi znać znaczenia sygnału.",
+  "dla zatrudnień – lepiej (1). Dzięki temu metoda punktowania (organizm 8) nie musi znać znaczenia sygnału.",
   pokaz=["SignalTypeKey", "SignalTypeName", "SignalGroupKey", "MeasureUnitKey", "HigherIsBetter"])
 p("MeasureUnit", "Przykład na danych – lista jednostek:",
   "Odsetek powtórek jest w procentach (1), wiek firmy w dniach (2), a zgłoszenia ciszy – na 100 aplikacji (4). "
-  "Z tej samej listy korzystają ustawienia systemu (organizm 23) – dla nich jest też godzina (5). Jednostkę wybieramy "
+  "Z tej samej listy korzystają ustawienia systemu (organizm 10) – dla nich jest też godzina (5). Jednostkę wybieramy "
   "z listy, więc nie będzie „%” obok „procent” i „proc.”.")
 
 # ───────────── 18. Trust Score i publikacja ─────────────
@@ -770,8 +775,8 @@ p("AppealReason", "Przykład na danych – lista powodów odwołania:",
   "Odwołanie Przykład Logistyka (`Appeal`) ma powód 1 – Błąd w danych. Powód firma wybiera z listy, a szczegóły "
   "opisuje w treści odwołania.")
 p("Appeal", "Przykład na danych – odwołanie Przykład Logistyka:",
-  "Odwołanie wskazuje publikację wyniku, od której firma się odwołuje (organizm 18), i przedstawiciela firmy, który je "
-  "złożył (organizm 19) – nie anonimową osobę. Odwołania się nie poprawia: dowody firma dołącza jako pliki.",
+  "Odwołanie wskazuje publikację wyniku, od której firma się odwołuje (organizm 8), i przedstawiciela firmy, który je "
+  "złożył (organizm 9) – nie anonimową osobę. Odwołania się nie poprawia: dowody firma dołącza jako pliki.",
   wiersze=[(1, 1, 1, 1, "Publikacje z marca i października dotyczyły innego magazynu niż ogłoszenia z listopada.",
             "2026-12-10 16:00")])
 p("AppealAttachment", "Przykład na danych – plik dołączony do odwołania (skrót skrócony):",
@@ -779,13 +784,13 @@ p("AppealAttachment", "Przykład na danych – plik dołączony do odwołania (s
   "widzi, że plik nie zmienił się od złożenia odwołania. Baza nie przyjmie pliku o rozmiarze 0.",
   wiersze=[(1, 1, "lista_magazynow.pdf", 240, "b7c1e2d4…3f9a", "zalaczniki/2026/12/b7c13f9a.pdf", "2026-12-10 16:01")])
 p("ModerationCase", "Przykład na danych – dwie sprawy w kolejce moderatora:",
-  "Sprawa 1 dotyczy odwołania, a sprawa 2 – alertu z 8 grudnia (organizm 16). W każdym wierszu wypełniony jest "
+  "Sprawa 1 dotyczy odwołania, a sprawa 2 – alertu z 8 grudnia (organizm 7). W każdym wierszu wypełniony jest "
   "dokładnie jeden z czterech kluczy: baza nie przyjmie sprawy bez obiektu ani sprawy o dwóch rzeczach naraz (to tzw. "
-  "łuk). Jeden obiekt ma najwyżej jedną sprawę. Termin to 14 dni od wpłynięcia – ustawienie z organizmu 23.",
+  "łuk). Jeden obiekt ma najwyżej jedną sprawę. Termin to 14 dni od wpłynięcia – ustawienie z organizmu 10.",
   wiersze=[(1, 1, None, None, None, "2026-12-10 16:01", "2026-12-24"),
            (2, None, 1, None, None, "2026-12-08 23:05", "2026-12-22")])
 p("CaseFile", "Przykład na danych – teczki obu spraw:",
-  "Teczkę przygotowuje program Kompletowacz teczek spraw (z pomocą modelu AI, organizm 24). Gdy przybędzie faktów, "
+  "Teczkę przygotowuje program Kompletowacz teczek spraw (z pomocą modelu AI, organizm 10). Gdy przybędzie faktów, "
   "powstanie nowa teczka z flagą 1, a stara dostanie flagę 0 – zawsze wiadomo, na podstawie czego moderator "
   "zdecydował.",
   wiersze=[(1, 2, "2026-12-08 23:10", "12 zgłoszeń w 3 godziny z jednego urządzenia, 12 różnych pseudonimów; żaden z "
@@ -813,7 +818,7 @@ p("PrivacyRequestType", "Przykład na danych – lista rodzajów wniosku:",
   "Pierwszy wniosek z przykładu (`PrivacyRequest`) to dostęp do danych (1), a drugi – usunięcie (3). Numer artykułu "
   "RODO w nazwie pomaga inspektorowi ochrony danych.")
 p("PrivacyRequest", "Przykład na danych – dwa wnioski:",
-  "Wnioski przekazuje platforma, a osobę znamy tylko z pseudonimu (organizm 13). Termin to miesiąc od wpływu; gdyby "
+  "Wnioski przekazuje platforma, a osobę znamy tylko z pseudonimu (organizm 6). Termin to miesiąc od wpływu; gdyby "
   "trzeba go było przedłużyć, wypełnimy `ExtendedDueDate` – baza nie przyjmie przedłużenia krótszego niż pierwszy "
   "termin.",
   wiersze=[(1, 1, 1, "2026-12-11 12:00", "2027-01-11", None), (2, 3, 2, "2026-12-12 09:00", "2027-01-12", None)])
@@ -831,7 +836,7 @@ p("PrivacyRequestScope", "Przykład na danych – zakres obu wniosków:",
   "Wniosek 1 obejmuje dwie kategorie, a wniosek 2 – trzy. Ta sama kategoria może być we wniosku tylko raz.",
   wiersze=[(1, 1, 2), (2, 1, 3), (3, 2, 1), (4, 2, 2), (5, 2, 4)])
 p("PrivacyAction", "Przykład na danych – działania przy wniosku 1:",
-  "Kopię danych złożyły programy, które są właścicielami tych danych – każdy dostał zlecenie w kolejce (organizm 23). "
+  "Kopię danych złożyły programy, które są właścicielami tych danych – każdy dostał zlecenie w kolejce (organizm 10). "
   "Wniosek 2 nie ma jeszcze działań: zlecenia usunięcia czekają w kolejce. Samych danych z kopii tu nie trzymamy – "
   "tylko liczbę wierszy.",
   wiersze=[(1, 1, 1, 3, 1, "2026-12-15 09:00"), (2, 2, 1, 4, 2, "2026-12-15 09:00")])
@@ -851,7 +856,7 @@ p("BadgeViewDaily", "Przykład na danych – wyświetlenia odznaki:",
 p("PublicReportType", "Przykład na danych – lista rodzajów raportu:",
   "Raport listopadowy (`PublicReport`) jest rodzaju 1, a raport o Małopolsce – rodzaju 3.")
 p("PublicReport", "Przykład na danych – dwa raporty:",
-  "Raport regionalny wskazuje województwo (słownik z organizmu 8), a miesięczny – nie, więc ta kolumna jest pusta. Baza "
+  "Raport regionalny wskazuje województwo (słownik z organizmu 4), a miesięczny – nie, więc ta kolumna jest pusta. Baza "
   "nie sprawdza jeszcze, że raport regionalny musi mieć województwo, a branżowy – branżę.",
   wiersze=[(1, 1, "Ogłoszenia-widma w listopadzie 2026", "2026-11-01", "2026-11-30", None, None),
            (2, 3, "Małopolska: powtarzane ogłoszenia, jesień 2026", "2026-09-01", "2026-11-30", None, 6)])
@@ -873,7 +878,7 @@ p("SystemProgram", "Przykład na danych – początek listy programów (wszystki
   "dajemy temu kontu, więc np. Importer kont firm może dopisywać konta, ale nie zmieni wyniku firmy.",
   ile=6)
 p("SystemParameter", "Przykład na danych – lista ustawień:",
-  "Ustawienie ma jednostkę ze słownika z organizmu 17 (dni, godziny, liczba) i program, który go używa. Wartości tu nie "
+  "Ustawienie ma jednostkę ze słownika z organizmu 8 (dni, godziny, liczba) i program, który go używa. Wartości tu nie "
   "ma, bo się zmienia – jest w `ParameterValue`.",
   pokaz=["SystemParameterKey", "SystemParameterName", "MeasureUnitKey", "SystemProgramKey"])
 p("ParameterValue", "Przykład na danych – wartości startowe ustawień:",
@@ -890,7 +895,7 @@ p("JobRunStatus", "Przykład na danych – lista wyników uruchomienia:",
   "Poranne pobranie ogłoszeń z 3 listopada skończyło się wynikiem 3 – z błędami, a to godzinę później – wynikiem 4 – "
   "przerwane (`JobRun`).")
 p("JobRun", "Przykład na danych – pięć uruchomień programów:",
-  "Uruchomienie 1 to poranne pobranie ogłoszeń: 120 rekordów i 2 błędy (ta sama dostawa jest w organizmie 4). "
+  "Uruchomienie 1 to poranne pobranie ogłoszeń: 120 rekordów i 2 błędy (ta sama dostawa jest w organizmie 2). "
   "Uruchomienie 2 przerwano, bo platforma odpowiadała „za dużo zapytań”. Uruchomienie 5 ktoś włączył ręcznie (bez "
   "harmonogramu) i jeszcze trwa, więc koniec jest pusty.",
   wiersze=[(1, program("importer-ogloszen"), 1, 3, "2026-11-03 06:00", "2026-11-03 06:02", 120, 2),
@@ -941,7 +946,7 @@ p("AIModel", "Przykład na danych – trzy modele:",
   wiersze=[(1, 1, "model-tekstowy-a", 1), (2, 1, "model-wektorowy-a", 1), (3, 3, "model-wektorowy-lokalny", 0)])
 p("AIModelPrice", "Przykład na danych – ceny modeli (umowne, w dolarach):",
   "Od 1 grudnia model tekstowy jest tańszy: stara cena została z datą końca i flagą 0. Walutę wybieramy ze słownika z "
-  "organizmu 9. Za wektory płaci się tylko za tokeny wysłane.",
+  "organizmu 4. Za wektory płaci się tylko za tokeny wysłane.",
   wiersze=[(1, 1, 3.0, 15.0, 3, "2026-10-01", "2026-11-30", 0), (2, 1, 2.5, 12.5, 3, "2026-12-01", None, 1),
            (3, 2, 0.02, 0, 3, "2026-10-01", None, 1)])
 p("PromptVersion", "Przykład na danych – wersje poleceń (treść skrócona):",
@@ -975,7 +980,7 @@ p("AIUsageLog", "Przykład na danych – trzy zapytania do AI:",
 p("AIBudget", "Przykład na danych – budżety na grudzień:",
   "Na grudzień cały system ma 50 $, a Kompletowacz teczek spraw – osobno 10 $. Miesiąc zapisujemy jako jego pierwszy "
   "dzień (baza tego pilnuje), a jeden program ma jeden budżet na miesiąc. Gdy wydatki zbliżą się do budżetu, "
-  "Obserwator stanu systemu podnosi alarm (organizm 23).",
+  "Obserwator stanu systemu podnosi alarm (organizm 10).",
   wiersze=[(1, "2026-12-01", None, 50, 3), (2, "2026-12-01", program("kompletowacz-teczek"), 10, 3)])
 
 # ───────────── 25. Dziennik audytu ─────────────

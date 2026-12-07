@@ -1,0 +1,297 @@
+// Organizm 10: Zaplecze: programy, AI i audyt – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG10_SystemProgram {
+  SystemProgramKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemProgramName VARCHAR2(60) [not null, unique, note: 'Nazwa, np. Importer ogłoszeń']
+  ProgramFile VARCHAR2(60) [not null, note: 'Plik albo usługa, np. import_job_posting.py']
+  DatabaseAccount VARCHAR2(30) [not null, unique, note: 'Konto programu w bazie – osobny użytkownik z własnymi uprawnieniami']
+  LayerNumber NUMBER(1) [not null, note: 'Warstwa na mapie (1–6)']
+  IsActive NUMBER(1) [not null, note: '1 = program działa']
+  Note: 'Program systemu – „pracownik” z mapy warstw, z własnym kontem w bazie. Szacunek: do 99 wierszy. Warunek: LayerNumber BETWEEN 1 AND 6. Warunek: REGEXP_LIKE(DatabaseAccount, \'^[A-Z][A-Z0-9_]*$\').'
+}
+
+Table ORG10_SystemParameter {
+  SystemParameterKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemParameterName VARCHAR2(80) [not null, unique, note: 'Nazwa ustawienia']
+  ParameterDescription VARCHAR2(300) [not null, note: 'Do czego służy']
+  MeasureUnitKey NUMBER(2) [not null, note: 'Jednostka (słownik z organizmu 8)']
+  SystemProgramKey NUMBER(2) [note: 'Program, który go używa (puste = kilka programów)']
+  Note: 'Ustawienie systemu: próg, termin albo limit. Wartość ma osobną tabelę z historią. Szacunek: do 500 wierszy.'
+}
+
+Table ORG10_ParameterValue {
+  ParameterValueKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemParameterKey NUMBER(3) [not null, note: 'Ustawienie']
+  NumericValue NUMBER(12,4) [not null, note: 'Wartość']
+  ValidFrom TIMESTAMP [not null, note: 'Od kiedy obowiązuje']
+  ValidTo TIMESTAMP [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wartość aktualna']
+  SystemUserKey NUMBER(7) [note: 'Kto ustawił (puste = wartość startowa)']
+  Note: 'Wartość ustawienia – każda zmiana to nowy wiersz z autorem, aktualna jest jedna. Szacunek: do 10000 wierszy. Unikalne, gdy IsCurrent = 1: SystemParameterKey. Warunek: ValidTo IS NULL OR ValidTo > ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG10_JobSchedule {
+  JobScheduleKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemProgramKey NUMBER(2) [not null, note: 'Program']
+  CronExpression VARCHAR2(50) [not null, note: 'Kiedy – zapis cron, np. 0 10 * * * = codziennie o 10:00']
+  ScheduleNote VARCHAR2(200) [note: 'Opis po polsku']
+  IsActive NUMBER(1) [not null, note: '1 = harmonogram działa']
+  Note: 'Harmonogram programu: kiedy uruchamiać. Szacunek: do 500 wierszy.'
+}
+
+Table ORG10_JobRunStatus {
+  JobRunStatusKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobRunStatusName VARCHAR2(30) [not null, unique, note: 'Nazwa wyniku']
+  Note: 'Wynik uruchomienia programu. Szacunek: do 9 wierszy.'
+}
+
+Table ORG10_JobRun {
+  JobRunKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemProgramKey NUMBER(2) [not null, note: 'Program']
+  JobScheduleKey NUMBER(3) [note: 'Według którego harmonogramu (puste = uruchomione ręcznie)']
+  JobRunStatusKey NUMBER(1) [not null, note: 'Wynik']
+  StartedAt TIMESTAMP [not null, note: 'Początek']
+  FinishedAt TIMESTAMP [note: 'Koniec (puste = trwa)']
+  ProcessedCount NUMBER(9) [note: 'Ile rekordów przetworzył']
+  ErrorCount NUMBER(7) [note: 'Ile było błędów']
+  Note: 'Jedno uruchomienie programu: kiedy, według którego harmonogramu i z jakim skutkiem. Szacunek: do 100000000 wierszy. Warunek: FinishedAt IS NULL OR FinishedAt >= StartedAt. Warunek: ProcessedCount >= 0 AND ErrorCount >= 0.'
+}
+
+Table ORG10_TaskType {
+  TaskTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  TaskTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju zlecenia']
+  Note: 'Rodzaj zlecenia między programami. Szacunek: do 50 wierszy.'
+}
+
+Table ORG10_TaskStatus {
+  TaskStatusKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  TaskStatusName VARCHAR2(20) [not null, unique, note: 'Nazwa stanu']
+  Note: 'Stan zlecenia. Szacunek: do 9 wierszy.'
+}
+
+Table ORG10_TaskQueueItem {
+  TaskQueueItemKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
+  TaskTypeKey NUMBER(2) [not null, note: 'Rodzaj zlecenia']
+  CreatedByProgramKey NUMBER(2) [not null, note: 'Program, który zlecił']
+  AssignedProgramKey NUMBER(2) [not null, note: 'Program, który ma wykonać']
+  TaskStatusKey NUMBER(1) [not null, note: 'Stan']
+  ReferenceKey NUMBER(12) [not null, note: 'Numer wiersza, którego dotyczy zlecenie – tabelę wyznacza rodzaj zlecenia']
+  CreatedAt TIMESTAMP [not null, note: 'Kiedy zlecono']
+  TakenAt TIMESTAMP [note: 'Kiedy wykonawca wziął zlecenie']
+  FinishedAt TIMESTAMP [note: 'Kiedy skończył']
+  AttemptCount NUMBER(2) [not null, note: 'Ile było prób (ponowienia po błędzie)']
+  JobRunKey NUMBER(9) [note: 'W którym uruchomieniu programu wykonano']
+  Note: 'Zlecenie od jednego programu dla drugiego – czeka w kolejce, aż wykonawca je weźmie. Szacunek: do 10000000000 wierszy. Warunek: TakenAt IS NULL OR TakenAt >= CreatedAt. Warunek: FinishedAt IS NULL OR FinishedAt >= TakenAt. Warunek: FinishedAt IS NULL OR TakenAt IS NOT NULL. Warunek: AttemptCount >= 0.'
+}
+
+Table ORG10_SystemAlertType {
+  SystemAlertTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemAlertTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju alarmu']
+  Note: 'Rodzaj alarmu technicznego. Szacunek: do 50 wierszy.'
+}
+
+Table ORG10_SystemAlert {
+  SystemAlertKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemAlertTypeKey NUMBER(2) [not null, note: 'Rodzaj alarmu']
+  SystemProgramKey NUMBER(2) [note: 'Którego programu dotyczy']
+  JobRunKey NUMBER(9) [note: 'Którego uruchomienia dotyczy']
+  RaisedAt TIMESTAMP [not null, note: 'Kiedy podniesiono']
+  ResolvedAt TIMESTAMP [note: 'Kiedy zamknięto (puste = otwarty)']
+  SystemUserKey NUMBER(7) [note: 'Kto zamknął']
+  AlertNote VARCHAR2(300) [note: 'Opis']
+  Note: 'Alarm techniczny dla administratora – zamknąć go może tylko człowiek. Szacunek: do 1000000 wierszy. Warunek: ResolvedAt IS NULL OR ResolvedAt >= RaisedAt. Warunek: ResolvedAt IS NULL OR SystemUserKey IS NOT NULL.'
+}
+
+Table ORG10_AIProvider {
+  AIProviderKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIProviderName VARCHAR2(60) [not null, unique, note: 'Nazwa dostawcy']
+  Note: 'Dostawca modeli AI. Szacunek: do 20 wierszy.'
+}
+
+Table ORG10_AIModel {
+  AIModelKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIProviderKey NUMBER(2) [not null, note: 'Dostawca']
+  AIModelName VARCHAR2(80) [not null, note: 'Nazwa modelu u dostawcy']
+  IsActive NUMBER(1) [not null, note: '1 = model w użyciu']
+  indexes {
+    (AIProviderKey, AIModelName) [unique, name: 'ORG10_AIModel_UN']
+  }
+  Note: 'Model AI jednego dostawcy. Szacunek: do 200 wierszy.'
+}
+
+Table ORG10_AIModelPrice {
+  AIModelPriceKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIModelKey NUMBER(3) [not null, note: 'Model']
+  InputPricePer1M NUMBER(8,4) [not null, note: 'Cena za milion tokenów wysłanych']
+  OutputPricePer1M NUMBER(8,4) [not null, note: 'Cena za milion tokenów odpowiedzi']
+  CurrencyKey NUMBER(3) [not null, note: 'Waluta (słownik z organizmu 4)']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = cena aktualna']
+  Note: 'Cena modelu – zmienia się w czasie, aktualna jest jedna. Szacunek: do 2000 wierszy. Unikalne, gdy IsCurrent = 1: AIModelKey. Warunek: InputPricePer1M >= 0 AND OutputPricePer1M >= 0. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG10_PromptVersion {
+  PromptVersionKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemProgramKey NUMBER(2) [not null, note: 'Program, który wysyła polecenie']
+  PromptName VARCHAR2(80) [not null, note: 'Do czego służy, np. „Wymagania z treści ogłoszenia”']
+  VersionLabel VARCHAR2(20) [not null, note: 'Wersja, np. 1.1']
+  PromptText CLOB [not null, note: 'Pełna treść polecenia']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja w użyciu']
+  indexes {
+    (SystemProgramKey, PromptName, VersionLabel) [unique, name: 'ORG10_PromptVersion_UN']
+  }
+  Note: 'Wersja polecenia, które program wysyła do modelu. Szacunek: do 1000 wierszy. Unikalne, gdy IsCurrent = 1: SystemProgramKey, PromptName. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG10_AIResponseCache {
+  AIResponseCacheKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIModelKey NUMBER(3) [not null, note: 'Model']
+  PromptVersionKey NUMBER(4) [not null, note: 'Wersja polecenia']
+  InputHash VARCHAR2(64) [not null, note: 'Skrót treści wysłanej do modelu']
+  ResponseText CLOB [not null, note: 'Odpowiedź modelu']
+  CreatedAt TIMESTAMP [not null, note: 'Kiedy zapisano']
+  HitCount NUMBER(9) [not null, note: 'Ile razy odpowiedź wzięto z pamięci']
+  indexes {
+    (AIModelKey, PromptVersionKey, InputHash) [unique, name: 'ORG10_AIResponseCache_UN']
+  }
+  Note: 'Pamięć odpowiedzi: ta sama treść, model i wersja polecenia = ta sama odpowiedź bez opłaty. Szacunek: do 1000000000 wierszy. Warunek: HitCount >= 0.'
+}
+
+Table ORG10_AIUsageLog {
+  AIUsageLogKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AIModelKey NUMBER(3) [not null, note: 'Model']
+  PromptVersionKey NUMBER(4) [not null, note: 'Wersja polecenia (z niej wiadomo, który program pytał)']
+  AIResponseCacheKey NUMBER(10) [note: 'Odpowiedź w pamięci – wzięta z niej albo do niej zapisana']
+  CalledAt TIMESTAMP [not null, note: 'Kiedy']
+  InputTokens NUMBER(9) [not null, note: 'Tokeny wysłane']
+  OutputTokens NUMBER(9) [not null, note: 'Tokeny odpowiedzi']
+  WasCacheHit NUMBER(1) [not null, note: '1 = odpowiedź z pamięci, bez opłaty']
+  CostAmount NUMBER(12,6) [not null, note: 'Koszt zapytania']
+  CurrencyKey NUMBER(3) [not null, note: 'Waluta kosztu']
+  Note: 'Jedno zapytanie do AI: tokeny i koszt. Odpowiedź z pamięci nic nie kosztuje. Szacunek: do 10000000000 wierszy. Warunek: InputTokens >= 0 AND OutputTokens >= 0 AND CostAmount >= 0. Warunek: WasCacheHit = 0 OR (InputTokens = 0 AND OutputTokens = 0 AND CostAmount = 0). Warunek: WasCacheHit = 0 OR AIResponseCacheKey IS NOT NULL.'
+}
+
+Table ORG10_AIBudget {
+  AIBudgetKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BudgetMonth DATE [not null, note: 'Miesiąc – pierwszy dzień miesiąca']
+  SystemProgramKey NUMBER(2) [note: 'Program (puste = cały system)']
+  BudgetAmount NUMBER(10,2) [not null, note: 'Kwota']
+  CurrencyKey NUMBER(3) [not null, note: 'Waluta']
+  indexes {
+    (BudgetMonth, SystemProgramKey) [unique, name: 'ORG10_AIBudget_UN']
+  }
+  Note: 'Budżet na zapytania do AI na miesiąc – dla całego systemu albo jednego programu. Szacunek: do 10000 wierszy. Warunek: BudgetMonth = TRUNC(BudgetMonth, \'MM\'). Warunek: BudgetAmount > 0.'
+}
+
+Table ORG10_AuditActionType {
+  AuditActionTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AuditActionTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju działania']
+  Note: 'Rodzaj działania zapisanego w dzienniku. Szacunek: do 50 wierszy.'
+}
+
+Table ORG10_AuditedObjectType {
+  AuditedObjectTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AuditedObjectTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju obiektu']
+  ObjectTableName VARCHAR2(128) [not null, note: 'Tabela, w której leży obiekt']
+  Note: 'Rodzaj obiektu, którego dotyczy wpis, i tabela, w której leży. Szacunek: do 50 wierszy.'
+}
+
+Table ORG10_UserSession {
+  UserSessionKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SystemUserKey NUMBER(7) [not null, note: 'Kto się logował']
+  StartedAt TIMESTAMP [not null, note: 'Początek']
+  EndedAt TIMESTAMP [note: 'Koniec (puste = trwa)']
+  IsSuccessful NUMBER(1) [not null, note: '1 = zalogowano, 0 = nieudana próba']
+  ClientHash VARCHAR2(64) [not null, note: 'Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy']
+  Note: 'Sesja logowania – także nieudana próba (flaga 0). Szacunek: do 100000000 wierszy. Warunek: EndedAt IS NULL OR EndedAt >= StartedAt.'
+}
+
+Table ORG10_AuditEntry {
+  AuditEntryKey NUMBER(12) [pk, not null, note: 'Klucz główny – numer wiersza']
+  OccurredAt TIMESTAMP [not null, note: 'Kiedy']
+  AuditActionTypeKey NUMBER(2) [not null, note: 'Rodzaj działania']
+  UserSessionKey NUMBER(9) [note: 'Sesja człowieka, który to zrobił']
+  SystemProgramKey NUMBER(2) [note: 'Program, który to zrobił']
+  AuditedObjectTypeKey NUMBER(2) [note: 'Rodzaj obiektu']
+  ObjectKey NUMBER(12) [note: 'Numer wiersza obiektu (bez klucza obcego)']
+  ChangeDescription VARCHAR2(1000) [note: 'Co zrobiono, np. „ocena zgłoszenia: Odrzucone”']
+  Note: 'Wpis w dzienniku audytu – tylko dopisujemy, nikt go nie poprawia. Szacunek: do 100000000000 wierszy. Warunek: NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1. Warunek: (AuditedObjectTypeKey IS NULL AND ObjectKey IS NULL) OR (AuditedObjectTypeKey IS NOT NULL AND ObjectKey IS NOT NULL).'
+}
+
+Table ORG08_MeasureUnit {
+  MeasureUnitKey NUMBER(2) [pk, not null]
+  Note: 'Tabela z organizmu 8 – tu pokazany tylko klucz.'
+}
+
+Table ORG09_SystemUser {
+  SystemUserKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 9 – tu pokazany tylko klucz.'
+}
+
+Table ORG04_Currency {
+  CurrencyKey NUMBER(3) [pk, not null]
+  Note: 'Tabela z organizmu 4 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_10 {
+  ORG10_SystemProgram
+  ORG10_SystemParameter
+  ORG10_ParameterValue
+  ORG10_JobSchedule
+  ORG10_JobRunStatus
+  ORG10_JobRun
+  ORG10_TaskType
+  ORG10_TaskStatus
+  ORG10_TaskQueueItem
+  ORG10_SystemAlertType
+  ORG10_SystemAlert
+  ORG10_AIProvider
+  ORG10_AIModel
+  ORG10_AIModelPrice
+  ORG10_PromptVersion
+  ORG10_AIResponseCache
+  ORG10_AIUsageLog
+  ORG10_AIBudget
+  ORG10_AuditActionType
+  ORG10_AuditedObjectType
+  ORG10_UserSession
+  ORG10_AuditEntry
+}
+
+Ref: ORG10_SystemParameter.MeasureUnitKey > ORG08_MeasureUnit.MeasureUnitKey
+Ref: ORG10_SystemParameter.SystemProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_ParameterValue.SystemParameterKey > ORG10_SystemParameter.SystemParameterKey
+Ref: ORG10_ParameterValue.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG10_JobSchedule.SystemProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_JobRun.SystemProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_JobRun.JobScheduleKey > ORG10_JobSchedule.JobScheduleKey
+Ref: ORG10_JobRun.JobRunStatusKey > ORG10_JobRunStatus.JobRunStatusKey
+Ref: ORG10_TaskQueueItem.TaskTypeKey > ORG10_TaskType.TaskTypeKey
+Ref: ORG10_TaskQueueItem.CreatedByProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_TaskQueueItem.AssignedProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_TaskQueueItem.TaskStatusKey > ORG10_TaskStatus.TaskStatusKey
+Ref: ORG10_TaskQueueItem.JobRunKey > ORG10_JobRun.JobRunKey
+Ref: ORG10_SystemAlert.SystemAlertTypeKey > ORG10_SystemAlertType.SystemAlertTypeKey
+Ref: ORG10_SystemAlert.SystemProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_SystemAlert.JobRunKey > ORG10_JobRun.JobRunKey
+Ref: ORG10_SystemAlert.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG10_AIModel.AIProviderKey > ORG10_AIProvider.AIProviderKey
+Ref: ORG10_AIModelPrice.AIModelKey > ORG10_AIModel.AIModelKey
+Ref: ORG10_AIModelPrice.CurrencyKey > ORG04_Currency.CurrencyKey
+Ref: ORG10_PromptVersion.SystemProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_AIResponseCache.AIModelKey > ORG10_AIModel.AIModelKey
+Ref: ORG10_AIResponseCache.PromptVersionKey > ORG10_PromptVersion.PromptVersionKey
+Ref: ORG10_AIUsageLog.AIModelKey > ORG10_AIModel.AIModelKey
+Ref: ORG10_AIUsageLog.PromptVersionKey > ORG10_PromptVersion.PromptVersionKey
+Ref: ORG10_AIUsageLog.AIResponseCacheKey > ORG10_AIResponseCache.AIResponseCacheKey
+Ref: ORG10_AIUsageLog.CurrencyKey > ORG04_Currency.CurrencyKey
+Ref: ORG10_AIBudget.SystemProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_AIBudget.CurrencyKey > ORG04_Currency.CurrencyKey
+Ref: ORG10_UserSession.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG10_AuditEntry.AuditActionTypeKey > ORG10_AuditActionType.AuditActionTypeKey
+Ref: ORG10_AuditEntry.UserSessionKey > ORG10_UserSession.UserSessionKey
+Ref: ORG10_AuditEntry.SystemProgramKey > ORG10_SystemProgram.SystemProgramKey
+Ref: ORG10_AuditEntry.AuditedObjectTypeKey > ORG10_AuditedObjectType.AuditedObjectTypeKey

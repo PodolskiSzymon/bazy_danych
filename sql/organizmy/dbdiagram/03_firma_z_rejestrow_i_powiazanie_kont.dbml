@@ -1,0 +1,211 @@
+// Organizm 3: Firma z rejestrów i powiązanie kont – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG03_LegalForm {
+  LegalFormKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  LegalFormName VARCHAR2(60) [not null, unique, note: 'Pełna nazwa formy prawnej']
+  LegalFormShortName VARCHAR2(20) [note: 'Skrót, np. sp. z o.o.']
+  LegalFormCode CHAR(3) [unique, note: 'Kod szczególnej formy prawnej z rejestru REGON, np. 117 – tekst, bo kody zaczynają się od zera (019, 048, 099)']
+  Note: 'Forma prawna podmiotu. Szacunek: do 99 wierszy. Warunek: REGEXP_LIKE(LegalFormCode, \'^[0-9]{3}$\').'
+}
+
+Table ORG03_PKDClassification {
+  PKDClassificationKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PKDClassificationName VARCHAR2(20) [not null, unique, note: 'Nazwa klasyfikacji']
+  ValidFrom DATE [not null, note: 'Od kiedy obowiązuje']
+  Note: 'Wersja klasyfikacji PKD – wybierana z listy, a nie wpisywana. Szacunek: do 9 wierszy.'
+}
+
+Table ORG03_PKDCode {
+  PKDCodeKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PKDSymbol VARCHAR2(7) [not null, note: 'Symbol, np. 52.10.B']
+  PKDName VARCHAR2(250) [not null, note: 'Nazwa działalności']
+  PKDClassificationKey NUMBER(1) [not null, note: 'Wersja klasyfikacji']
+  indexes {
+    (PKDSymbol, PKDClassificationKey) [unique, name: 'ORG03_PKDCode_UN']
+  }
+  Note: 'Rodzaj działalności z klasyfikacji PKD. Szacunek: do 2000 wierszy. Warunek: REGEXP_LIKE(PKDSymbol, \'^[0-9]{2}\\.[0-9]{2}\\.[A-Z]$\').'
+}
+
+Table ORG03_EmployerIdentifier {
+  EmployerIdentifierKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  IdentifierTypeKey NUMBER(2) [not null, note: 'Rodzaj numeru']
+  IdentifierValue VARCHAR2(30) [not null, note: 'Numer – tekst, bo może zaczynać się od zera']
+  IsChecksumValid NUMBER(1) [not null, note: '1 = numer przeszedł kontrolę sumy kontrolnej']
+  indexes {
+    (IdentifierTypeKey, IdentifierValue) [unique, name: 'ORG03_EmployerIdentifier_UN']
+  }
+  Note: 'Numer identyfikacyjny firmy – NIP, REGON, KRS albo numer zagraniczny. Szacunek: do 15000000 wierszy.'
+}
+
+Table ORG03_Employer {
+  EmployerKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  OfficialName VARCHAR2(250) [not null, note: 'Nazwa urzędowa']
+  LegalFormKey NUMBER(2) [not null, note: 'Forma prawna']
+  CountryKey NUMBER(3) [not null, note: 'Kraj rejestracji']
+  EmployerStatusKey NUMBER(2) [not null, note: 'Aktualny status']
+  RegistrationDate DATE [note: 'Data wpisu do rejestru']
+  Note: 'Podmiot prawny – jeden wiersz to jedna prawdziwa firma. Dla niego liczymy Trust Score. Szacunek: do 5000000 wierszy.'
+}
+
+Table ORG03_EmployerPKD {
+  EmployerPKDKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  PKDCodeKey NUMBER(4) [not null, note: 'Kod PKD']
+  IsMainActivity NUMBER(1) [not null, note: '1 = działalność główna']
+  ValidFrom DATE [note: 'Od kiedy firma prowadzi tę działalność (puste = nie wiemy)']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = działalność prowadzona teraz']
+  Note: 'Rodzaj działalności firmy – przypisanie w czasie firmy do kodu PKD. Szacunek: do 20000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerKey, PKDCodeKey. Unikalne, gdy IsCurrent = 1 AND IsMainActivity = 1: EmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG03_IdentifierType {
+  IdentifierTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  IdentifierTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju numeru']
+  ValueFormat VARCHAR2(60) [not null, note: 'Jak wygląda poprawny numer']
+  Note: 'Rodzaj numeru identyfikacyjnego. Szacunek: do 20 wierszy.'
+}
+
+Table ORG03_RegistryCheck {
+  RegistryCheckKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  PublicRegistryKey NUMBER(2) [not null, note: 'Rejestr']
+  CheckedAt TIMESTAMP [not null, note: 'Kiedy sprawdzono']
+  WasFound NUMBER(1) [not null, note: '1 = rejestr znalazł firmę']
+  ReportedStatusKey NUMBER(2) [note: 'Status podany przez rejestr']
+  ReportedName VARCHAR2(250) [note: 'Nazwa podana przez rejestr']
+  Note: 'Jedno sprawdzenie firmy w jednym rejestrze. Nowe sprawdzenie to nowy wiersz. Szacunek: do 300000000 wierszy.'
+}
+
+Table ORG03_EmployerStatus {
+  EmployerStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa statusu']
+  Note: 'Status firmy w rejestrze. Szacunek: do 20 wierszy.'
+}
+
+Table ORG03_PublicRegistry {
+  PublicRegistryKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PublicRegistryName VARCHAR2(60) [not null, unique, note: 'Nazwa rejestru']
+  IdentifierTypeKey NUMBER(2) [not null, note: 'Po jakim numerze pytamy rejestr']
+  DailyQueryLimit NUMBER(7) [note: 'Ile zapytań dziennie pozwala rejestr']
+  Note: 'Rejestr państwowy, w którym sprawdzamy firmy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG03_MatchMethod {
+  MatchMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  MatchMethodName VARCHAR2(40) [not null, unique, note: 'Nazwa sposobu dopasowania']
+  Note: 'Sposób, w jaki dopasowaliśmy konto do firmy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG03_LinkEvidence {
+  LinkEvidenceKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AccountEmployerLinkKey NUMBER(8) [not null, note: 'Powiązanie']
+  EvidenceTypeKey NUMBER(2) [not null, note: 'Rodzaj dowodu']
+  EvidenceValue VARCHAR2(250) [not null, note: 'Treść dowodu, np. „ten sam NIP w koncie i w KRS”']
+  Note: 'Dowód, na którym opiera się powiązanie. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG03_AccountEmployerLink {
+  AccountEmployerLinkKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerAccountKey NUMBER(7) [not null, note: 'Konto']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  MatchMethodKey NUMBER(2) [not null, note: 'Sposób dopasowania']
+  MatchConfidence NUMBER(3,2) [not null, note: 'Pewność od 0 do 1']
+  LinkedAt TIMESTAMP [not null, note: 'Kiedy połączono']
+  UnlinkedAt TIMESTAMP [note: 'Kiedy cofnięto (puste = obowiązuje)']
+  IsActive NUMBER(1) [not null, note: '1 = powiązanie obowiązuje']
+  Note: 'Powiązanie konta na platformie z firmą z rejestru – przypisanie w czasie; aktywne jest najwyżej jedno na konto. Szacunek: do 10000000 wierszy. Unikalne, gdy IsActive = 1: EmployerAccountKey. Warunek: MatchConfidence BETWEEN 0 AND 1. Warunek: UnlinkedAt IS NULL OR UnlinkedAt >= LinkedAt. Warunek: IsActive = 1 OR UnlinkedAt IS NOT NULL.'
+}
+
+Table ORG03_AgencyClient {
+  AgencyClientKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AgencyEmployerKey NUMBER(7) [not null, note: 'Agencja rekrutacyjna']
+  ClientEmployerKey NUMBER(7) [not null, note: 'Firma, dla której agencja rekrutuje']
+  ValidFrom DATE [not null, note: 'Od kiedy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsActive NUMBER(1) [not null, note: '1 = współpraca trwa']
+  indexes {
+    (AgencyEmployerKey, ClientEmployerKey, ValidFrom) [unique, name: 'ORG03_AgencyClient_UN']
+  }
+  Note: 'Agencja rekrutacyjna i firma, dla której rekrutuje – dwa klucze do tej samej tabeli, przypisanie w czasie. Szacunek: do 500000 wierszy. Unikalne, gdy IsActive = 1: AgencyEmployerKey, ClientEmployerKey. Warunek: AgencyEmployerKey <> ClientEmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsActive = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG03_EvidenceType {
+  EvidenceTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EvidenceTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju dowodu']
+  Note: 'Rodzaj dowodu powiązania. Szacunek: do 20 wierszy.'
+}
+
+Table ORG03_LinkChange {
+  LinkChangeKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AccountEmployerLinkKey NUMBER(8) [not null, note: 'Powiązanie']
+  LinkChangeTypeKey NUMBER(2) [not null, note: 'Co zmieniono']
+  ChangedAt TIMESTAMP [not null, note: 'Kiedy']
+  ChangeReason VARCHAR2(300) [note: 'Dlaczego']
+  SystemUserKey NUMBER(7) [note: 'Kto zmienił (puste = program)']
+  Note: 'Zmiana powiązania – historia połączeń i rozłączeń, z autorem. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG03_LinkChangeType {
+  LinkChangeTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  LinkChangeTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju zmiany']
+  Note: 'Rodzaj zmiany powiązania. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_Country {
+  CountryKey NUMBER(3) [pk, not null]
+  Note: 'Tabela z organizmu 1 – tu pokazany tylko klucz.'
+}
+
+Table ORG02_EmployerAccount {
+  EmployerAccountKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 2 – tu pokazany tylko klucz.'
+}
+
+Table ORG09_SystemUser {
+  SystemUserKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 9 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_03 {
+  ORG03_LegalForm
+  ORG03_PKDClassification
+  ORG03_PKDCode
+  ORG03_EmployerIdentifier
+  ORG03_Employer
+  ORG03_EmployerPKD
+  ORG03_IdentifierType
+  ORG03_RegistryCheck
+  ORG03_EmployerStatus
+  ORG03_PublicRegistry
+  ORG03_MatchMethod
+  ORG03_LinkEvidence
+  ORG03_AccountEmployerLink
+  ORG03_AgencyClient
+  ORG03_EvidenceType
+  ORG03_LinkChange
+  ORG03_LinkChangeType
+}
+
+Ref: ORG03_PKDCode.PKDClassificationKey > ORG03_PKDClassification.PKDClassificationKey
+Ref: ORG03_EmployerIdentifier.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG03_EmployerIdentifier.IdentifierTypeKey > ORG03_IdentifierType.IdentifierTypeKey
+Ref: ORG03_Employer.LegalFormKey > ORG03_LegalForm.LegalFormKey
+Ref: ORG03_Employer.CountryKey > ORG01_Country.CountryKey
+Ref: ORG03_Employer.EmployerStatusKey > ORG03_EmployerStatus.EmployerStatusKey
+Ref: ORG03_EmployerPKD.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG03_EmployerPKD.PKDCodeKey > ORG03_PKDCode.PKDCodeKey
+Ref: ORG03_RegistryCheck.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG03_RegistryCheck.PublicRegistryKey > ORG03_PublicRegistry.PublicRegistryKey
+Ref: ORG03_RegistryCheck.ReportedStatusKey > ORG03_EmployerStatus.EmployerStatusKey
+Ref: ORG03_PublicRegistry.IdentifierTypeKey > ORG03_IdentifierType.IdentifierTypeKey
+Ref: ORG03_LinkEvidence.AccountEmployerLinkKey > ORG03_AccountEmployerLink.AccountEmployerLinkKey
+Ref: ORG03_LinkEvidence.EvidenceTypeKey > ORG03_EvidenceType.EvidenceTypeKey
+Ref: ORG03_AccountEmployerLink.EmployerAccountKey > ORG02_EmployerAccount.EmployerAccountKey
+Ref: ORG03_AccountEmployerLink.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG03_AccountEmployerLink.MatchMethodKey > ORG03_MatchMethod.MatchMethodKey
+Ref: ORG03_AgencyClient.AgencyEmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG03_AgencyClient.ClientEmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG03_LinkChange.AccountEmployerLinkKey > ORG03_AccountEmployerLink.AccountEmployerLinkKey
+Ref: ORG03_LinkChange.LinkChangeTypeKey > ORG03_LinkChangeType.LinkChangeTypeKey
+Ref: ORG03_LinkChange.SystemUserKey > ORG09_SystemUser.SystemUserKey
