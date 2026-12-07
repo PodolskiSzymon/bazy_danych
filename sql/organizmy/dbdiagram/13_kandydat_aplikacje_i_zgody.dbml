@@ -1,0 +1,103 @@
+// Organizm 13: Kandydat, aplikacje i zgody – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG13_CandidatePseudonym {
+  CandidatePseudonymKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma, która nadała pseudonim']
+  PseudonymValue VARCHAR2(64) [not null, note: 'Ciąg znaków od platformy']
+  FirstSeenAt TIMESTAMP [not null, note: 'Kiedy pierwszy raz się pojawił']
+  indexes {
+    (SourcePlatformKey, PseudonymValue) [unique, name: 'ORG13_CandidatePseudonym_UN']
+  }
+  Note: 'Kandydat znany tylko z pseudonimu nadanego przez platformę. Szacunek: do 100000000 wierszy.'
+}
+
+Table ORG13_Application {
+  ApplicationKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CandidatePseudonymKey NUMBER(9) [not null, note: 'Kandydat']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  AppliedAt TIMESTAMP [not null, note: 'Kiedy aplikował']
+  DataDeliveryKey NUMBER(10) [note: 'W której dostawie przyszła informacja']
+  indexes {
+    (CandidatePseudonymKey, JobPostingKey) [unique, name: 'ORG13_Application_UN']
+  }
+  Note: 'Aplikacja kandydata na ogłoszenie, potwierdzona przez platformę. Szacunek: do 1000000000 wierszy.'
+}
+
+Table ORG13_Consent {
+  ConsentKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CandidatePseudonymKey NUMBER(9) [not null, note: 'Kandydat']
+  ConsentTextVersionKey NUMBER(3) [not null, note: 'Treść zgody, którą widział']
+  IsGranted NUMBER(1) [not null, note: '1 = zgoda udzielona, 0 = wycofana']
+  DecidedAt TIMESTAMP [not null, note: 'Kiedy']
+  Note: 'Decyzja kandydata o zgodzie – udzielenie albo wycofanie to nowy wiersz. Szacunek: do 300000000 wierszy.'
+}
+
+Table ORG13_ApplicationStatusChange {
+  ApplicationStatusChangeKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ApplicationKey NUMBER(10) [not null, note: 'Aplikacja']
+  ApplicationStatusKey NUMBER(2) [not null, note: 'Nowy stan']
+  ChangedAt TIMESTAMP [not null, note: 'Kiedy']
+  IsCurrent NUMBER(1) [not null, note: '1 = stan aktualny']
+  Note: 'Zmiana stanu aplikacji – historia; aktualny stan jest jeden. Szacunek: do 5000000000 wierszy. Unikalne, gdy IsCurrent = 1: ApplicationKey.'
+}
+
+Table ORG13_ApplicationStatus {
+  ApplicationStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ApplicationStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu']
+  Note: 'Stan aplikacji. Szacunek: do 20 wierszy.'
+}
+
+Table ORG13_ConsentTextVersion {
+  ConsentTextVersionKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ConsentTypeKey NUMBER(2) [not null, note: 'Na co jest zgoda']
+  VersionLabel VARCHAR2(10) [not null, note: 'Oznaczenie wersji, np. 1.2']
+  ConsentText CLOB [not null, note: 'Pełna treść zgody']
+  ValidFrom DATE [not null, note: 'Od kiedy pokazywana']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja pokazywana teraz']
+  indexes {
+    (ConsentTypeKey, VersionLabel) [unique, name: 'ORG13_ConsentTextVersion_UN']
+  }
+  Note: 'Wersja treści zgody, którą kandydat zobaczył; aktualna jest jedna na rodzaj zgody. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: ConsentTypeKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG13_ConsentType {
+  ConsentTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ConsentTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa zgody']
+  Note: 'Na co kandydat się zgadza. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_SourcePlatform {
+  SourcePlatformKey NUMBER(4) [pk, not null]
+  Note: 'Tabela z organizmu 1 – tu pokazany tylko klucz.'
+}
+
+Table ORG08_JobPosting {
+  JobPostingKey NUMBER(9) [pk, not null]
+  Note: 'Tabela z organizmu 8 – tu pokazany tylko klucz.'
+}
+
+Table ORG04_DataDelivery {
+  DataDeliveryKey NUMBER(10) [pk, not null]
+  Note: 'Tabela z organizmu 4 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_13 {
+  ORG13_CandidatePseudonym
+  ORG13_Application
+  ORG13_Consent
+  ORG13_ApplicationStatusChange
+  ORG13_ApplicationStatus
+  ORG13_ConsentTextVersion
+  ORG13_ConsentType
+}
+
+Ref: ORG13_CandidatePseudonym.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG13_Application.CandidatePseudonymKey > ORG13_CandidatePseudonym.CandidatePseudonymKey
+Ref: ORG13_Application.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG13_Application.DataDeliveryKey > ORG04_DataDelivery.DataDeliveryKey
+Ref: ORG13_Consent.CandidatePseudonymKey > ORG13_CandidatePseudonym.CandidatePseudonymKey
+Ref: ORG13_Consent.ConsentTextVersionKey > ORG13_ConsentTextVersion.ConsentTextVersionKey
+Ref: ORG13_ApplicationStatusChange.ApplicationKey > ORG13_Application.ApplicationKey
+Ref: ORG13_ApplicationStatusChange.ApplicationStatusKey > ORG13_ApplicationStatus.ApplicationStatusKey
+Ref: ORG13_ConsentTextVersion.ConsentTypeKey > ORG13_ConsentType.ConsentTypeKey

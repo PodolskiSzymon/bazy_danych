@@ -17,6 +17,7 @@ from przyklady import ETYKIETY, PRZYKLADY  # noqa: E402
 
 SQL_DIR = os.path.join(ROOT, "sql", "organizmy")
 DM_DIR = os.path.join(SQL_DIR, "data_modeler")  # same CREATE i klucze – do File → Import → DDL File
+DBML_DIR = os.path.join(SQL_DIR, "dbdiagram")  # ten sam model w języku DBML – do wklejenia na dbdiagram.io
 OUT_HTML = os.path.join(ROOT, "web", "organizmy.html")
 
 KIND_LABEL = {
@@ -1118,6 +1119,76 @@ def nav_html():
     return "".join(items)
 
 
+# ───────────── DBML (dbdiagram.io) ─────────────
+def dbml_text(s):
+    return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ") + "'"
+
+
+def dbml_table(t, stub_of=None):
+    """Tabela w DBML; stub = tylko klucz główny tabeli z innego organizmu (jak szara ramka na diagramie)."""
+    cols = t["columns"][:1] if stub_of else t["columns"]
+    single = {u[0] for _, u in t["uqs"] if len(u) == 1}
+    lines = [f'Table {t["sql"]} {{']
+    for i, c in enumerate(cols):
+        opts = ["pk"] if i == 0 else []
+        if not c["null"]:
+            opts.append("not null")
+        if c["name"] in single and not stub_of:
+            opts.append("unique")
+        if not stub_of:
+            opts.append("note: " + dbml_text(c["desc"]))
+        lines.append(f'  {c["name"]} {c["type"].replace(" ", "")} [{", ".join(opts)}]')
+    multi = [(n, u) for n, u in t["uqs"] if len(u) > 1] if not stub_of else []
+    if multi:
+        lines.append("  indexes {")
+        lines += [f'    ({", ".join(u)}) [unique, name: {dbml_text(n)}]' for n, u in multi]
+        lines.append("  }")
+    if stub_of:
+        note = f"Tabela z organizmu {stub_of} – tu pokazany tylko klucz."
+    else:
+        extra = [f"Szacunek: do {t['rows_est']} wierszy."]
+        extra += [f"Unikalne, gdy {cond}: {', '.join(u) or 'jeden wiersz'}." for _, cond, u in t["uxs"]]
+        extra += [f"Warunek: {expr}." for _, expr in t["cks"] if "IN (0, 1)" not in expr]
+        note = t["desc"] + " " + " ".join(extra)
+    lines.append(f"  Note: {dbml_text(note)}")
+    lines.append("}")
+    return "\n".join(lines)
+
+
+def dbml_refs(names, targets, tables):
+    """Klucze obce z tabel `names` do tabel z `targets` (szare ramki pokazują tylko klucz, więc nie mają linii)."""
+    out = []
+    for n in names:
+        t = tables[n]
+        for _, c in t["fks"]:
+            if c["ref"] in targets:
+                r = tables[c["ref"]]
+                out.append(f'Ref: {t["sql"]}.{c["name"]} > {r["sql"]}.{r["columns"][0]["name"]}')
+    return out
+
+
+def dbml_organism(o, tables):
+    """Jeden organizm: jego tabele, szare ramki z innych organizmów i klucze obce."""
+    head = [f"// Organizm {o['id']}: {o['title']} – wklej na https://dbdiagram.io (Ghost-Job Scanner).", ""]
+    own = list(o["own"])
+    body = [dbml_table(tables[n]) for n in own]
+    body += [dbml_table(tables[n], stub_of=tables[n]["org"]) for n in o["stubs"]]
+    group = [f"TableGroup organizm_{o['id']:02d} {{"] + [f"  {tables[n]['sql']}" for n in own] + ["}"]
+    refs = dbml_refs(own, set(own) | set(o["stubs"]), tables)
+    return "\n".join(head + ["\n\n".join(body), "", "\n".join(group), ""] + refs) + "\n"
+
+
+def dbml_all(tables):
+    """Cały model: wszystkie organizmy jako grupy tabel i wszystkie klucze, także między organizmami."""
+    head = ["// Cały model Ghost-Job Scanner – wszystkie organizmy. Wklej na https://dbdiagram.io.", ""]
+    body = [dbml_table(tables[n]) for o in ORGANIZMY for n in o["own"]]
+    groups = []
+    for o in ORGANIZMY:
+        groups += [f"TableGroup organizm_{o['id']:02d} {{"] + [f"  {tables[n]['sql']}" for n in o["own"]] + ["}", ""]
+    refs = dbml_refs([n for o in ORGANIZMY for n in o["own"]], set(tables), tables)
+    return "\n".join(head + ["\n\n".join(body), ""] + groups + refs) + "\n"
+
+
 TABLES = {}
 
 
@@ -1150,6 +1221,15 @@ def main():
     with open(os.path.join(DM_DIR, "wszystkie_organizmy.sql"), "w", encoding="utf-8") as f:
         f.write("-- Cały model naraz: wszystkie organizmy i klucze obce między nimi – do Data Modeler.\n\n"
                 + "\n".join(sql_organism(o, tables, seeds=False) for o in ORGANIZMY) + "\n" + sql_links(tables))
+    os.makedirs(DBML_DIR, exist_ok=True)
+    for old in os.listdir(DBML_DIR):
+        if old.endswith(".dbml"):
+            os.remove(os.path.join(DBML_DIR, old))
+    for o in ORGANIZMY:
+        with open(os.path.join(DBML_DIR, f"{o['id']:02d}_{slug(o['title'])}.dbml"), "w", encoding="utf-8") as f:
+            f.write(dbml_organism(o, tables))
+    with open(os.path.join(DBML_DIR, "wszystkie_organizmy.dbml"), "w", encoding="utf-8") as f:
+        f.write(dbml_all(tables))
     titles = {"opisy": "Opisy organizmów"}
     titles.update({f"o{o['id']}": f"{o['id']}. {o['title']}" for o in ORGANIZMY})
     tpl = open(os.path.join(HERE, "template_organizmy.html"), encoding="utf-8").read()

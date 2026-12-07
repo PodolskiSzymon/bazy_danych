@@ -1,0 +1,273 @@
+// Organizm 1: Źródło danych: platforma, API i endpointy – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG01_PlatformType {
+  PlatformTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PlatformTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju platformy']
+  Note: 'Rodzaj platformy – czym w szerszym kontekście jest źródło ofert. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_PlatformClassification {
+  PlatformClassificationKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  PlatformTypeKey NUMBER(2) [not null, note: 'Rodzaj']
+  IsMainType NUMBER(1) [not null, note: '1 = rodzaj główny, 0 = dodatkowy']
+  indexes {
+    (SourcePlatformKey, PlatformTypeKey) [unique, name: 'ORG01_PlatformClassification_UN']
+  }
+  Note: 'Rodzaj platformy – jedna platforma bywa kilku rodzajów naraz; tabela łącząca platformy z rodzajami. Szacunek: do 10000 wierszy. Unikalne, gdy IsMainType = 1: SourcePlatformKey.'
+}
+
+Table ORG01_SourcePlatform {
+  SourcePlatformKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformName VARCHAR2(50) [not null, unique, note: 'Nazwa platformy, np. pracuj.pl']
+  MainHomePage VARCHAR2(100) [not null, note: 'Adres strony głównej']
+  AddedDate DATE [not null, note: 'Kiedy dodaliśmy platformę jako źródło']
+  Note: 'Platforma, z której pochodzą dane, np. pracuj.pl albo OLX – ta sama tabela co na schemacie z zajęć. Szacunek: do 5000 wierszy.'
+}
+
+Table ORG01_PlatformDomain {
+  PlatformDomainKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  DomainName VARCHAR2(100) [not null, note: 'Domena, np. it.pracuj.pl']
+  IsMainDomain NUMBER(1) [not null, note: '1 = główny adres platformy']
+  ValidFrom DATE [not null, note: 'Od kiedy adres należy do platformy']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = adres aktualny, 0 = już nie']
+  Note: 'Adres, pod którym działa platforma – z historią: adres może przestać działać albo przejść do innej platformy. Szacunek: do 20000 wierszy. Unikalne, gdy IsCurrent = 1: DomainName. Unikalne, gdy IsCurrent = 1 AND IsMainDomain = 1: SourcePlatformKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG01_PlatformMarket {
+  PlatformMarketKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  CountryKey NUMBER(3) [not null, note: 'Kraj']
+  ValidFrom DATE [note: 'Od kiedy platforma działa w tym kraju (puste = nie wiemy)']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = platforma działa tu teraz']
+  Note: 'Kraj, w którym platforma publikuje oferty – przypisanie w czasie: platforma wchodzi do kraju i z niego wychodzi. Szacunek: do 20000 wierszy. Unikalne, gdy IsCurrent = 1: SourcePlatformKey, CountryKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG01_PartnerAgreement {
+  PartnerAgreementKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  AgreementStatusKey NUMBER(2) [not null, note: 'Etap umowy']
+  SignedDate DATE [note: 'Data podpisania']
+  ValidFrom DATE [not null, note: 'Od kiedy obowiązuje']
+  ValidTo DATE [note: 'Do kiedy obowiązuje (puste = bez końca)']
+  IsCurrent NUMBER(1) [not null, note: '1 = etap aktualny']
+  HasDataProcessingAgreement NUMBER(1) [not null, note: '1 = podpisano umowę powierzenia danych osobowych (RODO)']
+  Note: 'Etap umowy o współpracy z platformą. Każdy etap to nowy wiersz, aktualny jest jeden. Szacunek: do 2000 wierszy. Unikalne, gdy IsCurrent = 1: SourcePlatformKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG01_AgreementStatus {
+  AgreementStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AgreementStatusName VARCHAR2(30) [not null, unique, note: 'Nazwa etapu umowy']
+  Note: 'Etap umowy z platformą. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_Country {
+  CountryKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CountryCode CHAR(2) [not null, unique, note: 'Kod kraju ISO 3166, np. PL']
+  CountryName VARCHAR2(60) [not null, note: 'Nazwa kraju']
+  Note: 'Kraj – słownik używany też w organizmach 6 i 8. Szacunek: do 300 wierszy. Warunek: REGEXP_LIKE(CountryCode, \'^[A-Z]{2}$\').'
+}
+
+Table ORG01_APIType {
+  APITypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APITypeName VARCHAR2(20) [not null, unique, note: 'Nazwa rodzaju API']
+  Note: 'Rodzaj API – jak na schemacie z zajęć. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_DataFormat {
+  DataFormatKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  DataFormatName VARCHAR2(15) [not null, unique, note: 'Nazwa formatu']
+  MimeType VARCHAR2(60) [not null, unique, note: 'Typ MIME, np. application/json']
+  Note: 'Format danych – jak na schemacie z zajęć, z typem MIME. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_AuthMethod {
+  AuthMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AuthMethodName VARCHAR2(40) [not null, unique, note: 'Nazwa sposobu uwierzytelnienia']
+  Note: 'Sposób uwierzytelnienia przy połączeniu z API. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_PlatformAPI {
+  PlatformAPIKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma, do której należy API']
+  APITypeKey NUMBER(2) [not null, note: 'Rodzaj API']
+  DataFormatKey NUMBER(2) [not null, note: 'Format domyślny']
+  AuthMethodKey NUMBER(2) [not null, note: 'Jak się uwierzytelniamy']
+  APIDirectionKey NUMBER(1) [not null, note: 'Kto zaczyna przesyłanie danych']
+  PlatformAPIName VARCHAR2(60) [not null, note: 'Nazwa API, np. „Partner API”']
+  DocumentationURL VARCHAR2(200) [note: 'Adres dokumentacji API']
+  Note: 'Kanał wymiany danych z jedną platformą – tabela ze schematu z zajęć, rozszerzona. Szacunek: do 10000 wierszy.'
+}
+
+Table ORG01_APIDirection {
+  APIDirectionKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIDirectionName VARCHAR2(40) [not null, unique, note: 'Nazwa kierunku']
+  Note: 'Kierunek przesyłania danych. Szacunek: do 9 wierszy.'
+}
+
+Table ORG01_APIVersion {
+  APIVersionKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PlatformAPIKey NUMBER(5) [not null, note: 'API, którego to wersja']
+  VersionLabel VARCHAR2(10) [not null, note: 'Oznaczenie wersji, np. v2']
+  ReleaseDate DATE [not null, note: 'Kiedy wersja weszła']
+  RetirementDate DATE [note: 'Kiedy platforma wyłączy tę wersję']
+  IsInUse NUMBER(1) [not null, note: '1 = z tej wersji korzysta teraz nasz program']
+  indexes {
+    (PlatformAPIKey, VersionLabel) [unique, name: 'ORG01_APIVersion_UN']
+  }
+  Note: 'Wersja API. Endpointy różnią się między wersjami, a stare wersje platforma wyłącza. Szacunek: do 30000 wierszy. Unikalne, gdy IsInUse = 1: PlatformAPIKey. Warunek: RetirementDate IS NULL OR RetirementDate >= ReleaseDate.'
+}
+
+Table ORG01_EnvironmentType {
+  EnvironmentTypeKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EnvironmentTypeName VARCHAR2(30) [not null, unique, note: 'Nazwa środowiska']
+  Note: 'Rodzaj środowiska API. Szacunek: do 9 wierszy.'
+}
+
+Table ORG01_APIEnvironment {
+  APIEnvironmentKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIVersionKey NUMBER(5) [not null, note: 'Wersja API']
+  EnvironmentTypeKey NUMBER(1) [not null, note: 'Rodzaj środowiska']
+  BaseURL VARCHAR2(200) [not null, note: 'Adres bazowy, np. https://api.platforma.example/v2']
+  RequestLimitPerMinute NUMBER(6) [note: 'Ile zapytań na minutę pozwala platforma']
+  indexes {
+    (APIVersionKey, EnvironmentTypeKey) [unique, name: 'ORG01_APIEnvironment_UN']
+  }
+  Note: 'Środowisko danej wersji API z własnym adresem i limitem zapytań. Szacunek: do 60000 wierszy.'
+}
+
+Table ORG01_HTTPMethod {
+  HTTPMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  HTTPMethodName VARCHAR2(10) [not null, unique, note: 'Nazwa metody']
+  Note: 'Metoda HTTP endpointu. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_DataSubject {
+  DataSubjectKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  DataSubjectName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju danych']
+  Note: 'Czego dotyczą dane z endpointu – łączy endpointy z dalszymi organizmami. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_APIEndpoint {
+  APIEndpointKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIVersionKey NUMBER(5) [not null, note: 'Wersja API']
+  HTTPMethodKey NUMBER(2) [not null, note: 'Metoda HTTP']
+  DataSubjectKey NUMBER(2) [not null, note: 'Czego dotyczą zwracane dane']
+  EndpointPath VARCHAR2(200) [not null, note: 'Ścieżka, np. /v2/jobs']
+  IsPaginated NUMBER(1) [not null, note: '1 = wyniki są dzielone na strony']
+  EndpointDescription VARCHAR2(300) [note: 'Co robi endpoint']
+  indexes {
+    (APIVersionKey, HTTPMethodKey, EndpointPath) [unique, name: 'ORG01_APIEndpoint_UN']
+  }
+  Note: 'Jedno zapytanie w danej wersji API. Szacunek: do 300000 wierszy.'
+}
+
+Table ORG01_EndpointResponse {
+  EndpointResponseKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  APIEndpointKey NUMBER(6) [not null, note: 'Endpoint']
+  HTTPStatusCode CHAR(3) [not null, note: 'Kod odpowiedzi HTTP, np. 200, 404, 429 – tekst, bo to kod, a nie liczba']
+  DataFormatKey NUMBER(2) [not null, note: 'Format tej odpowiedzi']
+  IsErrorResponse NUMBER(1) [not null, note: '1 = odpowiedź z błędem']
+  ResponseDescription VARCHAR2(200) [note: 'Kiedy pojawia się ta odpowiedź']
+  indexes {
+    (APIEndpointKey, HTTPStatusCode, DataFormatKey) [unique, name: 'ORG01_EndpointResponse_UN']
+  }
+  Note: 'Jedna możliwa odpowiedź endpointu: kod HTTP i format. Szacunek: do 2000000 wierszy. Warunek: REGEXP_LIKE(HTTPStatusCode, \'^[1-5][0-9]{2}$\').'
+}
+
+Table ORG01_FieldDataType {
+  FieldDataTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  FieldDataTypeName VARCHAR2(30) [not null, unique, note: 'Nazwa typu']
+  Note: 'Typ danych pola w odpowiedzi. Szacunek: do 20 wierszy.'
+}
+
+Table ORG01_EndpointData {
+  EndpointDataKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EndpointResponseKey NUMBER(7) [not null, note: 'Odpowiedź, w której jest pole']
+  ParentEndpointDataKey NUMBER(8) [note: 'Pole nadrzędne, gdy pole jest zagnieżdżone']
+  DataName VARCHAR2(50) [not null, note: 'Nazwa pola u platformy, np. salary_from']
+  DataPath VARCHAR2(200) [not null, note: 'Pełna ścieżka pola, np. salary.from']
+  FieldDataTypeKey NUMBER(2) [not null, note: 'Typ danych pola']
+  IsRequired NUMBER(1) [not null, note: '1 = platforma zawsze podaje to pole']
+  ExampleValue VARCHAR2(200) [note: 'Przykładowa wartość']
+  indexes {
+    (EndpointResponseKey, DataPath) [unique, name: 'ORG01_EndpointData_UN']
+  }
+  Note: 'Jedno pole w odpowiedzi endpointu – odpowiednik PlatformAPIData ze schematu z zajęć. Szacunek: do 30000000 wierszy.'
+}
+
+Table ORG01_CanonicalField {
+  CanonicalFieldKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  CanonicalFieldName VARCHAR2(60) [not null, unique, note: 'Nazwa, np. „Wynagrodzenie od”']
+  DataSubjectKey NUMBER(2) [not null, note: 'Czego dotyczy']
+  CanonicalFieldDescription VARCHAR2(300) [note: 'Opis']
+  Note: 'Nasza jedna nazwa danej, niezależna od platformy. Szacunek: do 1000 wierszy.'
+}
+
+Table ORG01_FieldMapping {
+  FieldMappingKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EndpointDataKey NUMBER(8) [not null, note: 'Pole platformy']
+  CanonicalFieldKey NUMBER(4) [not null, note: 'Nasza nazwa']
+  TransformationRule VARCHAR2(300) [note: 'Jak przeliczyć wartość, np. „grosze na złote: /100”']
+  indexes {
+    (EndpointDataKey, CanonicalFieldKey) [unique, name: 'ORG01_FieldMapping_UN']
+  }
+  Note: 'Przypisanie pola platformy do naszej nazwy, z regułą przeliczenia. Szacunek: do 30000000 wierszy.'
+}
+
+TableGroup organizm_01 {
+  ORG01_PlatformType
+  ORG01_PlatformClassification
+  ORG01_SourcePlatform
+  ORG01_PlatformDomain
+  ORG01_PlatformMarket
+  ORG01_PartnerAgreement
+  ORG01_AgreementStatus
+  ORG01_Country
+  ORG01_APIType
+  ORG01_DataFormat
+  ORG01_AuthMethod
+  ORG01_PlatformAPI
+  ORG01_APIDirection
+  ORG01_APIVersion
+  ORG01_EnvironmentType
+  ORG01_APIEnvironment
+  ORG01_HTTPMethod
+  ORG01_DataSubject
+  ORG01_APIEndpoint
+  ORG01_EndpointResponse
+  ORG01_FieldDataType
+  ORG01_EndpointData
+  ORG01_CanonicalField
+  ORG01_FieldMapping
+}
+
+Ref: ORG01_PlatformClassification.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PlatformClassification.PlatformTypeKey > ORG01_PlatformType.PlatformTypeKey
+Ref: ORG01_PlatformDomain.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PlatformMarket.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PlatformMarket.CountryKey > ORG01_Country.CountryKey
+Ref: ORG01_PartnerAgreement.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PartnerAgreement.AgreementStatusKey > ORG01_AgreementStatus.AgreementStatusKey
+Ref: ORG01_PlatformAPI.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG01_PlatformAPI.APITypeKey > ORG01_APIType.APITypeKey
+Ref: ORG01_PlatformAPI.DataFormatKey > ORG01_DataFormat.DataFormatKey
+Ref: ORG01_PlatformAPI.AuthMethodKey > ORG01_AuthMethod.AuthMethodKey
+Ref: ORG01_PlatformAPI.APIDirectionKey > ORG01_APIDirection.APIDirectionKey
+Ref: ORG01_APIVersion.PlatformAPIKey > ORG01_PlatformAPI.PlatformAPIKey
+Ref: ORG01_APIEnvironment.APIVersionKey > ORG01_APIVersion.APIVersionKey
+Ref: ORG01_APIEnvironment.EnvironmentTypeKey > ORG01_EnvironmentType.EnvironmentTypeKey
+Ref: ORG01_APIEndpoint.APIVersionKey > ORG01_APIVersion.APIVersionKey
+Ref: ORG01_APIEndpoint.HTTPMethodKey > ORG01_HTTPMethod.HTTPMethodKey
+Ref: ORG01_APIEndpoint.DataSubjectKey > ORG01_DataSubject.DataSubjectKey
+Ref: ORG01_EndpointResponse.APIEndpointKey > ORG01_APIEndpoint.APIEndpointKey
+Ref: ORG01_EndpointResponse.DataFormatKey > ORG01_DataFormat.DataFormatKey
+Ref: ORG01_EndpointData.EndpointResponseKey > ORG01_EndpointResponse.EndpointResponseKey
+Ref: ORG01_EndpointData.ParentEndpointDataKey > ORG01_EndpointData.EndpointDataKey
+Ref: ORG01_EndpointData.FieldDataTypeKey > ORG01_FieldDataType.FieldDataTypeKey
+Ref: ORG01_CanonicalField.DataSubjectKey > ORG01_DataSubject.DataSubjectKey
+Ref: ORG01_FieldMapping.EndpointDataKey > ORG01_EndpointData.EndpointDataKey
+Ref: ORG01_FieldMapping.CanonicalFieldKey > ORG01_CanonicalField.CanonicalFieldKey

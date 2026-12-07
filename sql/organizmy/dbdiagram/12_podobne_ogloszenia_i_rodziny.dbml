@@ -1,0 +1,105 @@
+// Organizm 12: Podobne ogłoszenia i rodziny – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+
+Table ORG12_SimilarityType {
+  SimilarityTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SimilarityTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju powtórki']
+  Note: 'Rodzaj powtórki. Szacunek: do 20 wierszy.'
+}
+
+Table ORG12_SimilarityMethod {
+  SimilarityMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SimilarityMethodName VARCHAR2(60) [not null, unique, note: 'Nazwa metody']
+  Note: 'Metoda liczenia podobieństwa – nazwa wybierana z listy. Szacunek: do 20 wierszy.'
+}
+
+Table ORG12_SimilarityMethodVersion {
+  SimilarityMethodVersionKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SimilarityMethodKey NUMBER(2) [not null, note: 'Metoda']
+  VersionLabel VARCHAR2(20) [not null, note: 'Wersja, np. 1.0']
+  ValidFrom DATE [not null, note: 'Od kiedy używana']
+  ValidTo DATE [note: 'Do kiedy (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = wersja używana teraz']
+  indexes {
+    (SimilarityMethodKey, VersionLabel) [unique, name: 'ORG12_SimilarityMethodVersion_UN']
+  }
+  Note: 'Wersja metody liczenia podobieństwa – z jednej wersji każdej metody korzystamy teraz. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: SimilarityMethodKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+}
+
+Table ORG12_SimilarityPair {
+  SimilarityPairKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  FirstJobPostingKey NUMBER(9) [not null, note: 'Pierwsze ogłoszenie (wcześniejsze)']
+  SecondJobPostingKey NUMBER(9) [not null, note: 'Drugie ogłoszenie']
+  SimilarityTypeKey NUMBER(2) [not null, note: 'Rodzaj powtórki']
+  SimilarityMethodVersionKey NUMBER(3) [not null, note: 'Metoda w konkretnej wersji']
+  SimilarityScore NUMBER(4,3) [not null, note: 'Podobieństwo od 0 do 1']
+  DetectedAt TIMESTAMP [not null, note: 'Kiedy wykryto']
+  indexes {
+    (FirstJobPostingKey, SecondJobPostingKey, SimilarityMethodVersionKey) [unique, name: 'ORG12_SimilarityPair_UN']
+  }
+  Note: 'Para podobnych ogłoszeń – dwa klucze obce do tej samej tabeli. Szacunek: do 2000000000 wierszy. Warunek: FirstJobPostingKey < SecondJobPostingKey. Warunek: SimilarityScore BETWEEN 0 AND 1.'
+}
+
+Table ORG12_FamilyMember {
+  FamilyMemberKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PostingFamilyKey NUMBER(8) [not null, note: 'Rodzina']
+  JobPostingKey NUMBER(9) [not null, note: 'Ogłoszenie']
+  AddedAt TIMESTAMP [not null, note: 'Kiedy dołączono do rodziny']
+  RemovedAt TIMESTAMP [note: 'Kiedy przeniesiono do innej rodziny (puste = nadal)']
+  IsCurrent NUMBER(1) [not null, note: '1 = członkostwo aktualne']
+  Note: 'Ogłoszenie w rodzinie – przypisanie w czasie; w danej chwili ogłoszenie jest najwyżej w jednej rodzinie. Szacunek: do 100000000 wierszy. Unikalne, gdy IsCurrent = 1: JobPostingKey. Warunek: RemovedAt IS NULL OR RemovedAt >= AddedAt. Warunek: IsCurrent = 1 OR RemovedAt IS NOT NULL.'
+}
+
+Table ORG12_PostingFamily {
+  PostingFamilyKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Firma']
+  FamilyLabel VARCHAR2(200) [not null, note: 'Opis stanowiska, np. „Księgowa, Kraków”']
+  FirstSeenDate DATE [not null, note: 'Pierwsza publikacja']
+  LastSeenDate DATE [not null, note: 'Ostatnia publikacja']
+  Note: 'Rodzina ogłoszeń – to samo stanowisko jednej firmy w czasie. Szacunek: do 30000000 wierszy. Warunek: LastSeenDate >= FirstSeenDate.'
+}
+
+Table ORG12_FamilyLifecycle {
+  FamilyLifecycleKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  PostingFamilyKey NUMBER(8) [not null, note: 'Rodzina']
+  CalculatedOn DATE [not null, note: 'Dzień obliczenia']
+  PublicationCount NUMBER(4) [not null, note: 'Ile razy publikowano']
+  VisibleDays NUMBER(5) [not null, note: 'Ile dni łącznie było widoczne']
+  GapCount NUMBER(4) [not null, note: 'Ile razy znikało i wracało']
+  RefreshCount NUMBER(5) [not null, note: 'Ile razy odświeżano']
+  PlatformCount NUMBER(3) [not null, note: 'Na ilu platformach']
+  SeniorityVariantCount NUMBER(2) [not null, note: 'Ile różnych poziomów stanowiska']
+  indexes {
+    (PostingFamilyKey, CalculatedOn) [unique, name: 'ORG12_FamilyLifecycle_UN']
+  }
+  Note: 'Historia rodziny policzona na dany dzień. Szacunek: do 1000000000 wierszy. Warunek: PublicationCount >= 0 AND VisibleDays >= 0 AND GapCount >= 0 AND RefreshCount >= 0 AND PlatformCount >= 0 AND SeniorityVariantCount >= 0.'
+}
+
+Table ORG08_JobPosting {
+  JobPostingKey NUMBER(9) [pk, not null]
+  Note: 'Tabela z organizmu 8 – tu pokazany tylko klucz.'
+}
+
+Table ORG06_Employer {
+  EmployerKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
+}
+
+TableGroup organizm_12 {
+  ORG12_SimilarityType
+  ORG12_SimilarityMethod
+  ORG12_SimilarityMethodVersion
+  ORG12_SimilarityPair
+  ORG12_FamilyMember
+  ORG12_PostingFamily
+  ORG12_FamilyLifecycle
+}
+
+Ref: ORG12_SimilarityMethodVersion.SimilarityMethodKey > ORG12_SimilarityMethod.SimilarityMethodKey
+Ref: ORG12_SimilarityPair.FirstJobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG12_SimilarityPair.SecondJobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG12_SimilarityPair.SimilarityTypeKey > ORG12_SimilarityType.SimilarityTypeKey
+Ref: ORG12_SimilarityPair.SimilarityMethodVersionKey > ORG12_SimilarityMethodVersion.SimilarityMethodVersionKey
+Ref: ORG12_FamilyMember.PostingFamilyKey > ORG12_PostingFamily.PostingFamilyKey
+Ref: ORG12_FamilyMember.JobPostingKey > ORG08_JobPosting.JobPostingKey
+Ref: ORG12_PostingFamily.EmployerKey > ORG06_Employer.EmployerKey
+Ref: ORG12_FamilyLifecycle.PostingFamilyKey > ORG12_PostingFamily.PostingFamilyKey
