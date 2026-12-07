@@ -271,7 +271,7 @@ COMMENT ON TABLE ORG01_APIEnvironment IS 'Środowisko danej wersji API z własny
 COMMENT ON COLUMN ORG01_APIEnvironment.APIEnvironmentKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG01_APIEnvironment.APIVersionKey IS 'Wersja API';
 COMMENT ON COLUMN ORG01_APIEnvironment.EnvironmentTypeKey IS 'Rodzaj środowiska';
-COMMENT ON COLUMN ORG01_APIEnvironment.BaseURL IS 'Adres bazowy, np. https://api.platforma.example/v2';
+COMMENT ON COLUMN ORG01_APIEnvironment.BaseURL IS 'Adres bazowy bez wersji, np. https://api.platforma.example – wersja jest w ścieżce endpointu';
 COMMENT ON COLUMN ORG01_APIEnvironment.RequestLimitPerMinute IS 'Ile zapytań na minutę pozwala platforma';
 
 COMMENT ON TABLE ORG01_HTTPMethod IS 'Metoda HTTP endpointu.';

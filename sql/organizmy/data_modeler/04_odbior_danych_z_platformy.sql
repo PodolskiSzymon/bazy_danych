@@ -18,6 +18,7 @@ CREATE TABLE ORG04_DeliveryStatus (
 CREATE TABLE ORG04_DataDelivery (
     DataDeliveryKey    NUMBER(10)  NOT NULL,
     APIEndpointKey     NUMBER(6)   NOT NULL,
+    APIEnvironmentKey  NUMBER(5)   NOT NULL,
     DeliveryModeKey    NUMBER(2)   NOT NULL,
     DeliveryStatusKey  NUMBER(2)   NOT NULL,
     StartedAt          TIMESTAMP   NOT NULL,
@@ -60,6 +61,7 @@ COMMENT ON COLUMN ORG04_DeliveryStatus.DeliveryStatusName IS 'Nazwa wyniku';
 COMMENT ON TABLE ORG04_DataDelivery IS 'Jedna dostawa danych jednym endpointem.';
 COMMENT ON COLUMN ORG04_DataDelivery.DataDeliveryKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG04_DataDelivery.APIEndpointKey IS 'Którym endpointem przyszły dane';
+COMMENT ON COLUMN ORG04_DataDelivery.APIEnvironmentKey IS 'Którym środowiskiem (testowym czy produkcyjnym) pobraliśmy dane';
 COMMENT ON COLUMN ORG04_DataDelivery.DeliveryModeKey IS 'Sposób dostawy';
 COMMENT ON COLUMN ORG04_DataDelivery.DeliveryStatusKey IS 'Wynik dostawy';
 COMMENT ON COLUMN ORG04_DataDelivery.StartedAt IS 'Początek';

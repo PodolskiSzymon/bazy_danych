@@ -92,6 +92,7 @@ INSERT INTO ORG17_MeasureUnit (MeasureUnitKey, MeasureUnitName, MeasureUnitSymbo
 INSERT INTO ORG17_MeasureUnit (MeasureUnitKey, MeasureUnitName, MeasureUnitSymbol) VALUES (2, 'dzień', 'dni');
 INSERT INTO ORG17_MeasureUnit (MeasureUnitKey, MeasureUnitName, MeasureUnitSymbol) VALUES (3, 'liczba', NULL);
 INSERT INTO ORG17_MeasureUnit (MeasureUnitKey, MeasureUnitName, MeasureUnitSymbol) VALUES (4, 'liczba na 100 aplikacji', '/100');
+INSERT INTO ORG17_MeasureUnit (MeasureUnitKey, MeasureUnitName, MeasureUnitSymbol) VALUES (5, 'godzina', 'h');
 INSERT INTO ORG17_SignalType (SignalTypeKey, SignalTypeName, SignalGroupKey, MeasureUnitKey, HigherIsBetter, SignalDescription) VALUES (1, 'Odsetek ogłoszeń będących powtórkami', 1, 1, 0, NULL);
 INSERT INTO ORG17_SignalType (SignalTypeKey, SignalTypeName, SignalGroupKey, MeasureUnitKey, HigherIsBetter, SignalDescription) VALUES (2, 'Średnia liczba publikacji jednego stanowiska', 1, 3, 0, NULL);
 INSERT INTO ORG17_SignalType (SignalTypeKey, SignalTypeName, SignalGroupKey, MeasureUnitKey, HigherIsBetter, SignalDescription) VALUES (3, 'Zatrudnienia na 100 aplikacji', 2, 4, 1, NULL);

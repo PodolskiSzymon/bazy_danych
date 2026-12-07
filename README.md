@@ -16,8 +16,8 @@ Etap obecny: **model tabel** – po uwagach prowadzącego zaczynamy od źródła
 | `docs/mapa-warstw.txt` | Mapa jako czysty tekst z identyfikatorami (np. `W3-P7`) – do wspólnego pliku z poprawkami |
 | `docs/img/` | Obrazy: cała struktura, każda warstwa, DFD poziomu 1, droga zgłoszenia |
 | `web/index.html` | Klikalna mapa: cała struktura → warstwa → szczegóły kafelka (otwórz w przeglądarce) |
-| `web/organizmy.html` | **Model tabel**: 17 organizmów (131 tabel) od platformy źródłowej do Trust Score i użytkowników systemu – diagramy jak w Data Modeler, opisy kolumn, szacunek liczby wierszy, przykład na danych przy każdej tabeli, warianty, pytania do prowadzącego, SQL, lista zmian po uwagach prowadzącego. Widok **Opisy** (`organizmy.html#opisy`): każdy organizm opisany prostym językiem i krótko dla technicznych – do czytania i druku |
-| `sql/organizmy/` | Skrypty Oracle: jeden plik na organizm (`01_…`, `04_…` – `19_…`), połączenia między organizmami (`99_…`) `usun_wszystkie_tabele.sql` i `przyklady_danych.sql` (wiersze z przykładów na stronie); w `data_modeler/` te same tabele bez przykładowych wierszy – do importu w Data Modeler; w `dbdiagram/` ten sam model w języku DBML – do wklejenia na dbdiagram.io |
+| `web/organizmy.html` | **Model tabel**: 23 organizmy (175 tabel) – od platformy źródłowej przez Trust Score do moderacji, RODO, zaplecza i dziennika audytu – diagramy jak w Data Modeler, opisy kolumn, szacunek liczby wierszy, przykład na danych przy każdej tabeli, warianty, pytania do prowadzącego, SQL, lista zmian po uwagach prowadzącego. Widok **Opisy** (`organizmy.html#opisy`): każdy organizm opisany prostym językiem i krótko dla technicznych – do czytania i druku |
+| `sql/organizmy/` | Skrypty Oracle: jeden plik na organizm (`01_…`, `04_…` – `25_…`), połączenia między organizmami (`99_…`) `usun_wszystkie_tabele.sql` i `przyklady_danych.sql` (wiersze z przykładów na stronie); w `data_modeler/` te same tabele bez przykładowych wierszy – do importu w Data Modeler; w `dbdiagram/` ten sam model w języku DBML – do wklejenia na dbdiagram.io |
 | `narzedzia/` | Źródło treści (`data.py`, `organizmy.py`, `opisy_organizmow.py`, `przyklady.py`) i generatory stron, rysunków oraz SQL |
 
 ## Model tabel – organizmy
@@ -35,10 +35,10 @@ Konwencja jak na schemacie z zajęć: tabele po angielsku w PascalCase (`SourceP
 | B. Firma | 5 Konto firmy na platformie · 6 Firma w rejestrach publicznych · 7 Powiązanie kont z firmą |
 | C. Ogłoszenie | 8 Ogłoszenie i miejsce pracy · 9 Warunki zatrudnienia · 10 Wymagania i obowiązki · 11 Historia i treść ogłoszenia · 12 Podobne ogłoszenia i rodziny |
 | D. Kandydat i zgłoszenia | 13 Kandydat, aplikacje i zgody · 14 Zgłoszenie wyniku rekrutacji · 15 Weryfikacja zgłoszenia · 16 Wykrywanie nadużyć |
-| E. Ocena firmy | 17 Sygnały o firmie · 18 Trust Score i publikacja |
-| F. Zaplecze systemu | 19 Użytkownicy systemu i role |
+| E. Ocena firmy | 17 Sygnały o firmie · 18 Trust Score i publikacja · 22 Odznaka przy ofercie i raporty publiczne |
+| F. Obsługa i zaplecze systemu | 19 Użytkownicy systemu i role · 20 Moderacja i odwołania firm · 21 Wnioski RODO · 23 Programy, parametry i kolejka zleceń · 24 Zapytania do AI: pamięć i koszty · 25 Dziennik audytu |
 
-Jeszcze nierozpisane (po uwagach prowadzącego, tym samym sposobem): moderacja i odwołania, wnioski RODO, odznaka i raporty publiczne, dziennik audytu, parametry i harmonogram, pamięć zapytań do AI.
+Cała mapa warstw jest rozpisana: zbiory warstw 5 i 6 (odwołania i decyzje moderatorów, wnioski RODO, odznaka i raporty, parametry, harmonogram i kolejka zleceń, pamięć i koszty AI, dziennik audytu) mają tabele w organizmach 20–25. Nowe pojęcie w tych organizmach to **łuk**: kilka kluczy obcych, z których wypełniony jest dokładnie jeden (np. sprawa moderatora dotyczy odwołania albo alertu) – pilnuje tego CHECK.
 
 ### Zmiany po uwagach prowadzącego (omówienie projektu przychodni)
 
@@ -55,7 +55,7 @@ Pełna lista z tabelami, których dotyczy: `web/organizmy.html#opisy/wnioski`.
 
 **Opisy organizmów** – widok „Opisy” na stronie (`web/organizmy.html#opisy`) i blok „Opis organizmu” w każdym organizmie. Każdy organizm jest opisany dwa razy: *dla każdego* (o czym jest, przykład, każda tabela prostym językiem; przez wszystkie organizmy idzie jeden zmyślony przykład firmy „Przykład Logistyka”) i *dla technicznych* (relacje, decyzje projektowe i ich skutki, czego baza jeszcze nie pilnuje, zależności między organizmami). Teksty są w `narzedzia/opisy_organizmow.py`; relacje i liczby generator wylicza sam. Pod opisem każdej tabeli jest **przykład na danych**: mała tabelka z wierszami i wyjaśnienie, co z nich wynika. Wszystkie przykłady to jeden spójny zestaw (`narzedzia/przyklady.py`) – ta sama firma, ogłoszenie i kandydat we wszystkich organizmach, a numer klucza obcego ma obok podpis, np. `1 (pracuj.pl)`. Zestaw jest też w `sql/organizmy/przyklady_danych.sql` i został wstawiony do testowej bazy Oracle razem ze wszystkimi kluczami i warunkami (bez błędów).
 
-Wszystkie skrypty z `sql/organizmy/` zostały uruchomione w testowej bazie Oracle AI Database 26ai (131 tabel, 160 kluczy obcych razem z plikiem 99, 25 indeksów „jeden aktualny”, bez błędów; sprawdziliśmy też, że baza odrzuca złe dane, np. drugi aktualny etap umowy albo flagę 2) i są założone we wspólnej bazie Oracle Cloud (bez pliku 99). Można je uruchomić w SQL Developer (VS Code albo przeglądarka).
+Wszystkie skrypty z `sql/organizmy/` zostały uruchomione w testowej bazie Oracle AI Database 26ai: 175 tabel, 228 kluczy obcych razem z plikiem 99, 153 warunki CHECK, 33 indeksy „jeden aktualny” i 782 wiersze (startowe i z przykładów), bez błędów; 105 testów sprawdza, że baza odrzuca złe dane, np. drugi aktualny etap umowy, flagę 2 albo sprawę moderatora bez obiektu. Kolejność wgrywania: pliki 01–25, potem 99 (klucze między organizmami), potem `przyklady_danych.sql`. Można je uruchomić w SQL Developer (VS Code albo przeglądarka).
 
 ### Diagram w Oracle Data Modeler (jak na zajęciach)
 

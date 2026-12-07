@@ -17,6 +17,8 @@ mają domenę .example, bo też są wymyślone.
 """
 from datetime import datetime, timedelta
 
+from organizmy import program  # numer programu z mapy warstw, np. program("importer-ogloszen")
+
 PRZYKLADY = {}
 
 
@@ -54,6 +56,16 @@ ETYKIETY = {
     "ScoringMethod": "wersja {MethodVersion}",
     "TrustScore": "wynik {ScoreValue}",
     "SystemUser": "{DisplayName}",
+    "Appeal": "", "AppealAttachment": "{FileName}", "ModerationCase": "", "CaseFile": "", "CaseAssignment": "",
+    "ModeratorDecision": "",
+    "PrivacyRequest": "{PrivacyRequestTypeKey>}", "PrivacyRequestScope": "{DataCategoryKey>}", "PrivacyAction": "",
+    "BadgeViewDaily": "", "PublicReport": "{ReportTitle}", "PublicReportVersion": "wersja {VersionNumber}",
+    "ReportFigure": "",
+    "ParameterValue": "", "JobSchedule": "{CronExpression}", "JobRun": "{StartedAt}", "TaskQueueItem": "{TaskTypeKey>}",
+    "SystemAlert": "",
+    "AIModelPrice": "", "PromptVersion": "{PromptName} {VersionLabel}", "AIResponseCache": "", "AIUsageLog": "",
+    "AIBudget": "",
+    "UserSession": "", "AuditEntry": "",
 }
 
 
@@ -92,13 +104,15 @@ p("PlatformMarket", "Przykład na danych – w jakich krajach działają dwie pl
 p("PartnerAgreement", "Przykład na danych – trzy etapy umowy z pracuj.pl:",
   "Tak jak w przykładzie prowadzącego z lekarzem, który przechodzi między klinikami: dwa wiersze są zamknięte (flaga 0 "
   "i data końca), jeden jest aktualny (flaga 1). Starych etapów nie usuwamy. Gdyby ktoś chciał dać flagę 1 drugiemu "
-  "wierszowi pracuj.pl, baza tego nie przyjmie. Umowę powierzenia danych (`HasDataProcessingAgreement` = 1) "
-  "podpisaliśmy przed pilotażem, bo od pilotażu dostajemy pseudonimy kandydatów.",
+  "wierszowi pracuj.pl, baza tego nie przyjmie. Flaga `HasDataProcessingAgreement` mówi, czy na danym etapie mamy "
+  "umowę powierzenia danych osobowych (wymaga jej RODO, gdy dane o ludziach naprawdę płyną). W negocjacjach dane nie "
+  "płyną, więc jest 0. Pilotaż to już prawdziwe dane – aplikacje z pseudonimami kandydatów – dlatego umowę podpisaliśmy "
+  "30 października, dzień przed pilotażem (`SignedDate`), i od pilotażu flaga ma 1.",
   wiersze=[(1, 1, 1, None, "2026-10-01", "2026-10-31", 0, 0),
            (2, 1, 2, "2026-10-30", "2026-11-01", "2026-12-31", 0, 1),
            (3, 1, 3, "2026-12-20", "2027-01-01", None, 1, 1)],
-  pokaz=["PartnerAgreementKey", "SourcePlatformKey", "AgreementStatusKey", "ValidFrom", "ValidTo", "IsCurrent",
-         "HasDataProcessingAgreement"])
+  pokaz=["PartnerAgreementKey", "SourcePlatformKey", "AgreementStatusKey", "SignedDate", "ValidFrom", "ValidTo",
+         "IsCurrent", "HasDataProcessingAgreement"])
 p("AgreementStatus", "Przykład na danych – lista etapów umowy:",
   "Historia umowy z pracuj.pl (`PartnerAgreement`) używa trzech pierwszych: 1 – Negocjacje, 2 – Pilotaż, 3 – Aktywna. "
   "Gdy umowa zostanie zawieszona, powstanie nowy wiersz z etapem 4, a etap 3 dostanie datę końca.")
@@ -135,13 +149,15 @@ p("APIVersion", "Przykład na danych – wersje obu kanałów:",
            (3, 2, "1.0", "2024-05-01", None, 1)])
 p("EnvironmentType", "Przykład na danych – oba rodzaje środowisk:",
   "Wersja v2 API pracuj.pl ma oba środowiska (`APIEnvironment`): testowe (1) i produkcyjne (2).")
-p("APIEnvironment", "Przykład na danych – środowiska wersji API pracuj.pl (adresy są wymyślone):",
-  "Wersja v2 ma osobny adres testowy i produkcyjny, każdy z własnym limitem zapytań na minutę. Wersja v1 ma już tylko "
-  "środowisko produkcyjne. Para „wersja – rodzaj środowiska” nie może się powtórzyć: drugiego środowiska "
-  "produkcyjnego dla v2 baza nie przyjmie.",
-  wiersze=[(1, 2, 1, "https://sandbox.api.pracuj.example/v2", 60),
-           (2, 2, 2, "https://api.pracuj.example/v2", 600),
-           (3, 1, 2, "https://api.pracuj.example/v1", 300)])
+p("APIEnvironment", "Przykład na danych – środowiska wersji API (adresy są wymyślone):",
+  "Wersja v2 ma osobny adres testowy i produkcyjny, każdy z własnym limitem zapytań na minutę. W adresie nie ma numeru "
+  "wersji – jest w ścieżce endpointu, więc pełny adres to adres bazowy i ścieżka, np. https://api.pracuj.example + "
+  "/v2/jobs. Para „wersja – rodzaj środowiska” nie może się powtórzyć: drugiego środowiska produkcyjnego dla v2 baza "
+  "nie przyjmie. Każda dostawa danych zapisuje, którego środowiska użyła (organizm 4).",
+  wiersze=[(1, 2, 1, "https://sandbox.api.pracuj.example", 60),
+           (2, 2, 2, "https://api.pracuj.example", 600),
+           (3, 1, 2, "https://api.pracuj.example", 300),
+           (4, 3, 2, "https://rss.olx.example", None)])
 p("HTTPMethod", "Przykład na danych – lista metod:",
   "Endpointy z przykładu (`APIEndpoint`) to głównie GET – pobranie danych. Prośba o przypomnienie dla kandydata to "
   "POST – wysłanie danych do platformy.")
@@ -206,13 +222,15 @@ p("DeliveryStatus", "Przykład na danych – lista wyników dostawy:",
 p("DataDelivery", "Przykład na danych – cztery dostawy z pracuj.pl:",
   "Dostawa 1 to poranne pobranie ogłoszeń: przyszło 120 rekordów, przyjęliśmy 118. Dostawa 2 godzinę później się nie "
   "udała (za dużo zapytań) – też ją zapisujemy, żeby wiedzieć, że wtedy nie mamy danych. Dostawy 3 i 4 to aplikacje "
-  "kandydatów. Baza nie przyjmie więcej przyjętych rekordów niż otrzymanych ani końca przed początkiem.",
-  wiersze=[(1, 1, 1, 3, "2026-11-03 06:00", "2026-11-03 06:02", 120, 118),
-           (2, 1, 1, 4, "2026-11-03 07:00", "2026-11-03 07:00", 0, 0),
-           (3, 3, 1, 2, "2026-11-04 19:00", "2026-11-04 19:01", 35, 35),
-           (4, 3, 1, 2, "2026-11-05 19:00", "2026-11-05 19:01", 28, 28)],
-  pokaz=["DataDeliveryKey", "APIEndpointKey", "DeliveryStatusKey", "StartedAt", "FinishedAt", "RecordsReceived",
-         "RecordsAccepted"])
+  "kandydatów. Wszystkie przyszły ze środowiska produkcyjnego wersji v2 (`APIEnvironmentKey` = 2) – dane z "
+  "testowego miałyby 1 i nie wymieszałyby się z prawdziwymi. Baza nie przyjmie więcej przyjętych rekordów niż "
+  "otrzymanych ani końca przed początkiem.",
+  wiersze=[(1, 1, 2, 1, 3, "2026-11-03 06:00", "2026-11-03 06:02", 120, 118),
+           (2, 1, 2, 1, 4, "2026-11-03 07:00", "2026-11-03 07:00", 0, 0),
+           (3, 3, 2, 1, 2, "2026-11-04 19:00", "2026-11-04 19:01", 35, 35),
+           (4, 3, 2, 1, 2, "2026-11-05 19:00", "2026-11-05 19:01", 28, 28)],
+  pokaz=["DataDeliveryKey", "APIEndpointKey", "APIEnvironmentKey", "DeliveryStatusKey", "StartedAt", "FinishedAt",
+         "RecordsReceived", "RecordsAccepted"])
 p("RawRecord", "Przykład na danych – cztery surowe rekordy (treść i skrót skrócone):",
   "Rekord 1 to ogłoszenie „Magazynier/ka” firmy Przykład Logistyka. Rekordom 2 i 3 brakuje wymaganych pól – i tak je "
   "zapisujemy, a błędy są w `DeliveryError`. Po skrócie treści (`PayloadHash`) program poznaje, że platforma "
@@ -683,7 +701,8 @@ p("SignalType", "Przykład na danych – lista sygnałów:",
   pokaz=["SignalTypeKey", "SignalTypeName", "SignalGroupKey", "MeasureUnitKey", "HigherIsBetter"])
 p("MeasureUnit", "Przykład na danych – lista jednostek:",
   "Odsetek powtórek jest w procentach (1), wiek firmy w dniach (2), a zgłoszenia ciszy – na 100 aplikacji (4). "
-  "Jednostkę wybieramy z listy, więc nie będzie „%” obok „procent” i „proc.”.")
+  "Z tej samej listy korzystają ustawienia systemu (organizm 23) – dla nich jest też godzina (5). Jednostkę wybieramy "
+  "z listy, więc nie będzie „%” obok „procent” i „proc.”.")
 
 # ───────────── 18. Trust Score i publikacja ─────────────
 p("ScoringMethodType", "Przykład na danych – oba rodzaje metody:",
@@ -720,24 +739,267 @@ p("PublicationStatus", "Przykład na danych – lista stanów publikacji:",
 p("Role", "Przykład na danych – cała lista ról:",
   "Rolę wybieramy z listy, więc literówka nie zrobi z jednej roli dwóch. Moderator z przykładu (`UserRole`) ma role 2 "
   "i 3, a osoba z działu HR firmy Przykład Logistyka – rolę 5. Nowa rola, np. „audytor”, to jeden nowy wiersz.")
-p("UserRole", "Przykład na danych – role trzech osób:",
+p("UserRole", "Przykład na danych – role pięciu osób:",
   "Pierwsza osoba ma dwie role naraz, więc rola nie może być jedną kolumną w tabeli kont. Stażysta miał rolę analityka "
   "tylko w październiku: wiersz ma datę końca i flagę 0, a nie został usunięty. Tej samej roli nie da się dać jednej "
   "osobie drugi raz jako aktualnej.",
   wiersze=[(1, 1, 2, "2026-11-01", None, 1),
            (2, 1, 3, "2026-12-01", None, 1),
            (3, 2, 5, "2026-12-10", None, 1),
-           (4, 3, 3, "2026-10-01", "2026-10-31", 0)])
-p("SystemUser", "Przykład na danych – trzy konta (skrót hasła skrócony):",
+           (4, 3, 3, "2026-10-01", "2026-10-31", 0),
+           (5, 4, 4, "2026-10-20", None, 1),
+           (6, 5, 1, "2026-10-01", None, 1)])
+p("SystemUser", "Przykład na danych – pięć kont (skrót hasła skrócony):",
   "Zamiast hasła zapisujemy tylko jego skrót. Osoba z HR loguje się przez zewnętrzny system, więc skrótu hasła nie ma. "
   "Konto stażysty jest wyłączone (flaga 0 i data wyłączenia), ale nie usunięte, bo są z nim związane jego wcześniejsze "
   "działania. Ten sam login może być tylko raz.",
   wiersze=[(1, "moderator1@ghostjob.example", "Moderator 1", "$2b$12$Qx…", "2026-10-25 09:00", 1, None),
            (2, "hr@przyklad-logistyka.example", "Dział HR Przykład Logistyka", None, "2026-12-10 11:00", 1, None),
            (3, "stazysta@ghostjob.example", "Stażysta – analiza danych", "$2b$12$Lm…", "2026-10-01 09:00", 0,
-            "2026-10-31 17:00")])
+            "2026-10-31 17:00"),
+           (4, "iod@ghostjob.example", "Inspektor ochrony danych", "$2b$12$Vn…", "2026-10-20 09:00", 1, None),
+           (5, "admin@ghostjob.example", "Administrator systemu", "$2b$12$Tq…", "2026-10-01 08:00", 1, None)])
 p("EmployerRepresentative", "Przykład na danych – przedstawiciel firmy:",
   "Osoba z działu HR reprezentuje Przykład Logistyka od 10 grudnia; potwierdziliśmy to tego samego dnia o 15:00. Gdy "
   "przestanie tam pracować, wiersz dostanie datę końca i flagę 0 – zostanie w historii, bo jej odwołanie od oceny musi "
   "mieć autora.",
   wiersze=[(1, 2, 1, "2026-12-10", None, 1, "2026-12-10 15:00")])
+
+# ───────────── 20. Moderacja i odwołania firm ─────────────
+p("AppealReason", "Przykład na danych – lista powodów odwołania:",
+  "Odwołanie Przykład Logistyka (`Appeal`) ma powód 1 – Błąd w danych. Powód firma wybiera z listy, a szczegóły "
+  "opisuje w treści odwołania.")
+p("Appeal", "Przykład na danych – odwołanie Przykład Logistyka:",
+  "Odwołanie wskazuje publikację wyniku, od której firma się odwołuje (organizm 18), i przedstawiciela firmy, który je "
+  "złożył (organizm 19) – nie anonimową osobę. Odwołania się nie poprawia: dowody firma dołącza jako pliki.",
+  wiersze=[(1, 1, 1, 1, "Publikacje z marca i października dotyczyły innego magazynu niż ogłoszenia z listopada.",
+            "2026-12-10 16:00")])
+p("AppealAttachment", "Przykład na danych – plik dołączony do odwołania (skrót skrócony):",
+  "Sam plik leży poza bazą – w bazie jest jego nazwa, rozmiar, miejsce i skrót. Po skrócie (`FileHash`) moderator "
+  "widzi, że plik nie zmienił się od złożenia odwołania. Baza nie przyjmie pliku o rozmiarze 0.",
+  wiersze=[(1, 1, "lista_magazynow.pdf", 240, "b7c1e2d4…3f9a", "zalaczniki/2026/12/b7c13f9a.pdf", "2026-12-10 16:01")])
+p("ModerationCase", "Przykład na danych – dwie sprawy w kolejce moderatora:",
+  "Sprawa 1 dotyczy odwołania, a sprawa 2 – alertu z 8 grudnia (organizm 16). W każdym wierszu wypełniony jest "
+  "dokładnie jeden z czterech kluczy: baza nie przyjmie sprawy bez obiektu ani sprawy o dwóch rzeczach naraz (to tzw. "
+  "łuk). Jeden obiekt ma najwyżej jedną sprawę. Termin to 14 dni od wpłynięcia – ustawienie z organizmu 23.",
+  wiersze=[(1, 1, None, None, None, "2026-12-10 16:01", "2026-12-24"),
+           (2, None, 1, None, None, "2026-12-08 23:05", "2026-12-22")])
+p("CaseFile", "Przykład na danych – teczki obu spraw:",
+  "Teczkę przygotowuje program Kompletowacz teczek spraw (z pomocą modelu AI, organizm 24). Gdy przybędzie faktów, "
+  "powstanie nowa teczka z flagą 1, a stara dostanie flagę 0 – zawsze wiadomo, na podstawie czego moderator "
+  "zdecydował.",
+  wiersze=[(1, 2, "2026-12-08 23:10", "12 zgłoszeń w 3 godziny z jednego urządzenia, 12 różnych pseudonimów; żaden z "
+            "nich nie aplikował na ogłoszenie.", 1),
+           (2, 1, "2026-12-10 16:05", "7 publikacji „Magazynier/ka” od marca na 2 platformach; firma twierdzi, że 2 "
+            "dotyczyły innego magazynu (załącznik lista_magazynow.pdf).", 1)])
+p("CaseAssignment", "Przykład na danych – kto prowadzi sprawy:",
+  "Obie sprawy prowadzi moderator (użytkownik 1). Gdyby sprawa przeszła do innej osoby, ten wiersz dostałby datę końca "
+  "i flagę 0, a nowy – flagę 1. Sprawę prowadzi zawsze jedna osoba.",
+  wiersze=[(1, 2, 1, "2026-12-09 09:00", None, 1), (2, 1, 1, "2026-12-11 08:30", None, 1)])
+p("ModeratorDecision", "Przykład na danych – decyzje w obu sprawach:",
+  "Alert uznano za zasadny, a odwołanie – częściowo. Uzasadnienie widzi firma, więc jest konkretne. Kolejka moderatora "
+  "to sprawy bez aktualnej decyzji – nie potrzeba do niej osobnej tabeli, wystarczy zapytanie.",
+  wiersze=[(1, 2, 1, 1, "Te same cechy urządzenia przy 12 pseudonimach; zgłoszenia odrzucone.", "2026-12-09 09:30", 1),
+           (2, 1, 2, 1, "Dwie z siedmiu publikacji dotyczyły innego magazynu – liczba powtórek do przeliczenia.",
+            "2026-12-14 10:00", 1)],
+  pokaz=["ModeratorDecisionKey", "ModerationCaseKey", "DecisionTypeKey", "SystemUserKey", "Justification", "DecidedAt",
+         "IsCurrent"])
+p("DecisionType", "Przykład na danych – lista rodzajów decyzji:",
+  "Ta sama lista pasuje do każdej sprawy: alert z 8 grudnia uznano za zasadny (1), a odwołanie Przykład Logistyka – "
+  "częściowo (2).")
+
+# ───────────── 21. Wnioski RODO ─────────────
+p("PrivacyRequestType", "Przykład na danych – lista rodzajów wniosku:",
+  "Pierwszy wniosek z przykładu (`PrivacyRequest`) to dostęp do danych (1), a drugi – usunięcie (3). Numer artykułu "
+  "RODO w nazwie pomaga inspektorowi ochrony danych.")
+p("PrivacyRequest", "Przykład na danych – dwa wnioski:",
+  "Wnioski przekazuje platforma, a osobę znamy tylko z pseudonimu (organizm 13). Termin to miesiąc od wpływu; gdyby "
+  "trzeba go było przedłużyć, wypełnimy `ExtendedDueDate` – baza nie przyjmie przedłużenia krótszego niż pierwszy "
+  "termin.",
+  wiersze=[(1, 1, 1, "2026-12-11 12:00", "2027-01-11", None), (2, 3, 2, "2026-12-12 09:00", "2027-01-12", None)])
+p("PrivacyRequestStatusChange", "Przykład na danych – stany obu wniosków:",
+  "Wniosek 1 jest zrealizowany, a wniosek 2 – w realizacji. Stan „Przyjęty” nadał program (autor pusty), kolejne – "
+  "inspektor ochrony danych (użytkownik 4). Data zmiany na „Zrealizowany” to dowód, że zmieściliśmy się w terminie.",
+  wiersze=[(1, 1, 1, None, "2026-12-11 12:00", 0), (2, 1, 3, 4, "2026-12-15 10:00", 1),
+           (3, 2, 1, None, "2026-12-12 09:00", 0), (4, 2, 2, 4, "2026-12-12 11:00", 1)])
+p("PrivacyRequestStatus", "Przykład na danych – lista stanów wniosku:",
+  "Wniosek 1 z przykładu przeszedł ze stanu 1 do 3, a wniosek 2 jest w stanie 2 (`PrivacyRequestStatusChange`).")
+p("DataCategory", "Przykład na danych – lista kategorii danych:",
+  "Pierwsza osoba z przykładu ma u nas aplikację i zgody, druga – pseudonim, aplikację i przypomnienie. Na liście nie "
+  "ma imion, e-maili ani CV, bo ich nie zbieramy.")
+p("PrivacyRequestScope", "Przykład na danych – zakres obu wniosków:",
+  "Wniosek 1 obejmuje dwie kategorie, a wniosek 2 – trzy. Ta sama kategoria może być we wniosku tylko raz.",
+  wiersze=[(1, 1, 2), (2, 1, 3), (3, 2, 1), (4, 2, 2), (5, 2, 4)])
+p("PrivacyAction", "Przykład na danych – działania przy wniosku 1:",
+  "Kopię danych złożyły programy, które są właścicielami tych danych – każdy dostał zlecenie w kolejce (organizm 23). "
+  "Wniosek 2 nie ma jeszcze działań: zlecenia usunięcia czekają w kolejce. Samych danych z kopii tu nie trzymamy – "
+  "tylko liczbę wierszy.",
+  wiersze=[(1, 1, 1, 3, 1, "2026-12-15 09:00"), (2, 2, 1, 4, 2, "2026-12-15 09:00")])
+p("PrivacyActionType", "Przykład na danych – lista działań:",
+  "Przy wniosku 1 oba działania to wydanie kopii danych (1). Przy usuwaniu pseudonimu zapiszemy raczej anonimizację "
+  "(3): wiersz zostaje, bo liczą się do statystyk, ale znika ciąg znaków od platformy.")
+
+# ───────────── 22. Odznaka przy ofercie i raporty publiczne ─────────────
+p("BadgeLevel", "Przykład na danych – lista poziomów odznaki:",
+  "Wynik Przykład Logistyka (41) mieści się w przedziale 40–69, więc przy jej ofertach jest odznaka „Średnie "
+  "zaufanie”. Kadry Przykład ma za mało danych – to poziom bez przedziału. Baza pilnuje, żeby oba końce przedziału "
+  "były wypełnione albo oba puste.")
+p("BadgeViewDaily", "Przykład na danych – wyświetlenia odznaki:",
+  "Zapisujemy tylko liczby na dzień – nie wiemy, kto oglądał. Kliknięć nie może być więcej niż wyświetleń. Ogłoszenie "
+  "agencji na OLX ma odznakę „Za mało danych”, bo jego konto jest połączone z agencją, a nie z Przykład Logistyka.",
+  wiersze=[(1, 1, 2, "2026-12-01", 412, 37), (2, 1, 2, "2026-12-02", 388, 41), (3, 2, 4, "2026-12-01", 95, 3)])
+p("PublicReportType", "Przykład na danych – lista rodzajów raportu:",
+  "Raport listopadowy (`PublicReport`) jest rodzaju 1, a raport o Małopolsce – rodzaju 3.")
+p("PublicReport", "Przykład na danych – dwa raporty:",
+  "Raport regionalny wskazuje województwo (słownik z organizmu 8), a miesięczny – nie, więc ta kolumna jest pusta. Baza "
+  "nie sprawdza jeszcze, że raport regionalny musi mieć województwo, a branżowy – branżę.",
+  wiersze=[(1, 1, "Ogłoszenia-widma w listopadzie 2026", "2026-11-01", "2026-11-30", None, None),
+           (2, 3, "Małopolska: powtarzane ogłoszenia, jesień 2026", "2026-09-01", "2026-11-30", None, 6)])
+p("PublicReportVersion", "Przykład na danych – wersje raportów:",
+  "W raporcie listopadowym poprawiliśmy jedną liczbę, więc ma wersję 2 (aktualną). Wersja 1 zostaje, bo ktoś mógł ją "
+  "już zacytować. Publikację zatwierdza człowiek – tu użytkownik 1, który ma rolę analityka danych.",
+  wiersze=[(1, 1, 1, "2026-12-03 10:00", "https://ghostjob.example/raporty/2026-11-v1.pdf", 1, 0),
+           (2, 1, 2, "2026-12-05 10:00", "https://ghostjob.example/raporty/2026-11-v2.pdf", 1, 1),
+           (3, 2, 1, "2026-12-06 10:00", "https://ghostjob.example/raporty/malopolska-jesien-2026.pdf", 1, 1)],
+  pokaz=["PublicReportVersionKey", "PublicReportKey", "VersionNumber", "PublishedAt", "SystemUserKey", "IsCurrent"])
+p("ReportFigure", "Przykład na danych – liczby w raportach:",
+  "Każda liczba jest średnią z wielu firm – 1840 w całym kraju, 212 w Małopolsce. Baza nie przyjmie liczby z mniej niż "
+  "5 firm, bo wtedy dałoby się rozpoznać jedną firmę.",
+  wiersze=[(1, 2, 1, 21.5, 1840), (2, 2, 4, 27, 1840), (3, 3, 1, 24.1, 212)])
+
+# ───────────── 23. Programy, parametry i kolejka zleceń ─────────────
+p("SystemProgram", "Przykład na danych – początek listy programów (wszystkie 37 są z mapy warstw):",
+  "Każdy program ma własne konto w bazie (`DatabaseAccount`) – zgodnie z zasadą „program = osoba = konto”. Uprawnienia "
+  "dajemy temu kontu, więc np. Importer kont firm może dopisywać konta, ale nie zmieni wyniku firmy.",
+  ile=6)
+p("SystemParameter", "Przykład na danych – lista ustawień:",
+  "Ustawienie ma jednostkę ze słownika z organizmu 17 (dni, godziny, liczba) i program, który go używa. Wartości tu nie "
+  "ma, bo się zmienia – jest w `ParameterValue`.",
+  pokaz=["SystemParameterKey", "SystemParameterName", "MeasureUnitKey", "SystemProgramKey"])
+p("ParameterValue", "Przykład na danych – wartości startowe ustawień:",
+  "To wartości wpisane przed uruchomieniem systemu, więc autor jest pusty. Gdy administrator zmieni próg pewności z "
+  "0,6 na 0,65, wiersz 2 dostanie datę końca i flagę 0, a nowy wiersz – flagę 1 i autora. Aktualna wartość jest jedna.")
+p("JobSchedule", "Przykład na danych – harmonogramy czterech programów:",
+  "Zapis cron ma pięć pól: minuta, godzina, dzień miesiąca, miesiąc i dzień tygodnia; gwiazdka znaczy „każdy”. "
+  "Program może mieć kilka harmonogramów, a wyłączony harmonogram dostaje flagę 0 – nie znika.",
+  wiersze=[(1, program("importer-ogloszen"), "0 * * * *", "Co godzinę pobiera nowe ogłoszenia z platform", 1),
+           (2, program("weryfikator-firm"), "0 10 * * *", "Codziennie o 10:00 sprawdza nowe firmy w rejestrach", 1),
+           (3, program("wyliczacz-sygnalow"), "0 2 1 * *", "Pierwszego dnia miesiąca o 2:00 liczy sygnały firm", 1),
+           (4, program("wysylacz-przypomnien"), "0 10 * * *", "Codziennie o 10:00 wysyła prośby o przypomnienia", 1)])
+p("JobRunStatus", "Przykład na danych – lista wyników uruchomienia:",
+  "Poranne pobranie ogłoszeń z 3 listopada skończyło się wynikiem 3 – z błędami, a to godzinę później – wynikiem 4 – "
+  "przerwane (`JobRun`).")
+p("JobRun", "Przykład na danych – pięć uruchomień programów:",
+  "Uruchomienie 1 to poranne pobranie ogłoszeń: 120 rekordów i 2 błędy (ta sama dostawa jest w organizmie 4). "
+  "Uruchomienie 2 przerwano, bo platforma odpowiadała „za dużo zapytań”. Uruchomienie 5 ktoś włączył ręcznie (bez "
+  "harmonogramu) i jeszcze trwa, więc koniec jest pusty.",
+  wiersze=[(1, program("importer-ogloszen"), 1, 3, "2026-11-03 06:00", "2026-11-03 06:02", 120, 2),
+           (2, program("importer-ogloszen"), 1, 4, "2026-11-03 07:00", "2026-11-03 07:00", 0, 1),
+           (3, program("weryfikator-firm"), 2, 2, "2026-11-05 10:00", "2026-11-05 10:01", 1, 0),
+           (4, program("wyliczacz-sygnalow"), 3, 2, "2026-12-01 02:00", "2026-12-01 02:40", 2, 0),
+           (5, program("wysylacz-przypomnien"), None, 1, "2026-12-12 11:05", None, None, None)])
+p("TaskType", "Przykład na danych – lista rodzajów zlecenia:",
+  "W kolejce z przykładu (`TaskQueueItem`) są zlecenia rodzajów 1, 5, 6 i 7 – od sprawdzenia firmy po zlecenia RODO.")
+p("TaskStatus", "Przykład na danych – lista stanów zlecenia:",
+  "Cztery zlecenia z przykładu są wykonane (3), jedno czeka (1), a jedno jest w toku (2).")
+p("TaskQueueItem", "Przykład na danych – zlecenia między programami:",
+  "Zlecenie ma nadawcę i wykonawcę – dwa klucze do tej samej tabeli programów. `ReferenceKey` to numer wiersza, którego "
+  "dotyczy zlecenie: przy „Sprawdź firmę w rejestrach” to numer firmy, przy zleceniach RODO – numer wniosku. Zlecenie "
+  "5 czeka, bo Importer logu aplikacji jeszcze go nie wziął; gdy program nie działa, zlecenie nie ginie.",
+  wiersze=[(1, 1, program("importer-kont"), program("weryfikator-firm"), 3, 1, "2026-11-05 09:59", "2026-11-05 10:00",
+            "2026-11-05 10:01", 1, 3),
+           (2, 7, program("przyjmowacz-odwolan"), program("kompletowacz-teczek"), 3, 1, "2026-12-10 16:01",
+            "2026-12-10 16:02", "2026-12-10 16:05", 1, None),
+           (3, 5, program("realizator-rodo"), program("importer-logu-aplikacji"), 3, 1, "2026-12-11 12:05",
+            "2026-12-11 12:06", "2026-12-11 12:07", 1, None),
+           (4, 5, program("realizator-rodo"), program("rejestrator-zgod"), 3, 1, "2026-12-11 12:05",
+            "2026-12-11 12:06", "2026-12-11 12:08", 1, None),
+           (5, 6, program("realizator-rodo"), program("importer-logu-aplikacji"), 1, 2, "2026-12-12 11:00", None, None,
+            0, None),
+           (6, 6, program("realizator-rodo"), program("wysylacz-przypomnien"), 2, 2, "2026-12-12 11:00",
+            "2026-12-12 11:05", None, 1, 5)],
+  pokaz=["TaskQueueItemKey", "TaskTypeKey", "CreatedByProgramKey", "AssignedProgramKey", "TaskStatusKey",
+         "ReferenceKey", "FinishedAt"])
+p("SystemAlertType", "Przykład na danych – lista rodzajów alarmu:",
+  "Alarm z 3 listopada (`SystemAlert`) jest rodzaju 2 – za dużo błędów w uruchomieniu, a alarm z 20 grudnia – rodzaju "
+  "4 – budżet na AI prawie wyczerpany.")
+p("SystemAlert", "Przykład na danych – dwa alarmy:",
+  "Alarm 1 zamknął administrator (użytkownik 5) z opisem, co zrobił. Alarm 2 jest otwarty, więc nie ma daty "
+  "zamknięcia ani autora. Baza nie przyjmie zamknięcia alarmu bez osoby, która go zamyka.",
+  wiersze=[(1, 2, program("importer-ogloszen"), 2, "2026-11-03 07:01", "2026-11-03 08:15", 5,
+            "Platforma odpowiadała 429 – zmniejszono liczbę zapytań"),
+           (2, 4, program("posrednik-ai"), None, "2026-12-20 12:00", None, None, "Wykorzystano 92% budżetu na grudzień")],
+  pokaz=["SystemAlertKey", "SystemAlertTypeKey", "SystemProgramKey", "RaisedAt", "ResolvedAt", "SystemUserKey",
+         "AlertNote"])
+
+# ───────────── 24. Zapytania do AI: pamięć i koszty ─────────────
+p("AIProvider", "Przykład na danych – lista dostawców (nazwy umowne):",
+  "Model może działać w usłudze w chmurze albo na naszym serwerze – wtedy nie płacimy za tokeny, tylko za serwer.")
+p("AIModel", "Przykład na danych – trzy modele:",
+  "Model 3 służył do testów i jest wyłączony (flaga 0) – nie usuwamy go, bo wskazują na niego stare zapytania. Ta "
+  "sama nazwa może się powtórzyć u innego dostawcy, ale nie u tego samego.",
+  wiersze=[(1, 1, "model-tekstowy-a", 1), (2, 1, "model-wektorowy-a", 1), (3, 3, "model-wektorowy-lokalny", 0)])
+p("AIModelPrice", "Przykład na danych – ceny modeli (umowne, w dolarach):",
+  "Od 1 grudnia model tekstowy jest tańszy: stara cena została z datą końca i flagą 0. Walutę wybieramy ze słownika z "
+  "organizmu 9. Za wektory płaci się tylko za tokeny wysłane.",
+  wiersze=[(1, 1, 3.0, 15.0, 3, "2026-10-01", "2026-11-30", 0), (2, 1, 2.5, 12.5, 3, "2026-12-01", None, 1),
+           (3, 2, 0.02, 0, 3, "2026-10-01", None, 1)])
+p("PromptVersion", "Przykład na danych – wersje poleceń (treść skrócona):",
+  "Ekstraktor wymagań ma dwie wersje polecenia: od 15 listopada używa 1.1. Odpowiedzi zapisane dla wersji 1.0 nie "
+  "pasują już do pamięci, bo polecenie jest inne. Aktualna jest jedna wersja na program i nazwę polecenia.",
+  wiersze=[(1, program("ekstraktor-wymagan"), "Wymagania z treści ogłoszenia", "1.0",
+            "Wypisz wymagania z ogłoszenia jako listę…", "2026-10-01", "2026-11-14", 0),
+           (2, program("ekstraktor-wymagan"), "Wymagania z treści ogłoszenia", "1.1",
+            "Wypisz wymagania z ogłoszenia; przy każdym podaj, czy jest wymagane…", "2026-11-15", None, 1),
+           (3, program("kompletowacz-teczek"), "Teczka sprawy", "1.0",
+            "Ułóż oś czasu publikacji i zgłoszeń o firmie…", "2026-12-01", None, 1),
+           (4, program("zamieniacz-na-wektory"), "Wektor treści ogłoszenia", "1.0",
+            "(sama treść ogłoszenia bez stopek)", "2026-10-01", None, 1)],
+  pokaz=["PromptVersionKey", "SystemProgramKey", "PromptName", "VersionLabel", "PromptText", "ValidFrom", "IsCurrent"])
+p("AIResponseCache", "Przykład na danych – odpowiedzi w pamięci (skrót i treść skrócone):",
+  "Odpowiedź 1 (wymagania z ogłoszenia „Magazynier/ka”) wzięliśmy z pamięci raz – gdy ta sama treść przyszła ponownie. "
+  "Klucz pamięci to model, wersja polecenia i skrót treści; ta trójka nie może się powtórzyć.",
+  wiersze=[(1, 1, 2, "e19c4f02…7a42", '{"wymagania": ["prawo jazdy kat. B", "uprawnienia UDT", …]}', "2026-11-24 06:01",
+            1),
+           (2, 1, 3, "5ad08e31…c118", "Oś czasu: 7 publikacji od marca…", "2026-12-10 16:04", 0)],
+  pokaz=["AIResponseCacheKey", "AIModelKey", "PromptVersionKey", "InputHash", "ResponseText", "HitCount"])
+p("AIUsageLog", "Przykład na danych – trzy zapytania do AI:",
+  "Zapytanie 2 dostało tę samą treść co zapytanie 1, więc odpowiedź przyszła z pamięci: zero tokenów i zero kosztu – "
+  "baza nie przyjmie trafienia w pamięć z kosztem. Koszt liczymy z ceny z dnia zapytania: 1850 tokenów po 3 $ i 240 "
+  "po 15 $ za milion to 0,00915 $.",
+  wiersze=[(1, 1, 2, 1, "2026-11-24 06:01", 1850, 240, 0, 0.00915, 3),
+           (2, 1, 2, 1, "2026-11-24 06:05", 0, 0, 1, 0, 3),
+           (3, 1, 3, 2, "2026-12-10 16:04", 5200, 610, 0, 0.020625, 3)],
+  pokaz=["AIUsageLogKey", "PromptVersionKey", "AIResponseCacheKey", "CalledAt", "InputTokens", "OutputTokens",
+         "WasCacheHit", "CostAmount"])
+p("AIBudget", "Przykład na danych – budżety na grudzień:",
+  "Na grudzień cały system ma 50 $, a Kompletowacz teczek spraw – osobno 10 $. Miesiąc zapisujemy jako jego pierwszy "
+  "dzień (baza tego pilnuje), a jeden program ma jeden budżet na miesiąc. Gdy wydatki zbliżą się do budżetu, "
+  "Obserwator stanu systemu podnosi alarm (organizm 23).",
+  wiersze=[(1, "2026-12-01", None, 50, 3), (2, "2026-12-01", program("kompletowacz-teczek"), 10, 3)])
+
+# ───────────── 25. Dziennik audytu ─────────────
+p("AuditActionType", "Przykład na danych – lista rodzajów działania:",
+  "W dzienniku z przykładu (`AuditEntry`) są logowanie (1), odczyt danych osobowych (2) i zmiany danych (3).")
+p("AuditedObjectType", "Przykład na danych – lista rodzajów obiektu:",
+  "Przy każdym rodzaju jest tabela, w której leży obiekt. Z niej i z numeru wiersza w dzienniku wiadomo, o który "
+  "wiersz chodzi.")
+p("UserSession", "Przykład na danych – cztery sesje (skrót skrócony):",
+  "Sesja 2 to nieudana próba logowania osoby z działu HR (flaga 0) – minutę później się udało. Zamiast adresu IP "
+  "zapisujemy skrót: po nim widać, że obie próby były z tego samego miejsca, ale samego adresu nie znamy.",
+  wiersze=[(1, 1, "2026-12-09 08:55", "2026-12-09 12:00", 1, "3e7a5c10…91bc"),
+           (2, 2, "2026-12-10 15:58", "2026-12-10 15:58", 0, "a44d0e9f…2c71"),
+           (3, 2, "2026-12-10 15:59", "2026-12-10 16:20", 1, "a44d0e9f…2c71"),
+           (4, 4, "2026-12-15 08:50", "2026-12-15 09:30", 1, "77f1b2c3…e0d4")])
+p("AuditEntry", "Przykład na danych – pięć wpisów w dzienniku:",
+  "W każdym wpisie działa albo człowiek (przez sesję logowania), albo program – nigdy oba i nigdy żaden (łuk). Obiekt "
+  "to rodzaj i numer wiersza, bez klucza obcego: wpis musi zostać, nawet gdy obiekt zostanie usunięty, np. po wniosku "
+  "RODO. Wpisów nikt nie poprawia ani nie usuwa.",
+  wiersze=[(1, "2026-12-01 03:05", 3, None, program("publikator-trust-score"), 1, 1,
+            "Opublikowano wynik 41 dla Przykład Logistyka"),
+           (2, "2026-12-09 09:30", 3, 1, None, 3, 1, "Alert 1: decyzja „Uznano za zasadne”"),
+           (3, "2026-12-09 09:30", 3, 1, None, 2, 3, "Zgłoszenie 2: ocena „Odrzucone”"),
+           (4, "2026-12-10 15:58", 1, 2, None, None, None, "Nieudane logowanie: złe hasło"),
+           (5, "2026-12-15 09:00", 2, 4, None, 4, 1, "Kopia danych dla wniosku 1")],
+  pokaz=["AuditEntryKey", "OccurredAt", "AuditActionTypeKey", "UserSessionKey", "SystemProgramKey",
+         "AuditedObjectTypeKey", "ObjectKey", "ChangeDescription"])

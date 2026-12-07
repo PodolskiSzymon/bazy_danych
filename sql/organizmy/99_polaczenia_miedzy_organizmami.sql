@@ -3,6 +3,7 @@
 
 -- organizm 4: Odbiór danych z platformy
 ALTER TABLE ORG04_DataDelivery ADD CONSTRAINT ORG04_DataDelivery_APIEndpoint_FK FOREIGN KEY (APIEndpointKey) REFERENCES ORG01_APIEndpoint (APIEndpointKey);
+ALTER TABLE ORG04_DataDelivery ADD CONSTRAINT ORG04_DataDelivery_APIEnvironment_FK FOREIGN KEY (APIEnvironmentKey) REFERENCES ORG01_APIEnvironment (APIEnvironmentKey);
 
 -- organizm 5: Konto firmy na platformie
 ALTER TABLE ORG05_EmployerAccount ADD CONSTRAINT ORG05_EmployerAccount_SourcePlatform_FK FOREIGN KEY (SourcePlatformKey) REFERENCES ORG01_SourcePlatform (SourcePlatformKey);
@@ -77,3 +78,40 @@ ALTER TABLE ORG18_PublishedScore ADD CONSTRAINT ORG18_PublishedScore_Employer_FK
 
 -- organizm 19: Użytkownicy systemu i role
 ALTER TABLE ORG19_EmployerRepresentative ADD CONSTRAINT ORG19_EmployerRepresentative_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG06_Employer (EmployerKey);
+
+-- organizm 20: Moderacja i odwołania firm
+ALTER TABLE ORG20_Appeal ADD CONSTRAINT ORG20_Appeal_PublishedScore_FK FOREIGN KEY (PublishedScoreKey) REFERENCES ORG18_PublishedScore (PublishedScoreKey);
+ALTER TABLE ORG20_Appeal ADD CONSTRAINT ORG20_Appeal_EmployerRepresentative_FK FOREIGN KEY (EmployerRepresentativeKey) REFERENCES ORG19_EmployerRepresentative (EmployerRepresentativeKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_AbuseAlert_FK FOREIGN KEY (AbuseAlertKey) REFERENCES ORG16_AbuseAlert (AbuseAlertKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_RecruitmentReport_FK FOREIGN KEY (RecruitmentReportKey) REFERENCES ORG14_RecruitmentReport (RecruitmentReportKey);
+ALTER TABLE ORG20_ModerationCase ADD CONSTRAINT ORG20_ModerationCase_PublishedScore_FK FOREIGN KEY (PublishedScoreKey) REFERENCES ORG18_PublishedScore (PublishedScoreKey);
+ALTER TABLE ORG20_CaseAssignment ADD CONSTRAINT ORG20_CaseAssignment_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG20_ModeratorDecision ADD CONSTRAINT ORG20_ModeratorDecision_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+
+-- organizm 21: Wnioski RODO
+ALTER TABLE ORG21_PrivacyRequest ADD CONSTRAINT ORG21_PrivacyRequest_CandidatePseudonym_FK FOREIGN KEY (CandidatePseudonymKey) REFERENCES ORG13_CandidatePseudonym (CandidatePseudonymKey);
+ALTER TABLE ORG21_PrivacyRequestStatusChange ADD CONSTRAINT ORG21_PrivacyRequestStatusChange_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG21_PrivacyAction ADD CONSTRAINT ORG21_PrivacyAction_TaskQueueItem_FK FOREIGN KEY (TaskQueueItemKey) REFERENCES ORG23_TaskQueueItem (TaskQueueItemKey);
+
+-- organizm 22: Odznaka przy ofercie i raporty publiczne
+ALTER TABLE ORG22_BadgeViewDaily ADD CONSTRAINT ORG22_BadgeViewDaily_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG08_JobPosting (JobPostingKey);
+ALTER TABLE ORG22_PublicReport ADD CONSTRAINT ORG22_PublicReport_PKDCode_FK FOREIGN KEY (PKDCodeKey) REFERENCES ORG06_PKDCode (PKDCodeKey);
+ALTER TABLE ORG22_PublicReport ADD CONSTRAINT ORG22_PublicReport_Region_FK FOREIGN KEY (RegionKey) REFERENCES ORG08_Region (RegionKey);
+ALTER TABLE ORG22_PublicReportVersion ADD CONSTRAINT ORG22_PublicReportVersion_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG22_ReportFigure ADD CONSTRAINT ORG22_ReportFigure_SignalType_FK FOREIGN KEY (SignalTypeKey) REFERENCES ORG17_SignalType (SignalTypeKey);
+
+-- organizm 23: Programy, parametry i kolejka zleceń
+ALTER TABLE ORG23_SystemParameter ADD CONSTRAINT ORG23_SystemParameter_MeasureUnit_FK FOREIGN KEY (MeasureUnitKey) REFERENCES ORG17_MeasureUnit (MeasureUnitKey);
+ALTER TABLE ORG23_ParameterValue ADD CONSTRAINT ORG23_ParameterValue_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG23_SystemAlert ADD CONSTRAINT ORG23_SystemAlert_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+
+-- organizm 24: Zapytania do AI: pamięć i koszty
+ALTER TABLE ORG24_AIModelPrice ADD CONSTRAINT ORG24_AIModelPrice_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG09_Currency (CurrencyKey);
+ALTER TABLE ORG24_PromptVersion ADD CONSTRAINT ORG24_PromptVersion_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG24_AIUsageLog ADD CONSTRAINT ORG24_AIUsageLog_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG09_Currency (CurrencyKey);
+ALTER TABLE ORG24_AIBudget ADD CONSTRAINT ORG24_AIBudget_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);
+ALTER TABLE ORG24_AIBudget ADD CONSTRAINT ORG24_AIBudget_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG09_Currency (CurrencyKey);
+
+-- organizm 25: Dziennik audytu
+ALTER TABLE ORG25_UserSession ADD CONSTRAINT ORG25_UserSession_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG19_SystemUser (SystemUserKey);
+ALTER TABLE ORG25_AuditEntry ADD CONSTRAINT ORG25_AuditEntry_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG23_SystemProgram (SystemProgramKey);

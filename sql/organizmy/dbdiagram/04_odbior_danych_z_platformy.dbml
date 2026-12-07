@@ -15,6 +15,7 @@ Table ORG04_DeliveryStatus {
 Table ORG04_DataDelivery {
   DataDeliveryKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   APIEndpointKey NUMBER(6) [not null, note: 'Którym endpointem przyszły dane']
+  APIEnvironmentKey NUMBER(5) [not null, note: 'Którym środowiskiem (testowym czy produkcyjnym) pobraliśmy dane']
   DeliveryModeKey NUMBER(2) [not null, note: 'Sposób dostawy']
   DeliveryStatusKey NUMBER(2) [not null, note: 'Wynik dostawy']
   StartedAt TIMESTAMP [not null, note: 'Początek']
@@ -55,6 +56,11 @@ Table ORG01_APIEndpoint {
   Note: 'Tabela z organizmu 1 – tu pokazany tylko klucz.'
 }
 
+Table ORG01_APIEnvironment {
+  APIEnvironmentKey NUMBER(5) [pk, not null]
+  Note: 'Tabela z organizmu 1 – tu pokazany tylko klucz.'
+}
+
 TableGroup organizm_04 {
   ORG04_DeliveryMode
   ORG04_DeliveryStatus
@@ -65,6 +71,7 @@ TableGroup organizm_04 {
 }
 
 Ref: ORG04_DataDelivery.APIEndpointKey > ORG01_APIEndpoint.APIEndpointKey
+Ref: ORG04_DataDelivery.APIEnvironmentKey > ORG01_APIEnvironment.APIEnvironmentKey
 Ref: ORG04_DataDelivery.DeliveryModeKey > ORG04_DeliveryMode.DeliveryModeKey
 Ref: ORG04_DataDelivery.DeliveryStatusKey > ORG04_DeliveryStatus.DeliveryStatusKey
 Ref: ORG04_RawRecord.DataDeliveryKey > ORG04_DataDelivery.DataDeliveryKey
