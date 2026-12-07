@@ -306,10 +306,8 @@ ORGANIZMY = [
             tabela("EndpointData", 30000000, "Jedno pole w odpowiedzi endpointu – odpowiednik PlatformAPIData ze schematu "
                    "z zajęć.", [
                        fk("EndpointResponse", "Odpowiedź, w której jest pole"),
-                       fk("EndpointData", "Pole nadrzędne, gdy pole jest zagnieżdżone", nazwa="ParentEndpointDataKey",
-                          pusta=True),
                        kol("DataName", "VARCHAR2(50)", "Nazwa pola u platformy, np. salary_from"),
-                       kol("DataPath", "VARCHAR2(200)", "Pełna ścieżka pola, np. salary.from"),
+                       kol("DataPath", "VARCHAR2(200)", "Pełna ścieżka pola, np. salary.from – kropka oddziela pole zagnieżdżone"),
                        fk("FieldDataType", "Typ danych pola"),
                        flaga("IsRequired", "1 = platforma zawsze podaje to pole"),
                        kol("ExampleValue", "VARCHAR2(200)", "Przykładowa wartość", pusta=True),

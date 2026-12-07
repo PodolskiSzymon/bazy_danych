@@ -156,14 +156,13 @@ CREATE TABLE ORG01_FieldDataType (
 );
 
 CREATE TABLE ORG01_EndpointData (
-    EndpointDataKey        NUMBER(8)      NOT NULL,
-    EndpointResponseKey    NUMBER(7)      NOT NULL,
-    ParentEndpointDataKey  NUMBER(8),
-    DataName               VARCHAR2(50)   NOT NULL,
-    DataPath               VARCHAR2(200)  NOT NULL,
-    FieldDataTypeKey       NUMBER(2)      NOT NULL,
-    IsRequired             NUMBER(1)      NOT NULL,
-    ExampleValue           VARCHAR2(200)
+    EndpointDataKey      NUMBER(8)      NOT NULL,
+    EndpointResponseKey  NUMBER(7)      NOT NULL,
+    DataName             VARCHAR2(50)   NOT NULL,
+    DataPath             VARCHAR2(200)  NOT NULL,
+    FieldDataTypeKey     NUMBER(2)      NOT NULL,
+    IsRequired           NUMBER(1)      NOT NULL,
+    ExampleValue         VARCHAR2(200)
 );
 
 CREATE TABLE ORG01_CanonicalField (
@@ -310,9 +309,8 @@ COMMENT ON COLUMN ORG01_FieldDataType.FieldDataTypeName IS 'Nazwa typu';
 COMMENT ON TABLE ORG01_EndpointData IS 'Jedno pole w odpowiedzi endpointu – odpowiednik PlatformAPIData ze schematu z zajęć.';
 COMMENT ON COLUMN ORG01_EndpointData.EndpointDataKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG01_EndpointData.EndpointResponseKey IS 'Odpowiedź, w której jest pole';
-COMMENT ON COLUMN ORG01_EndpointData.ParentEndpointDataKey IS 'Pole nadrzędne, gdy pole jest zagnieżdżone';
 COMMENT ON COLUMN ORG01_EndpointData.DataName IS 'Nazwa pola u platformy, np. salary_from';
-COMMENT ON COLUMN ORG01_EndpointData.DataPath IS 'Pełna ścieżka pola, np. salary.from';
+COMMENT ON COLUMN ORG01_EndpointData.DataPath IS 'Pełna ścieżka pola, np. salary.from – kropka oddziela pole zagnieżdżone';
 COMMENT ON COLUMN ORG01_EndpointData.FieldDataTypeKey IS 'Typ danych pola';
 COMMENT ON COLUMN ORG01_EndpointData.IsRequired IS '1 = platforma zawsze podaje to pole';
 COMMENT ON COLUMN ORG01_EndpointData.ExampleValue IS 'Przykładowa wartość';
@@ -415,7 +413,6 @@ ALTER TABLE ORG01_APIEndpoint ADD CONSTRAINT ORG01_APIEndpoint_DataSubject_FK FO
 ALTER TABLE ORG01_EndpointResponse ADD CONSTRAINT ORG01_EndpointResponse_APIEndpoint_FK FOREIGN KEY (APIEndpointKey) REFERENCES ORG01_APIEndpoint (APIEndpointKey);
 ALTER TABLE ORG01_EndpointResponse ADD CONSTRAINT ORG01_EndpointResponse_DataFormat_FK FOREIGN KEY (DataFormatKey) REFERENCES ORG01_DataFormat (DataFormatKey);
 ALTER TABLE ORG01_EndpointData ADD CONSTRAINT ORG01_EndpointData_EndpointResponse_FK FOREIGN KEY (EndpointResponseKey) REFERENCES ORG01_EndpointResponse (EndpointResponseKey);
-ALTER TABLE ORG01_EndpointData ADD CONSTRAINT ORG01_EndpointData_EndpointData_FK FOREIGN KEY (ParentEndpointDataKey) REFERENCES ORG01_EndpointData (EndpointDataKey);
 ALTER TABLE ORG01_EndpointData ADD CONSTRAINT ORG01_EndpointData_FieldDataType_FK FOREIGN KEY (FieldDataTypeKey) REFERENCES ORG01_FieldDataType (FieldDataTypeKey);
 ALTER TABLE ORG01_CanonicalField ADD CONSTRAINT ORG01_CanonicalField_DataSubject_FK FOREIGN KEY (DataSubjectKey) REFERENCES ORG01_DataSubject (DataSubjectKey);
 ALTER TABLE ORG01_FieldMapping ADD CONSTRAINT ORG01_FieldMapping_EndpointData_FK FOREIGN KEY (EndpointDataKey) REFERENCES ORG01_EndpointData (EndpointDataKey);

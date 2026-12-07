@@ -187,9 +187,8 @@ Table ORG01_FieldDataType {
 Table ORG01_EndpointData {
   EndpointDataKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
   EndpointResponseKey NUMBER(7) [not null, note: 'Odpowiedź, w której jest pole']
-  ParentEndpointDataKey NUMBER(8) [note: 'Pole nadrzędne, gdy pole jest zagnieżdżone']
   DataName VARCHAR2(50) [not null, note: 'Nazwa pola u platformy, np. salary_from']
-  DataPath VARCHAR2(200) [not null, note: 'Pełna ścieżka pola, np. salary.from']
+  DataPath VARCHAR2(200) [not null, note: 'Pełna ścieżka pola, np. salary.from – kropka oddziela pole zagnieżdżone']
   FieldDataTypeKey NUMBER(2) [not null, note: 'Typ danych pola']
   IsRequired NUMBER(1) [not null, note: '1 = platforma zawsze podaje to pole']
   ExampleValue VARCHAR2(200) [note: 'Przykładowa wartość']
@@ -266,7 +265,6 @@ Ref: ORG01_APIEndpoint.DataSubjectKey > ORG01_DataSubject.DataSubjectKey
 Ref: ORG01_EndpointResponse.APIEndpointKey > ORG01_APIEndpoint.APIEndpointKey
 Ref: ORG01_EndpointResponse.DataFormatKey > ORG01_DataFormat.DataFormatKey
 Ref: ORG01_EndpointData.EndpointResponseKey > ORG01_EndpointResponse.EndpointResponseKey
-Ref: ORG01_EndpointData.ParentEndpointDataKey > ORG01_EndpointData.EndpointDataKey
 Ref: ORG01_EndpointData.FieldDataTypeKey > ORG01_FieldDataType.FieldDataTypeKey
 Ref: ORG01_CanonicalField.DataSubjectKey > ORG01_DataSubject.DataSubjectKey
 Ref: ORG01_FieldMapping.EndpointDataKey > ORG01_EndpointData.EndpointDataKey
