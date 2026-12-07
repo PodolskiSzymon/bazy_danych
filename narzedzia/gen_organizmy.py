@@ -14,6 +14,8 @@ sys.path.insert(0, HERE)
 from organizmy import DO_ROZPISANIA, ETAPY, ORGANIZMY, PRZEDROSTEK_TABEL, SCHEMAT_PROWADZACEGO  # noqa: E402
 from opisy_organizmow import ETAPY_OPIS, KONWENCJE, OPISY, SLOWNICZEK, WNIOSKI, WNIOSKI_WSTEP, WSPOLNE, WSTEP  # noqa: E402
 from przyklady import ETYKIETY, PRZYKLADY  # noqa: E402
+from przeplyw import CZESCI, KROKI, PRZEPLYW_WSTEP  # noqa: E402
+from data import LAYERS  # noqa: E402
 
 SQL_DIR = os.path.join(ROOT, "sql", "organizmy")
 DM_DIR = os.path.join(SQL_DIR, "data_modeler")  # same CREATE i klucze – do File → Import → DDL File
@@ -601,6 +603,7 @@ def check_desc(tables, warnings):
                      if n not in o["own"]]
         words([d["skrot"]] + [x for pair in d["decyzje"] for x in pair] + d["luki"], f"organizm {o['id']}")
     check_examples(tables, warnings, known)
+    check_flow(tables, warnings, known)
 
 
 # ───────────── przykład na danych przy każdej tabeli (przyklady.py) ─────────────
@@ -1081,6 +1084,7 @@ def overview(tables):
   <h1 class="h1" id="h-start" tabindex="-1">Organizmy tabel – od źródła danych</h1>
   <p class="lede">Zaczynamy od platformy, która dostarcza dane, i idziemy ich drogą aż do Trust Score. Każdy etap to osobny
   „organizm” – kilka tabel relacyjnych, które działają razem. Razem {len(ORGANIZMY)} organizmów i {total} tabel.</p>
+  <a class="to-doc" href="#przeplyw"><b>Jak płyną dane – krok po kroku →</b><span>Droga danych od platformy do oceny firmy, odwołań i zaplecza: który program działa, co czyta, które tabele zapisuje i po co.</span></a>
   <a class="to-doc" href="#opisy"><b>Opisy organizmów →</b><span>Każdy organizm opisany prostym językiem dla każdego i krótko dla osób technicznych – do czytania i druku.</span></a>
   {lessons_html("start")}
   <div class="qa">
@@ -1116,10 +1120,85 @@ def overview(tables):
 
 def nav_html():
     items = ['<a class="pill" href="#start" data-nav="start">Przegląd</a>',
+             '<a class="pill" href="#przeplyw" data-nav="przeplyw">Przepływ</a>',
              '<a class="pill" href="#opisy" data-nav="opisy">Opisy</a>']
     for o in ORGANIZMY:
         items.append(f'<a class="pill" href="#o{o["id"]}" data-nav="o{o["id"]}" title="{esc(o["title"])}">{o["id"]}</a>')
     return "".join(items)
+
+
+# ───────────── przepływ danych krok po kroku (przeplyw.py) ─────────────
+PROGRAMY = {p["key"]: p["name"] for w in LAYERS for p in w["programs"]}
+
+
+def flow_chip(t, dashed=False):
+    return (f'<a class="tchip{" ext" if dashed else ""}" href="#o{t["org"]}/{t["sql"]}" '
+            f'title="Organizm {t["org"]}">{esc(t["sql"])}</a>')
+
+
+def flow_step(k, tables, names_pl):
+    progs = ", ".join(f"<b>{esc(PROGRAMY[p])}</b>" for p in k["programs"])
+    reads = (" ".join(flow_chip(tables[n], dashed=True) for n in k["reads"]) if k["reads"]
+             else '<span class="dim">nic – tu dane powstają po raz pierwszy</span>')
+    writes = "".join(f'<li>{flow_chip(tables[n])} <b>{esc(names_pl.get(n, n))}</b> – {esc(tables[n]["desc"])}</li>'
+                     for n in k["tables"])
+    dicts = " ".join(flow_chip(tables[n]) for n in k["dicts"]) or '<span class="dim">–</span>'
+    return (f'<article class="flow-step" id="przeplyw-krok-{k["nr"]}" aria-labelledby="h-krok-{k["nr"]}">'
+            f'<header class="flow-h"><span class="flow-num">{k["nr"]}</span><h3 id="h-krok-{k["nr"]}">{esc(k["title"])}</h3>'
+            f'</header><p class="flow-prog">Kto to robi: {progs}</p><p>{rich(k["text"])}</p>'
+            f'<p class="example">{rich(k["example"])}</p>'
+            f'<div class="flow-row"><span class="flow-l">Czyta</span><div class="flow-chips">{reads}</div></div>'
+            f'<div class="flow-row"><span class="flow-l">Zapisuje</span><ul class="flow-tabs">{writes}</ul></div>'
+            f'<div class="flow-row"><span class="flow-l">Listy wartości</span><div class="flow-chips">{dicts}</div></div>'
+            f'<p class="flow-next"><span class="flow-l">Dalej</span> {rich(k["next"])}</p></article>')
+
+
+def flow_view(tables):
+    """Widok „Przepływ”: droga danych krok po kroku, każda tabela z zadaniem w jednym zdaniu."""
+    names_pl = {n: npl for d in OPISY.values() for n, npl, _ in d["tabele"]}
+    rows, secs = [], []
+    for key, title in CZESCI:
+        steps = [k for k in KROKI if k["part"] == key]
+        chips = '<span class="flow-arr" aria-hidden="true">→</span>'.join(
+            f'<a class="flow-chip" href="#przeplyw/krok-{k["nr"]}"><b>{k["nr"]}</b> {esc(k["title"])}</a>' for k in steps)
+        rows.append(f'<li><span class="flow-part">{key}. {esc(title)}</span><div class="flow-chips">{chips}</div></li>')
+        secs.append(f'<section class="flow-sec" aria-labelledby="h-fl-{key}"><h2 class="h2" id="h-fl-{key}">'
+                    f'<span class="stage-k">{key}</span>{esc(title)}</h2>'
+                    f'{"".join(flow_step(k, tables, names_pl) for k in steps)}</section>')
+    return f'''
+<section class="view" id="przeplyw" aria-labelledby="h-przeplyw">
+  <p class="eyebrow">Projekt bazy danych · droga danych</p>
+  <h1 class="h1" id="h-przeplyw" tabindex="-1">Jak płyną dane – krok po kroku</h1>
+  <p class="lede">{esc(PRZEPLYW_WSTEP)}</p>
+  <nav class="legend-box" aria-label="Kroki"><h3 class="eyebrow">Wszystkie kroki</h3><ol class="flow-map">{"".join(rows)}</ol>
+    <p class="hint">Ramka przerywana przy „Czyta” = tabela zapisana we wcześniejszym (albo innym) kroku. Kliknięcie nazwy tabeli otwiera jej kartę w organizmie.</p></nav>
+  {"".join(secs)}
+</section>'''
+
+
+def check_flow(tables, warnings, known):
+    """Każda tabela w dokumentnie jednym kroku; czytane tabele i programy istnieją."""
+    parts = {k for k, _ in CZESCI}
+    seen = {}
+    for k in KROKI:
+        where = f"przepływ, krok {k['nr']}"
+        if k["part"] not in parts:
+            warnings.append(f"{where}: nieznana część {k['part']}")
+        for n in k["tables"] + k["dicts"]:
+            if n not in tables:
+                warnings.append(f"{where}: nie ma tabeli {n}")
+            elif n in seen:
+                warnings.append(f"{where}: tabela {n} jest też w kroku {seen[n]}")
+            else:
+                seen[n] = k["nr"]
+        warnings += [f"{where}: czyta {n}, a nie ma takiej tabeli" for n in k["reads"] if n not in tables]
+        warnings += [f"{where}: nie ma programu {p}" for p in k["programs"] if p not in PROGRAMY]
+        for text in (k["text"], k["example"], k["next"]):
+            for code in CODE.findall(text):
+                for w in re.findall(r"\b[A-Z][a-z]+(?:[A-Z][A-Za-z]*)+\b", code):
+                    if w not in known:
+                        warnings.append(f"{where}: w tekście jest {w}, a nie ma takiej tabeli ani kolumny")
+    warnings += [f"przepływ: tabeli {n} nie ma w żadnym kroku" for n in tables if n not in seen]
 
 
 # ───────────── DBML (dbdiagram.io) ─────────────
@@ -1200,7 +1279,8 @@ def main():
     TABLES.update(tables)
     warnings = []
     check_desc(tables, warnings)
-    sections = [overview(tables), doc_view(tables)] + [org_section(o, tables, warnings) for o in ORGANIZMY]
+    sections = ([overview(tables), flow_view(tables), doc_view(tables)]
+                + [org_section(o, tables, warnings) for o in ORGANIZMY])
     os.makedirs(SQL_DIR, exist_ok=True)
     for old in os.listdir(SQL_DIR):
         if old.endswith(".sql"):
@@ -1233,7 +1313,7 @@ def main():
             f.write(dbml_organism(o, tables))
     with open(os.path.join(DBML_DIR, "wszystkie_organizmy.dbml"), "w", encoding="utf-8") as f:
         f.write(dbml_all(tables))
-    titles = {"opisy": "Opisy organizmów"}
+    titles = {"opisy": "Opisy organizmów", "przeplyw": "Przepływ danych"}
     titles.update({f"o{o['id']}": f"{o['id']}. {o['title']}" for o in ORGANIZMY})
     tpl = open(os.path.join(HERE, "template_organizmy.html"), encoding="utf-8").read()
     for key in ("__NAV__", "__SECTIONS__", "__TITLES__"):

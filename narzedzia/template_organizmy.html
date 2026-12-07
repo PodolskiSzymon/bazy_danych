@@ -339,6 +339,35 @@ html[data-doc="prosto"] #opisy .dv-tech, html[data-doc="tech"] #opisy .dv-prosto
 .doc-more { margin: 10px 0 0; font-weight: 600; }
 .doc-more a { text-decoration: none; }
 #start-data-modeler { scroll-margin-top: 70px; }
+
+/* przepływ danych krok po kroku */
+.flow-map { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 12px; }
+.flow-map > li { display: grid; gap: 6px; }
+.flow-part { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.flow-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.flow-chip { font-size: 13.5px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--ink); text-decoration: none; }
+.flow-chip b { font-variant-numeric: tabular-nums; color: var(--er-title); margin-right: 3px; }
+.flow-chip:hover { border-color: var(--er-line); }
+.flow-arr { color: var(--muted); }
+.flow-sec { margin-top: 38px; }
+.flow-sec > .h2 { display: flex; align-items: center; gap: 10px; }
+.flow-step { margin-top: 14px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line);
+  border-left: 4px solid var(--program); border-radius: 0 12px 12px 0; scroll-margin-top: 70px; }
+.flow-h { display: flex; align-items: baseline; gap: 12px; }
+.flow-h h3 { margin: 0; font-family: var(--font-display); font-size: 20px; line-height: 1.2; }
+.flow-num { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--er-title); font-variant-numeric: tabular-nums; }
+.flow-step > p { margin: 8px 0 0; max-width: 82ch; }
+.flow-prog { font-size: 14px; color: var(--muted); }
+.flow-prog b { color: var(--ink); font-weight: 600; }
+.flow-row { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 4px 12px; margin-top: 12px; align-items: start; }
+.flow-l { font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.flow-tabs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.flow-tabs li { max-width: 92ch; overflow-wrap: anywhere; }
+.flow-tabs .tchip { margin-right: 4px; }
+.flow-next { padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--program) 8%, var(--surface)); }
+.flow-next .flow-l { margin-right: 8px; }
+@media (max-width: 640px) { .flow-row { grid-template-columns: 1fr; } }
 .qa-box > .dh:first-child { margin-top: 0; }
 .doc-gloss { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--line); scroll-margin-top: 70px; }
 .gloss { max-width: 82ch; margin-top: 12px; }
