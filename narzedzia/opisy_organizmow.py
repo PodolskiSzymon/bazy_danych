@@ -300,7 +300,7 @@ OPISY = {
             ("DataSubject", "Rodzaje danych",
              "Czego dotyczą dane z endpointu: konto firmy, ogłoszenie, zdarzenie ogłoszenia (np. jego wygaśnięcie), "
              "aplikacja kandydata albo status aplikacji. Ta lista mówi, do którego organizmu trafią dane: konta firm do "
-             "organizmu 2, ogłoszenia do 8, zdarzenia do 11, a aplikacje i ich statusy do 13."),
+             "organizmu 2, ogłoszenia do 4, zdarzenia do 5, a aplikacje i ich statusy do 6."),
             ("EndpointResponse", "Możliwe odpowiedzi endpointu",
              "Ten sam endpoint odpowiada różnie: kodem 200 z danymi, kodem 404, gdy czegoś nie ma, kodem 429, gdy "
              "wysłaliśmy za dużo zapytań. Jeden wiersz to jedna możliwa odpowiedź: kod i format danych (ten sam kod może "
@@ -1446,7 +1446,7 @@ OPISY = {
             "falę zgłoszeń, a spadek wyniku czeka na decyzję człowieka. Każda taka sprawa trafia do kolejki moderatora. "
             "Ten organizm zapisuje sprawy, teczki z faktami, to, kto prowadzi sprawę, i decyzje z uzasadnieniem.",
             "Sprawa zawsze dotyczy jednej konkretnej rzeczy z innego organizmu: odwołania, alertu o nadużyciu (organizm "
-            "16), zgłoszenia kandydata (organizm 6) albo wstrzymanej publikacji wyniku (organizm 8). Kolejka moderatora "
+            "7), zgłoszenia kandydata (organizm 6) albo wstrzymanej publikacji wyniku (organizm 8). Kolejka moderatora "
             "to po prostu sprawy, które nie mają jeszcze decyzji.",
         ],
         "przyklad": "10 grudnia osoba z działu HR Przykład Logistyka (przedstawiciel firmy z organizmu 9) odwołuje się od "
@@ -1660,7 +1660,7 @@ OPISY = {
             ("SystemParameter", "Ustawienia",
              "Lista ustawień systemu: po ilu dniach prosimy o przypomnienie, od jakiej pewności publikujemy wynik, ile "
              "zgłoszeń to fala, po ilu dniach usuwamy skrót urządzenia. Przy każdym jest jednostka (słownik z organizmu "
-             "17) i program, który go używa. Samej wartości tu nie ma, bo się zmienia."),
+             "8) i program, który go używa. Samej wartości tu nie ma, bo się zmienia."),
             ("ParameterValue", "Wartości ustawień",
              "Historia wartości jednego ustawienia: wartość, od kiedy, do kiedy, flaga „aktualna” i kto ją ustawił "
              "(puste = wartość startowa). Zmiana to nowy wiersz – zawsze wiadomo, jaki próg obowiązywał w dniu, w którym "
