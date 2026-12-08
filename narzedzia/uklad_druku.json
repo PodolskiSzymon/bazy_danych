@@ -420,36 +420,47 @@
    [
     [
      [
-      "DeliveryMode"
-     ],
-     [
-      "DataDelivery"
-     ],
-     [
-      "DeliveryStatus"
+      "od:EmployerAccountVersion:RawRecordKey"
      ]
     ],
     [
      [
-      "DeliveryError",
-      "ErrorType"
+      "RawRecord"
      ],
      [
-      "od:EmployerAccountVersion:RawRecordKey",
-      "RawRecord"
+      "ErrorType",
+      "DeliveryError"
+     ]
+    ],
+    [
+     [
+      "DeliveryStatus"
+     ],
+     [
+      "DataDelivery",
+      "DeliveryMode"
+     ],
+     [
+      "ext:DataDelivery:APIEndpoint",
+      "ext:DataDelivery:APIEnvironment"
      ]
     ]
    ],
    [
     [
      [
+      "do:EmployerAccountVersion:RawRecordKey"
+     ]
+    ],
+    [
+     [
+      "ext:EmployerAccount:SourcePlatform",
       "EmployerAccount",
       "AccountType"
      ],
      [
-      "AccountStatus",
       "EmployerAccountVersion",
-      "do:EmployerAccountVersion:RawRecordKey"
+      "AccountStatus"
      ]
     ]
    ]

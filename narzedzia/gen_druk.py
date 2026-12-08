@@ -49,7 +49,17 @@ GAP_X, GAP_Y = 5, 7      # najmniejsze odstępy między tabelami
 MAX_W = 97               # najszersza tabela (mm) – dwie mieszczą się obok siebie
 PAD = 1.2                # linia nie może przejść bliżej niż tyle od obcej tabeli
 
-KOLORY = ["#dbe8fb", "#fde4c8", "#d9f2df", "#f6d9ec", "#e6defa", "#fff3b8", "#d4f0f3", "#f3e0d2"]
+# kolor wiersza = firma (w organizmie 1 – platforma): mocne pastele, czarny tekst dobrze widać
+KOLORY = ["#a9cdfb", "#ffc28f", "#a3e4b0", "#f7aed6", "#cbb8fb", "#ffe270", "#98e0ea", "#f0b89c"]
+# kolor organizmu: nagłówek i ramka tabeli, nagłówki kolumn, linie; ten sam na wszystkich kartkach
+ORG_KOLOR = {1: "#1565c0", 2: "#00897b", 3: "#6a1b9a", 4: "#c62828", 5: "#e65100", 6: "#2e7d32", 7: "#ad1457",
+             8: "#8d6e00", 9: "#5d4037", 10: "#37474f"}
+
+
+def jasny(hex_, t=0.86):
+    """Kolor wymieszany z białym (t = udział bieli)."""
+    r, g_, b = (int(hex_[i:i + 2], 16) for i in (1, 3, 5))
+    return "#%02x%02x%02x" % tuple(round(c + (255 - c) * t) for c in (r, g_, b))
 
 
 def wartosc(v):
@@ -123,31 +133,40 @@ class Organizm:
             if c["name"] in uniq:
                 mk += "U"
             opt = "" if c.get("pk") or not c["null"] else "?"
-            ref = ""
+            ref, styl = "", ""
             if "ref" in c and c["ref"] != n:
                 r = c["ref"]
-                if r not in self.own:
-                    ref = f'<i class="ref">→ {ESC(self.T[r]["sql"])}</i>'
+                if r not in self.own:   # kolumna z kluczem do innego organizmu – w kolorze tamtego organizmu
+                    org_r = self.T[r]["org"]
+                    ref = f'<i class="ref">→ {ESC(self.T[r]["sql"])} (organizm {org_r})</i>'
+                    styl = f' class="ext" style="background:{ORG_KOLOR[org_r]}"'
                 elif p is not None and p[r] != p[n]:
-                    ref = f'<i class="ref">→ {ESC(self.T[r]["sql"])}, str. {p[r] + 1}</i>'
-            head.append(f'<th><b>{mk}</b>{ESC(c["name"])}{opt}<span>{ESC(g.disp_type(c["type"]))}</span>{ref}</th>')
+                    ref = f'<i class="ref">→ {ESC(self.T[r]["sql"])}, strona {p[r] + 1}</i>'
+            head.append(f'<th{styl}><b>{mk}</b>{ESC(c["name"])}{opt}<span>{ESC(g.disp_type(c["type"]))}</span>{ref}</th>')
         body = []
         for r in self.rows[n]:
             cells = []
             for c, v in zip(cols, r):
                 w = wartosc(v)
+                ext = "ref" in c and c["ref"] not in self.own
+                kl = " ext" if ext else ""
+                st = f' style="border-left:.6mm solid {ORG_KOLOR[self.T[c["ref"]]["org"]]}"' if ext else ""
                 if w is None:
-                    cells.append('<td class="nul">–</td>')
+                    cells.append(f'<td class="nul{kl}"{st}>–</td>')
+                elif c.get("pk"):
+                    cells.append(f'<td class="pk">{ESC(w)}</td>')
                 elif "ref" in c:
                     lab = g.row_label(self.T, c["ref"], v)
-                    cells.append(f'<td class="fk">{v}{f" <i>{ESC(lab)}</i>" if lab else ""}</td>')
+                    cells.append(f'<td class="fk{kl}"{st}><b>{v}</b>{f" <i>{ESC(lab)}</i>" if lab else ""}</td>')
                 else:
                     cells.append(f"<td>{ESC(w)}</td>")
             body.append(f"<tr{self._cls(n, r)}>{''.join(cells)}</tr>")
         szac = f'{t["rows_est"]:,}'.replace(",", " ")
         rodzaj = t.get("kind") or ""
         dalej = ""
-        return (f'<div class="tb" data-t="{n}"><div class="h">{ESC(t["sql"])}<span>{ESC(rodzaj)}'
+        k = ORG_KOLOR[self.o["id"]]
+        return (f'<div class="tb" data-t="{n}" style="{{POS}}border-color:{k};--tint:{jasny(k)}"><div class="h" style="background:{k}">'
+                f'{ESC(t["sql"])}<span>{ESC(rodzaj)}'
                 f'{" · " if rodzaj else ""}{len(self.rows[n])} z ok. {szac} wierszy</span><em>{ESC(dalej)}</em></div>'
                 f'<table><tr>{"".join(head)}</tr>{"".join(body)}</table></div>')
 
@@ -160,14 +179,34 @@ class Organizm:
                 continue
             if p[c] == s_:
                 tid = f"do:{c}:{col}"
-                html_ = (f'<div class="tb tag" data-t="{tid}"><b>→ {ESC(self.T[r]["sql"])}</b>'
+                html_ = (f'<div class="tb tag" data-t="{tid}" style="{{POS}}border-color:{ORG_KOLOR[self.o["id"]]};color:{ORG_KOLOR[self.o["id"]]}"><b>→ {ESC(self.T[r]["sql"])}</b>'
                          f'<span>na stronie {p[r] + 1} · klucz {ESC(col)}</span></div>')
                 out.append((tid, html_, (c, tid), nul))
             elif p[r] == s_:
                 tid = f"od:{c}:{col}"
-                html_ = (f'<div class="tb tag" data-t="{tid}"><b>← {ESC(self.T[c]["sql"])}</b>'
+                html_ = (f'<div class="tb tag" data-t="{tid}" style="{{POS}}border-color:{ORG_KOLOR[self.o["id"]]};color:{ORG_KOLOR[self.o["id"]]}"><b>← {ESC(self.T[c]["sql"])}</b>'
                          f'<span>ze strony {p[c] + 1} · klucz {ESC(col)}</span></div>')
                 out.append((tid, html_, (tid, r), nul))
+        return out
+
+    def zewnetrzne(self, p, s_):
+        """Ramki tabel z innych organizmów (w kolorze tamtego organizmu), jedna na parę tabela – tabela obca.
+        Zwraca [(id, html, (od, do), klucz_może_być_pusty, kolor)]."""
+        pary = {}
+        for c, col, r, nul in self.edges:
+            if r in self.own or p[c] != s_:
+                continue
+            pary.setdefault((c, r), []).append((col, nul))
+        out = []
+        for (c, r), cols in pary.items():
+            org_r = self.T[r]["org"]
+            k = ORG_KOLOR[org_r]
+            tytul = next(o["title"] for o in g.ORGANIZMY if o["id"] == org_r)
+            tid = f"ext:{c}:{r}"
+            html_ = (f'<div class="tb ext" data-t="{tid}" style="{{POS}}border-color:{k};background:{jasny(k, .9)}">'
+                     f'<div class="h" style="background:{k}">{ESC(self.T[r]["sql"])}</div>'
+                     f'<div class="x"><b>z organizmu {org_r}</b> · {ESC(tytul)}<br>klucz: {ESC(", ".join(col for col, _ in cols))}</div></div>')
+            out.append((tid, html_, (c, tid), all(nul for _, nul in cols), k))
         return out
 
     def _cls(self, n, r):
@@ -192,25 +231,33 @@ body { margin: 0; font-family: "DejaVu Sans Condensed", "Arial Narrow", Arial, s
 header { position: absolute; left: 5mm; top: 4mm; right: 5mm; border-bottom: .3mm solid #b33; padding-bottom: .8mm }
 header .t { font-size: 9pt; font-weight: bold } header .s { font-size: 6pt; color: #444; margin-top: .4mm }
 header .lg { font-size: 4.8pt; color: #333; margin-top: .5mm; line-height: 1.45 }
-.sw { display: inline-block; width: 3mm; height: 2mm; border: .1mm solid #999; vertical-align: middle; margin: 0 .6mm 0 1.6mm }
+.sw { display: inline-block; width: 3mm; height: 2mm; border: .1mm solid #777; vertical-align: middle; margin: 0 .6mm 0 1.6mm }
+.og { display: inline-block; color: #fff; font-weight: bold; padding: 0 .8mm; margin-left: .8mm; border-radius: .4mm }
 svg.ln { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; z-index: 0 }
 .tb { position: absolute; z-index: 1; background: #fff; border: .25mm solid #b33; font-size: 4.3pt; line-height: 1.16;
       width: max-content; max-width: 97mm }
 .tb.stub { border: .25mm dashed #888; background: #f6f6f6 }
 .tb.stub .h { background: #e9e9e9; border-bottom-color: #888 }
-.tb .h { background: #f3d9d9; font-weight: bold; font-size: 5.6pt; padding: .35mm .7mm; border-bottom: .25mm solid #b33; white-space: nowrap }
-.tb .h span { font-weight: normal; font-size: 4.1pt; color: #555; margin-left: 1mm }
+.tb { border-width: .35mm }
+.tb .h { color: #fff; font-weight: bold; font-size: 5.6pt; padding: .4mm .8mm; white-space: nowrap }
+.tb .h span { font-weight: normal; font-size: 4.1pt; color: rgba(255,255,255,.85); margin-left: 1mm }
 .tb .h em { display: block; font-style: normal; font-weight: bold; font-size: 4.2pt; color: #b33 }
 .tb .h em:empty { display: none }
-.tb.tag { border: .3mm dashed #b33; padding: .5mm 1.1mm; color: #b33; font-size: 4.4pt; line-height: 1.25 }
+.tb.tag { border: .4mm dashed #b33; padding: .5mm 1.1mm; color: #b33; font-size: 4.4pt; line-height: 1.25 }
+.tb.ext { border-style: solid; font-size: 4.4pt; line-height: 1.3; max-width: 62mm }
+.tb.ext .x { padding: .45mm .9mm; color: #222 }
 .tb.tag b { display: block; font-size: 5.4pt } .tb.tag span { color: #555 }
 .tb table { border-collapse: collapse; width: 100% }
 .tb th, .tb td { border: .1mm solid #ccc; padding: .2mm .45mm; text-align: left; vertical-align: top; max-width: 30mm; overflow-wrap: anywhere }
-.tb th { background: #faf6f6; font-weight: bold; font-size: 4.1pt }
-.tb th b { color: #b33; margin-right: .4mm }
-.tb th span { display: block; font-weight: normal; color: #777; font-size: 3.7pt }
-.tb th i.ref { display: block; font-style: normal; font-weight: bold; color: #b33; font-size: 3.7pt }
-.tb td.fk i { color: #555 } .tb td.nul { color: #aaa }
+.tb th { background: var(--tint); font-weight: bold; font-size: 4.1pt }
+.tb th b { color: #c00; margin-right: .4mm }
+.tb th span { display: block; font-weight: normal; color: #666; font-size: 3.7pt }
+.tb th i.ref { display: block; font-style: normal; font-weight: bold; color: #c00; font-size: 3.7pt }
+.tb th.ext, .tb th.ext b, .tb th.ext span, .tb th.ext i.ref { color: #fff }
+.tb td.fk i { color: #444 } .tb td.nul { color: #999 }
+.tb td.pk { font-weight: bold; box-shadow: inset 0 0 0 99mm rgba(0,0,0,.10) }
+.tb tr:nth-child(2n+3) td { box-shadow: inset 0 0 0 99mm rgba(0,0,0,.06) }
+.tb tr:nth-child(2n+3) td.pk { box-shadow: inset 0 0 0 99mm rgba(0,0,0,.16) }
 ''' + "".join(f"tr.k{i} td {{ background: {k} }}\n.sw.k{i} {{ background: {k} }}\n" for i, k in enumerate(KOLORY))
 
 
@@ -241,6 +288,8 @@ def zmierz(org, p=None, tylko=None):
     if p is not None:
         for s_ in sorted(set(p.values())):
             parts += [h.replace('class="tb tag"', f'class="tb tag" data-id="{tid}"', 1) for tid, h, _, _ in org.znaczniki(p, s_)]
+            parts += [h.replace('class="tb ext"', f'class="tb ext" data-id="{tid}"', 1) for tid, h, _, _, _ in org.zewnetrzne(p, s_)]
+    parts = [h.replace("{POS}", "") for h in parts]
     doc = (f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS} .tb{{position:static;margin:2mm}}</style>'
            f'</head><body>{"".join(parts)}</body></html>')
     path = os.path.join(TMP, f"pomiar_{org.o['id']:02d}.html")
@@ -534,7 +583,8 @@ def strona_dane(org, p, s_):
     on = [n for n in org.own if p[n] == s_]
     edges = [(c, r) for c, _, r, _ in org.edges if c in on and r in p and p[r] == s_]
     tags = org.znaczniki(p, s_)
-    return on + [t[0] for t in tags], edges + [t[2] for t in tags]
+    ext = org.zewnetrzne(p, s_)
+    return on + [t[0] for t in tags] + [e[0] for e in ext], edges + [t[2] for t in tags] + [e[2] for e in ext]
 
 
 def zaplanuj(org, sz0, stron=2, kandydatow=8):
@@ -578,8 +628,8 @@ def zaplanuj(org, sz0, stron=2, kandydatow=8):
 
 # ───────────── HTML, rysowanie linii i sprawdzenie w przeglądarce ─────────────
 LEGENDA = ("<b>PK</b> klucz główny · <b>FK</b> klucz obcy (kursywą: co znaczy numer) · <b>U</b> bez powtórzeń · "
-           "<b>?</b> może być puste (–) · <span style=\"color:#b33\">→ ORGnn_Tabela</span> w nagłówku kolumny: klucz do "
-           "innego organizmu · czerwona przerywana ramka: klucz do tabeli z drugiej strony · łapka przy tabeli „wiele”, kreska przy „jeden”, linia przerywana – klucz może być pusty")
+           "<b>?</b> może być puste (–) · ramka z pełnym nagłówkiem w innym kolorze: tabela z innego organizmu "
+           "(kolumna z kluczem do niej ma nagłówek w tym samym kolorze) · przerywana ramka: tabela z drugiej strony · łapka przy tabeli „wiele”, kreska przy „jeden”, linia przerywana – klucz może być pusty")
 
 
 def strona_html(org, p, sz, s_, rows, stron):
@@ -593,18 +643,26 @@ def strona_html(org, p, sz, s_, rows, stron):
     boxes = []
     for n in on:
         x, y, w, h = pos[n]
-        boxes.append(org.ramka(n, p=p).replace('class="tb"', f'class="tb" style="left:{x:.2f}mm;top:{y:.2f}mm;'
-                                                              f'width:{w:.2f}mm"', 1))
+        boxes.append(org.ramka(n, p=p).replace("{POS}", f"left:{x:.2f}mm;top:{y:.2f}mm;width:{w:.2f}mm;", 1))
     tags = org.znaczniki(p, s_)
     for tid, h, _, _ in tags:
         x, y, w, _ = pos[tid]
-        boxes.append(h.replace('class="tb tag"', f'class="tb tag" style="left:{x:.2f}mm;top:{y:.2f}mm;width:{w:.2f}mm"', 1))
-    edges = [[c, r, nul] for c, _, r, nul in org.edges if c in on and r in p and p[r] == s_]
-    edges += [[a, b, nul] for _, _, (a, b), nul in tags]
+        boxes.append(h.replace("{POS}", f"left:{x:.2f}mm;top:{y:.2f}mm;width:{w:.2f}mm;", 1))
+    ext = org.zewnetrzne(p, s_)
+    for tid, h, _, _, _ in ext:
+        x, y, w, _ = pos[tid]
+        boxes.append(h.replace("{POS}", f"left:{x:.2f}mm;top:{y:.2f}mm;width:{w:.2f}mm;", 1))
+    k = ORG_KOLOR[o["id"]]
+    edges = [[c, r, nul, k] for c, _, r, nul in org.edges if c in on and r in p and p[r] == s_]
+    edges += [[a, b, nul, k] for _, _, (a, b), nul in tags]
+    edges += [[a, b, nul, kol_] for _, _, (a, b), nul, kol_ in ext]
     return (f'<section class="page" data-edges=\'{json.dumps(edges)}\'><svg class="ln"></svg><header>'
             f'<div class="t">Organizm {o["id"]} · strona {s_ + 1} z {stron} · {ESC(o["title"])}</div>'
             f'<div class="s">{ESC(o["short"])}</div>'
             f'<div class="lg">{LEGENDA}{" · kolor wiersza – " + co + ", której dotyczy: " + kol if kol else ""}</div>'
+            f'<div class="lg">Kolor organizmu (nagłówek tabeli, linie): '
+            + "".join(f'<span class="og" style="background:{ORG_KOLOR[x["id"]]}">{x["id"]}</span> {ESC(x["title"].split(":")[0].split(",")[0])}'
+                      for x in g.ORGANIZMY) + '</div>'
             f'</header>{"".join(boxes)}</section>')
 
 
@@ -676,7 +734,7 @@ def main():
             stron = len(plany[key]["rows"])
             nowe = []
             for s_ in range(stron):
-                if not org.znaczniki(p, s_):
+                if not org.znaczniki(p, s_) and not org.zewnetrzne(p, s_) and "--wszystkie" not in sys.argv:
                     nowe.append(plany[key]["rows"][s_])
                     continue
                 names, edges = strona_dane(org, p, s_)

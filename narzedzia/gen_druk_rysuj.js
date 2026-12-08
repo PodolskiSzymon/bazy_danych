@@ -23,12 +23,12 @@ const { chromium } = require('playwright');
     };
     document.querySelectorAll('.page').forEach((page, pi) => {
       const svg = page.querySelector('svg.ln'), ns = 'http://www.w3.org/2000/svg';
-      const add = (d, sw, dash) => { const e = document.createElementNS(ns, 'path'); e.setAttribute('d', d);
-        e.setAttribute('stroke', '#b33'); e.setAttribute('stroke-width', sw); e.setAttribute('fill', 'none');
+      const add = (d, sw, dash, col) => { const e = document.createElementNS(ns, 'path'); e.setAttribute('d', d);
+        e.setAttribute('stroke', col || '#b33'); e.setAttribute('stroke-width', sw); e.setAttribute('fill', 'none');
         if (dash) e.setAttribute('stroke-dasharray', '3 2'); svg.appendChild(e); };
       const boxes = {}; page.querySelectorAll('.tb').forEach(el => boxes[el.dataset.t] = rect(el, page));
       const seen = {};
-      for (const [c, r, nul] of JSON.parse(page.dataset.edges)) {
+      for (const [c, r, nul, col] of JSON.parse(page.dataset.edges)) {
         const a = boxes[c], bb = boxes[r];
         const k = [c, r].sort().join('|'); const i = seen[k] = (seen[k] ?? -1) + 1;
         const off = i * 2.6 * MM, M2 = 2 * MM;
@@ -50,12 +50,12 @@ const { chromium } = require('playwright');
         const ln2 = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / ln2, uy = (q[1] - p[1]) / ln2, nx = -uy, ny = ux;
         for (const [n, box] of Object.entries(boxes))
           if (n !== c && n !== r && hits(p, q, box, 0.8 * MM)) out.push(`strona ${pi + 1}: linia ${c} -> ${r} przez ${n}`);
-        add(`M${p[0]} ${p[1]}L${q[0]} ${q[1]}`, 0.7, nul);
+        add(`M${p[0]} ${p[1]}L${q[0]} ${q[1]}`, 0.9, nul, col);
         const f = [p[0] + ux * 8, p[1] + uy * 8];   // kurza łapka przy tabeli z wieloma wierszami
         add(`M${f[0]} ${f[1]}L${p[0] + nx * 4.5} ${p[1] + ny * 4.5}M${f[0]} ${f[1]}L${p[0]} ${p[1]}` +
-            `M${f[0]} ${f[1]}L${p[0] - nx * 4.5} ${p[1] - ny * 4.5}`, 1.1, false);
+            `M${f[0]} ${f[1]}L${p[0] - nx * 4.5} ${p[1] - ny * 4.5}`, 1.3, false, col);
         const t = [q[0] - ux * 5.5, q[1] - uy * 5.5];  // kreska przy tabeli z jednym wierszem
-        add(`M${t[0] + nx * 4.5} ${t[1] + ny * 4.5}L${t[0] - nx * 4.5} ${t[1] - ny * 4.5}`, 1.1, false);
+        add(`M${t[0] + nx * 4.5} ${t[1] + ny * 4.5}L${t[0] - nx * 4.5} ${t[1] - ny * 4.5}`, 1.3, false, col);
       }
       const els = Object.entries(boxes);
       for (let i = 0; i < els.length; i++) {
