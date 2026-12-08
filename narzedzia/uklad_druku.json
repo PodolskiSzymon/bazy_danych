@@ -2,100 +2,98 @@
  "6": {
   "p": {
    "CandidatePseudonym": 0,
-   "Application": 1,
+   "Application": 0,
    "Consent": 0,
-   "ApplicationStatusChange": 1,
-   "ApplicationStatus": 1,
+   "ApplicationStatusChange": 0,
+   "ApplicationStatus": 0,
    "ConsentTextVersion": 0,
    "ConsentType": 0,
-   "ReportOutcome": 2,
-   "RecruitmentReport": 2,
+   "ReportOutcome": 1,
+   "RecruitmentReport": 1,
    "Reminder": 1,
-   "RecruitmentStage": 2,
-   "ReportChannel": 2,
+   "RecruitmentStage": 1,
+   "ReportChannel": 1,
    "ReminderStatus": 1
   },
   "rows": [
    [
     [
      [
-      "Consent"
+      "od:Reminder:ApplicationKey"
      ],
      [
-      "ConsentTextVersion",
-      "ConsentType"
-     ]
-    ],
-    [
-     [
-      "od:Application:CandidatePseudonymKey"
+      "ext:Application:DataDelivery"
      ],
-     [
-      "CandidatePseudonym",
-      "od:RecruitmentReport:CandidatePseudonymKey"
-     ],
-     [
-      "ext:CandidatePseudonym:SourcePlatform"
-     ]
-    ]
-   ],
-   [
-    [
      [
       "ApplicationStatus"
      ]
     ],
     [
      [
+      "Application"
+     ],
+     [
       "ApplicationStatusChange"
      ]
     ],
     [
-     [
-      "ext:Application:DataDelivery",
-      "do:Application:CandidatePseudonymKey"
-     ],
-     [
-      "Application"
-     ],
      [
       "ext:Application:JobPosting"
      ]
     ],
     [
      [
-      "Reminder"
+      "od:RecruitmentReport:CandidatePseudonymKey"
+     ],
+     [
+      "CandidatePseudonym"
+     ],
+     [
+      "ext:CandidatePseudonym:SourcePlatform"
      ]
     ],
     [
      [
-      "od:RecruitmentReport:ReminderKey"
+      "ConsentType",
+      "ConsentTextVersion"
      ],
      [
-      "ReminderStatus"
+      "Consent"
      ]
     ]
    ],
    [
     [
      [
-      "do:RecruitmentReport:ReminderKey"
-     ],
-     [
-      "do:RecruitmentReport:CandidatePseudonymKey"
+      "RecruitmentStage"
      ]
     ],
     [
      [
-      "ReportOutcome",
-      "RecruitmentStage",
+      "ext:RecruitmentReport:JobPosting"
+     ],
+     [
+      "RecruitmentReport",
+      "do:RecruitmentReport:CandidatePseudonymKey"
+     ],
+     [
+      "ReportOutcome"
+     ]
+    ],
+    [
+     [
       "ReportChannel"
      ],
      [
-      "RecruitmentReport"
+      "do:Reminder:ApplicationKey"
      ],
      [
-      "ext:RecruitmentReport:JobPosting"
+      "Reminder"
+     ]
+    ],
+    [
+     [
+      "ReminderStatus"
      ]
     ]
    ]
