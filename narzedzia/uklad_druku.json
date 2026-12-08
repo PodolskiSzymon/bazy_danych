@@ -400,28 +400,36 @@
    [
     [
      [
-      "ErrorType"
+      "DeliveryMode"
+     ],
+     [
+      "DataDelivery"
+     ],
+     [
+      "DeliveryStatus"
      ]
     ],
     [
      [
       "DeliveryError",
-      "RawRecord"
+      "ErrorType"
      ],
      [
-      "DeliveryStatus",
-      "DataDelivery",
-      "DeliveryMode"
+      "od:EmployerAccountVersion:RawRecordKey",
+      "RawRecord"
      ]
     ]
    ],
    [
     [
      [
-      "AccountType",
       "EmployerAccount",
+      "AccountType"
+     ],
+     [
+      "AccountStatus",
       "EmployerAccountVersion",
-      "AccountStatus"
+      "do:EmployerAccountVersion:RawRecordKey"
      ]
     ]
    ]
