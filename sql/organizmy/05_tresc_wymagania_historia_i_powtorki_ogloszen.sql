@@ -71,7 +71,7 @@ CREATE TABLE ORG05_PostingEvent (
     EventSourceKey       NUMBER(1)   NOT NULL,
     OccurredAt           TIMESTAMP   NOT NULL,
     DataDeliveryKey      NUMBER(10),
-    SystemUserKey        NUMBER(7)
+    AppUserKey           NUMBER(8)
 );
 
 CREATE TABLE ORG05_PostingVersion (
@@ -221,7 +221,7 @@ COMMENT ON COLUMN ORG05_PostingEvent.PostingEventTypeKey IS 'Co się stało';
 COMMENT ON COLUMN ORG05_PostingEvent.EventSourceKey IS 'Skąd wiemy';
 COMMENT ON COLUMN ORG05_PostingEvent.OccurredAt IS 'Kiedy';
 COMMENT ON COLUMN ORG05_PostingEvent.DataDeliveryKey IS 'W której dostawie przyszła informacja';
-COMMENT ON COLUMN ORG05_PostingEvent.SystemUserKey IS 'Kto wpisał zdarzenie ręcznie (puste = platforma albo program)';
+COMMENT ON COLUMN ORG05_PostingEvent.AppUserKey IS 'Kto wpisał zdarzenie ręcznie (puste = platforma albo program)';
 
 COMMENT ON TABLE ORG05_PostingVersion IS 'Wersja treści ogłoszenia – każda edycja to nowy wiersz, aktualna jest jedna.';
 COMMENT ON COLUMN ORG05_PostingVersion.PostingVersionKey IS 'Klucz główny – numer wiersza';

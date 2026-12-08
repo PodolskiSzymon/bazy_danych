@@ -41,7 +41,7 @@ KROKI = [
          "etapu „Aktywna”.",
          [], ["SourcePlatform", "PlatformClassification", "PlatformDomain", "PlatformMarket", "PartnerAgreement"],
          ["PlatformType", "AgreementStatus", "Country"],
-         "Numer platformy (`SourcePlatformKey`) – przy nim zapisujemy API, konta firm i pseudonimy kandydatów."),
+         "Numer platformy (`SourcePlatformKey`) – przy nim zapisujemy API, konta firm i ich ogłoszenia."),
     krok(2, "A", "Kanał danych: API, wersje, endpointy i pola", ["edytor-ustawien", "kontroler-kluczy-api"],
          "Opisujemy, jak platforma przekazuje dane: jakim API (rodzaj, format, zabezpieczenie, kierunek), w której "
          "wersji, pod jakim adresem (testowym i produkcyjnym), którymi endpointami i jakie pola zwraca każda odpowiedź. "
@@ -55,14 +55,14 @@ KROKI = [
          ["APIType", "DataFormat", "AuthMethod", "APIDirection", "EnvironmentType", "HTTPMethod", "DataSubject",
           "FieldDataType"],
          "Endpoint i środowisko, z których program pobiera dane, oraz przepis, jak czytać pola."),
-    krok(3, "A", "Ludzie, programy i ustawienia", ["edytor-ustawien"],
-         "Zakładamy konta osób z zespołu i nadajemy im role, wpisujemy nasze programy (każdy ma własne konto w bazie), "
-         "ustawienia systemu (progi, terminy, limity) z wartościami startowymi i harmonogram, według którego programy "
-         "się uruchamiają.",
-         "Moderator dostaje rolę „Moderator”, a administrator – „Administrator”. Ustawienie „Dni od aplikacji do "
+    krok(3, "A", "Role, programy i ustawienia", ["edytor-ustawien"],
+         "Nadajemy role kontom zespołu (same konta są w tej samej tabeli co konta użytkowników nakładki – krok 11), "
+         "wpisujemy nasze programy (każdy ma własne konto w bazie), ustawienia systemu (progi, terminy, limity) z "
+         "wartościami startowymi i harmonogram, według którego programy się uruchamiają.",
+         "Anna Nowak dostaje rolę „Moderator”, a Tomasz Lewandowski – „Administrator”. Ustawienie „Dni od aplikacji do "
          "przypomnienia” ma wartość 30. Importer ogłoszeń ma harmonogram „co godzinę”.",
-         [], ["SystemUser", "UserRole", "SystemProgram", "SystemParameter", "ParameterValue", "JobSchedule"], ["Role"],
-         "Konta ludzi i programów (autorzy decyzji w dalszych krokach), progi i harmonogram."),
+         [], ["UserRole", "SystemProgram", "SystemParameter", "ParameterValue", "JobSchedule"], ["Role"],
+         "Role ludzi i konta programów (autorzy decyzji w dalszych krokach), progi i harmonogram."),
     # ───────────── B. Odbiór danych ─────────────
     krok(4, "B", "Odbiór danych od platformy", ["uruchamiacz-zadan", "importer-ogloszen", "importer-kont"],
          "O ustalonej porze program pyta endpoint platformy o nowe dane (albo platforma sama je wysyła). Każde takie "
@@ -100,7 +100,7 @@ KROKI = [
          "0 do 1 i z dowodami. Zmiany powiązań mają historię i autora, a agencje mają zapisanych klientów.",
          "Konto 77120 łączymy z Przykład Logistyka (ten sam NIP, pewność 0,98). Konto z OLX moderator przenosi do "
          "agencji Kadry Przykład, która rekrutuje dla Przykład Logistyka.",
-         ["EmployerAccount", "Employer", "SystemUser"],
+         ["EmployerAccount", "Employer", "AppUser"],
          ["AccountEmployerLink", "LinkEvidence", "LinkChange", "AgencyClient"],
          ["MatchMethod", "EvidenceType", "LinkChangeType"],
          "Odpowiedź na pytanie „czyje to ogłoszenie?” – ogłoszenia konta liczą się do wyniku tej firmy."),
@@ -143,29 +143,34 @@ KROKI = [
          ["SimilarityType", "SimilarityMethod"],
          "Liczby o powtórkach – najważniejsze sygnały widmowych ogłoszeń."),
     # ───────────── E. Kandydat ─────────────
-    krok(11, "E", "Kandydat aplikuje i wyraża zgody", ["importer-logu-aplikacji", "rejestrator-zgod"],
-         "Od platformy dostajemy informację, że ktoś zaaplikował – ale nie kto: tylko pseudonim. Aplikacja to para "
-         "„kandydat – ogłoszenie” z własnym numerem i historią stanów (wysłana, wyświetlona, rozmowa, zatrudnienie…). "
-         "Osobno zapisujemy zgody kandydata – z wersją treści zgody, którą widział.",
-         "Osoba „c3f9a7e1…” aplikuje 4 listopada na „Magazynier/ka”; 6 listopada firma wyświetla aplikację. Osoba "
-         "zgadza się na przypomnienie (treść zgody w wersji 1.2).",
-         ["RawRecord", "DataDelivery", "JobPosting", "SourcePlatform"],
-         ["CandidatePseudonym", "Application", "ApplicationStatusChange", "Consent", "ConsentTextVersion"],
-         ["ApplicationStatus", "ConsentType"],
-         "Aplikacja z datą – po ustalonej liczbie dni pytamy kandydata o wynik."),
-    krok(12, "E", "Przypomnienie i zgłoszenie wyniku", ["wysylacz-przypomnien", "przyjmowacz-zgloszen"],
-         "Po ustalonej liczbie dni (ustawienie z kroku 3) prosimy platformę o przypomnienie dla kandydata. Kandydat "
-         "zgłasza przez widżet, co się stało: cisza, odmowa, rozmowa, oferta albo zatrudnienie, i na którym etapie. "
-         "Zgłoszeń się nie poprawia – nowe zdanie kandydata to nowe zgłoszenie.",
-         "4 grudnia (30 dni po aplikacji) idzie przypomnienie numer 1. 5 grudnia przychodzi zgłoszenie: „Brak "
-         "odpowiedzi (cisza)”, etap „Po wysłaniu CV”.",
-         ["Application", "Consent", "ParameterValue"], ["Reminder", "RecruitmentReport"],
-         ["ReminderStatus", "ReportOutcome", "RecruitmentStage", "ReportChannel"],
+    krok(11, "E", "Użytkownik zakłada konto w nakładce i loguje się", ["kontroler-kluczy-api", "rejestrator-zgod"],
+         "Osoba szukająca pracy instaluje nakładkę (dodatek do przeglądarki) i zakłada konto: imię, nazwisko, e-mail, "
+         "hasło (zapisujemy tylko jego skrót). Dostaje rolę „Użytkownik nakładki”, akceptuje regulamin i – jeśli chce – "
+         "zgadza się na przypomnienia e-mailem. Każde logowanie zapisujemy jako sesję. Od tej chwili przy każdym "
+         "ogłoszeniu widzi kartę firmy (krok 17).",
+         "4 listopada o 18:12 Katarzyna Wójcik zakłada konto k.wojcik@poczta.example, akceptuje regulamin i zgodę na "
+         "przypomnienia (wersja 1.2) i loguje się.",
+         ["Role"], ["AppUser", "UserSession", "Consent", "ConsentTextVersion"], ["ConsentType"],
+         "Zalogowany użytkownik z zgodą na przypomnienia – może zaznaczać aplikacje."),
+    krok(12, "E", "Aplikacja, przypomnienie po 30 dniach i zgłoszenie wyniku",
+         ["przyjmowacz-zgloszen", "importer-logu-aplikacji", "wysylacz-przypomnien"],
+         "Użytkownik wysyła CV przez portal i zaznacza w nakładce „wysłałem CV” – powstaje aplikacja. Gdy platforma jest "
+         "partnerem, potwierdza aplikację w swoim logu (i podaje stany rekrutacji, jeśli je zna). Od razu planujemy "
+         "przypomnienie: dzień aplikacji + 30 dni (ustawienie z kroku 3), godzina 10:00. Wtedy wysyłamy e-mail: „Czy "
+         "firma odpowiedziała?”. Odpowiedź – cisza, odmowa, "
+         "rozmowa, oferta albo zatrudnienie, z etapem – to zgłoszenie wyniku. Zgłoszeń się nie poprawia.",
+         "4 listopada Katarzyna zaznacza aplikację na „Magazynier/ka”; wieczorem pracuj.pl ją potwierdza. 4 grudnia "
+         "dostaje e-mail z przypomnieniem, a 5 grudnia odpowiada: „Brak odpowiedzi (cisza)”, etap „Po wysłaniu CV” – "
+         "31 dni od aplikacji.",
+         ["AppUser", "JobPosting", "DataDelivery", "Consent", "ParameterValue"],
+         ["Application", "ApplicationStatusChange", "Reminder", "RecruitmentReport"],
+         ["ApplicationSource", "ApplicationStatus", "ReminderChannel", "ReminderStatus", "ReportOutcome",
+          "RecruitmentStage", "ReportChannel"],
          "Zgłoszenie, którego jeszcze nie wolno liczyć – najpierw trzeba je sprawdzić."),
     krok(13, "E", "Sprawdzenie zgłoszenia",
          ["odsiewacz-botow", "weryfikator-aplikacji", "porownywacz-odciskow", "oceniacz-wiarygodnosci"],
-         "Każde zgłoszenie przechodzi cztery sprawdzenia: czy wysłał je człowiek, czy ten pseudonim naprawdę "
-         "aplikował, czy z tego urządzenia nie przyszło wiele zgłoszeń i czy nie ma fali zgłoszeń o firmie. Urządzenie "
+         "Każde zgłoszenie przechodzi cztery sprawdzenia: czy wysłał je człowiek, czy platforma potwierdziła aplikację "
+         "tego konta, czy z tego urządzenia nie przyszło wiele zgłoszeń i czy nie ma fali zgłoszeń o firmie. Urządzenie "
          "zapisujemy tylko jako skrót jego cech. Na końcu program wystawia ocenę według reguł w danej wersji: przyjęte, "
          "do moderacji albo odrzucone, z wagą.",
          "Zgłoszenie z 5 grudnia przechodzi wszystkie cztery sprawdzenia i dostaje ocenę „Przyjęte” z wagą 0,9.",
@@ -175,11 +180,11 @@ KROKI = [
          "Ocenione zgłoszenia – do wyniku firmy wchodzą tylko aktualne oceny „Przyjęte”."),
     krok(14, "E", "Wykrywanie nadużyć", ["wykrywacz-kampanii"],
          "Program szuka wzorców, które wskazują na atak na firmę albo sztuczne poprawianie jej wyniku: fala negatywnych "
-         "zgłoszeń, fala pozytywnych od samej firmy, jedno urządzenie z wieloma pseudonimami, zgłoszenia bez "
+         "zgłoszeń, fala pozytywnych od samej firmy, jedno urządzenie z wieloma kontami, zgłoszenia bez potwierdzonej "
          "aplikacji. Wykryty wzorzec to alert z listą zgłoszeń i historią stanów (nowy, w moderacji, potwierdzony albo "
          "fałszywy alarm).",
-         "8 grudnia w 3 godziny przychodzi 12 zgłoszeń z jednego urządzenia od 12 pseudonimów – powstaje alert, który "
-         "trafia do moderatora.",
+         "8 grudnia w 3 godziny przychodzi 12 zgłoszeń z jednego urządzenia od 12 świeżo założonych kont – powstaje "
+         "alert, który trafia do moderatora.",
          ["RecruitmentReport", "ReportDevice", "Employer"], ["AbuseAlert", "AlertStatusChange", "AlertReport"],
          ["AlertType", "AlertStatus"],
          "Alert – sprawa dla moderatora (krok 19); zgłoszenia z potwierdzonego nadużycia dostają ocenę „Odrzucone”."),
@@ -187,29 +192,38 @@ KROKI = [
     krok(15, "F", "Sygnały o firmie", ["wyliczacz-sygnalow"],
          "Co jakiś czas (np. pierwszego dnia miesiąca) program liczy dla każdej firmy sygnały: odsetek powtórek, średnią "
          "liczbę publikacji jednego stanowiska, zatrudnienia i ciszę na 100 aplikacji, odsetek ogłoszeń z widełkami, "
-         "wiek firmy w rejestrze. Każde liczenie to stan firmy na dany dzień, a przy każdej wartości jest zapisane, z "
-         "ilu danych powstała.",
-         "Przykład Logistyka na 1 grudnia: 38% powtórek (z 21 ogłoszeń) i 34 zgłoszenia ciszy na 100 aplikacji.",
+         "wiek firmy w rejestrze. Każde liczenie to stan firmy na dany dzień; przy każdej wartości jest zapisane, z "
+         "ilu danych powstała, i ile daje punktów od 0 do 100 (wzór jest przy rodzaju sygnału).",
+         "Przykład Logistyka na 1 grudnia: 38% powtórek (z 21 ogłoszeń) = 24 punkty i 34 zgłoszenia ciszy na 100 "
+         "aplikacji (z 410 aplikacji) = 66 punktów.",
          ["FamilyLifecycle", "PostingSalary", "ReportVerdict", "Application", "Employer"],
          ["SignalSnapshot", "SignalValue", "SignalType"], ["SignalGroup", "MeasureUnit"],
          "Stan sygnałów firmy na dany dzień – z niego liczymy wynik."),
     krok(16, "F", "Trust Score", ["wystawiacz-trust-score"],
-         "Z sygnałów program liczy wynik od 0 do 100 i pewność od 0 do 1 (ile danych za nim stoi) – metodą w konkretnej "
-         "wersji, z wagą każdego sygnału. Do wyniku zapisuje najważniejsze powody w kolejności, żeby firma i kandydat "
-         "wiedzieli, skąd się wziął.",
-         "Przykład Logistyka: 41 na 100, pewność 0,72; powód nr 1: „to samo ogłoszenie 7 razy w 9 miesięcy”.",
+         "Z punktów sygnałów program liczy wynik: suma punktów razy wagi z metody (wagi sumują się do 1), od 0 do 100. "
+         "Pewność od 0 do 1 mówi, ile danych za nim stoi (aplikacje, ogłoszenia, liczba sygnałów). Do wyniku zapisuje "
+         "najważniejsze powody w kolejności, żeby firma i użytkownik wiedzieli, skąd się wziął. Cały wzór z przykładem "
+         "jest na stronie „Jak to działa”.",
+         "Przykład Logistyka: 24 × 0,25 + 20 × 0,15 + 12,5 × 0,20 + 66 × 0,20 + 86 × 0,10 + 77,29 × 0,10 = 41 na 100, "
+         "pewność 0,70; powód nr 1: „to samo ogłoszenie 7 razy w 9 miesięcy”.",
          ["SignalSnapshot", "SignalValue"], ["TrustScore", "ScoreReason", "ScoringMethod", "ScoringWeight"],
          ["ScoringMethodType"],
          "Wynik roboczy – jeszcze niepubliczny."),
-    krok(17, "F", "Publikacja wyniku i odznaka przy ofercie", ["publikator-trust-score", "wyswietlacz-odznak"],
-         "Program decyduje, co zobaczy kandydat: przy małej pewności – „za mało danych”, przy dużym spadku wyniku – "
-         "najpierw decyzja moderatora. Opublikowany wynik pokazujemy przy ofertach firmy jako odznakę zaufania i "
-         "liczymy, ile razy dziennie ją pokazano i ile osób kliknęło w powody – bez danych tych osób.",
-         "Wynik 41 jest opublikowany od 1 grudnia, więc przy „Magazynier/ka” widać odznakę „Średnie zaufanie” – 1 "
-         "grudnia pokazaną 412 razy.",
-         ["TrustScore", "ParameterValue", "JobPosting", "AccountEmployerLink"], ["PublishedScore", "BadgeViewDaily"],
+    krok(17, "F", "Publikacja wyniku, karta firmy i odznaka przy ofercie",
+         ["publikator-trust-score", "wyswietlacz-odznak"],
+         "Program decyduje, co zobaczy użytkownik: przy pewności poniżej 0,6 – „za mało danych”, przy dużym spadku "
+         "wyniku – najpierw decyzja moderatora. Co noc przelicza karty: kartę firmy (wynik, odznaka, status w rejestrze, "
+         "powtórki, odsetek odpowiedzi, cisza, zatrudnienia) i kartę ogłoszenia (ile razy publikowano stanowisko, ile "
+         "osób aplikowało i ile dostało odpowiedź). Nakładka czyta tylko te dwie tabele i pokazuje odznakę przy "
+         "ofercie; liczymy, ile razy dziennie ją pokazano – bez danych tych osób.",
+         "Wynik 41 jest opublikowany od 1 grudnia. Gdy Katarzyna otwiera „Magazynier/ka” na pracuj.pl, nakładka czyta "
+         "kartę ogłoszenia 1 i kartę firmy 1: „Średnie zaufanie, 41/100 · firma w likwidacji · stanowisko publikowane "
+         "7 razy od marca · połowa aplikacji bez odpowiedzi”.",
+         ["TrustScore", "ParameterValue", "JobPosting", "EmployerAccount", "FamilyLifecycle", "RecruitmentReport",
+          "RegistryCheck"],
+         ["PublishedScore", "EmployerScoreCard", "PostingCard", "BadgeViewDaily"],
          ["PublicationStatus", "BadgeLevel"],
-         "To, co widzi świat – i od czego firma może się odwołać."),
+         "To, co widzi użytkownik nakładki – i od czego firma może się odwołać."),
     krok(18, "F", "Raporty publiczne", ["generator-raportow"],
          "Raz w miesiącu (albo dla branży czy województwa) program składa raport z liczb zbiorczych – każda z co "
          "najmniej 5 firm, żeby nie dało się rozpoznać jednej. Poprawiony raport dostaje nową wersję, a publikację "
@@ -228,17 +242,19 @@ KROKI = [
          "uzasadnienie.",
          "10 grudnia Przykład Logistyka odwołuje się od wyniku 41: dwie publikacje dotyczyły innego magazynu. 14 "
          "grudnia moderator uznaje odwołanie częściowo – liczbę powtórek trzeba przeliczyć.",
-         ["PublishedScore", "AbuseAlert", "RecruitmentReport", "SystemUser", "FamilyLifecycle"],
+         ["PublishedScore", "AbuseAlert", "RecruitmentReport", "AppUser", "FamilyLifecycle"],
          ["EmployerRepresentative", "Appeal", "AppealAttachment", "ModerationCase", "CaseFile", "CaseAssignment",
           "ModeratorDecision"],
          ["AppealReason", "DecisionType"],
          "Decyzja – po niej przeliczamy sygnały i wynik (kroki 15–17), a zgłoszenia z nadużycia dostają nową ocenę."),
     krok(20, "G", "Wnioski RODO", ["realizator-rodo"],
-         "Kandydat może zapytać, co o nim wiemy, albo kazać usunąć dane – przez platformę, więc znamy go tylko z "
-         "pseudonimu. Wniosek ma rodzaj, termin (miesiąc) i zakres (kategorie danych). Program rozsyła zlecenia do "
-         "programów, które są właścicielami tych danych, i zapisuje, co zrobiono – bez kopii samych danych.",
-         "11 grudnia osoba „c3f9a7e1…” prosi o dostęp do danych; 15 grudnia dostaje kopię: 1 aplikacja i 2 zgody.",
-         ["CandidatePseudonym", "Application", "Consent", "Reminder"],
+         "Użytkownik nakładki może zapytać, co o nim wiemy, poprawić dane albo kazać je usunąć – w nakładce albo "
+         "e-mailem. Wniosek ma rodzaj, termin (miesiąc) i zakres (kategorie danych: konto, aplikacje, zgody, "
+         "przypomnienia…). Program rozsyła zlecenia do programów, które są właścicielami tych danych, i zapisuje, co "
+         "zrobiono – bez kopii samych danych. Usunięcie konta to anonimizacja: znikają imię, nazwisko i e-mail, a "
+         "aplikacje zostają w statystykach firm.",
+         "11 grudnia Katarzyna Wójcik prosi o dostęp do danych; 15 grudnia dostaje kopię: 1 aplikacja i 3 zgody.",
+         ["AppUser", "Application", "Consent", "Reminder"],
          ["PrivacyRequest", "PrivacyRequestStatusChange", "PrivacyRequestScope", "PrivacyAction"],
          ["PrivacyRequestType", "PrivacyRequestStatus", "DataCategory", "PrivacyActionType"],
          "Dowód, że wniosek wykonano w terminie."),
@@ -249,7 +265,7 @@ KROKI = [
          "Gdy program nie działa albo kolejka rośnie, administrator dostaje alarm.",
          "Importer kont firm zostawia zlecenie „Sprawdź firmę w rejestrach”, a Weryfikator firm bierze je 5 listopada "
          "o 10:00. 3 listopada platforma odpowiadała „za dużo zapytań” – powstał alarm, który zamknął administrator.",
-         ["SystemProgram", "JobSchedule", "SystemUser"], ["JobRun", "TaskQueueItem", "SystemAlert"],
+         ["SystemProgram", "JobSchedule", "AppUser"], ["JobRun", "TaskQueueItem", "SystemAlert"],
          ["JobRunStatus", "TaskType", "TaskStatus", "SystemAlertType"],
          "Żadne zlecenie nie ginie, a awarię widać od razu."),
     krok(22, "H", "Zapytania do AI", ["posrednik-ai"],
@@ -268,6 +284,6 @@ KROKI = [
          "nie poprawia – to nasz dowód, gdy ktoś zapyta, kto i dlaczego coś zrobił.",
          "9 grudnia o 9:30 moderator (zalogowany o 8:55) uznaje alert za zasadny – w dzienniku jest wpis z jego sesją "
          "i numerem decyzji.",
-         ["SystemUser", "SystemProgram"], ["UserSession", "AuditEntry"], ["AuditActionType", "AuditedObjectType"],
+         ["AppUser", "UserSession", "SystemProgram"], ["AuditEntry"], ["AuditActionType", "AuditedObjectType"],
          "Pełny ślad działań w całym systemie."),
 ]

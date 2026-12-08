@@ -29,6 +29,7 @@ KIND_LABEL = {
     "historia": "historia zmian",
     "zdarzenia": "dziennik zdarzeń",
     "migawka": "stan na dany dzień",
+    "zbiorcza": "tabela zbiorcza (przeliczana z innych tabel)",
 }
 SQL_WORDS = {"IS", "NULL", "NOT", "OR", "AND", "BETWEEN", "IN", "REGEXP_LIKE", "NVL2", "TRUNC"}
 
@@ -557,6 +558,7 @@ KIND_COUNT = {
     "zdarzenia": ("dziennik zdarzeń", "dzienniki zdarzeń", "dzienników zdarzeń"),
     "migawka": ("stan na dzień", "stany na dzień", "stanów na dzień"),
     "przypisanie": ("przypisanie w czasie", "przypisania w czasie", "przypisań w czasie"),
+    "zbiorcza": ("tabela zbiorcza", "tabele zbiorcze", "tabel zbiorczych"),
 }
 
 

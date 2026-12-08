@@ -66,13 +66,14 @@ Table ORG02_AccountStatus {
 Table ORG02_EmployerAccount {
   EmployerAccountKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  EmployerKey NUMBER(7) [note: 'Firma, do której należy konto – aktualne powiązanie (dowody i historia: AccountEmployerLink); puste, dopóki nie ustalimy firmy']
   ExternalAccountId VARCHAR2(50) [not null, note: 'Numer konta w serwisie']
   AccountTypeKey NUMBER(2) [not null, note: 'Kto prowadzi konto']
   FirstSeenAt TIMESTAMP [not null, note: 'Kiedy pierwszy raz dostaliśmy to konto']
   indexes {
     (SourcePlatformKey, ExternalAccountId) [unique, name: 'ORG02_EmployerAccount_UN']
   }
-  Note: 'Konto na jednej platformie – to, co się nie zmienia. Szacunek: do 5000000 wierszy.'
+  Note: 'Konto firmy na jednej platformie – łączy firmę z platformą. Szacunek: do 5000000 wierszy.'
 }
 
 Table ORG02_EmployerAccountVersion {
@@ -105,6 +106,11 @@ Table ORG01_SourcePlatform {
   Note: 'Tabela z organizmu 1 – tu pokazany tylko klucz.'
 }
 
+Table ORG03_Employer {
+  EmployerKey NUMBER(7) [pk, not null]
+  Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
+}
+
 TableGroup organizm_02 {
   ORG02_DeliveryMode
   ORG02_DeliveryStatus
@@ -127,6 +133,7 @@ Ref: ORG02_DeliveryError.DataDeliveryKey > ORG02_DataDelivery.DataDeliveryKey
 Ref: ORG02_DeliveryError.RawRecordKey > ORG02_RawRecord.RawRecordKey
 Ref: ORG02_DeliveryError.ErrorTypeKey > ORG02_ErrorType.ErrorTypeKey
 Ref: ORG02_EmployerAccount.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG02_EmployerAccount.EmployerKey > ORG03_Employer.EmployerKey
 Ref: ORG02_EmployerAccount.AccountTypeKey > ORG02_AccountType.AccountTypeKey
 Ref: ORG02_EmployerAccountVersion.EmployerAccountKey > ORG02_EmployerAccount.EmployerAccountKey
 Ref: ORG02_EmployerAccountVersion.AccountStatusKey > ORG02_AccountStatus.AccountStatusKey

@@ -30,7 +30,7 @@ Table ORG07_ReportVerdict {
   ReportWeight NUMBER(3,2) [not null, note: 'Waga od 0 do 1']
   DecidedAt TIMESTAMP [not null, note: 'Kiedy oceniono']
   IsCurrent NUMBER(1) [not null, note: '1 = ocena aktualna']
-  SystemUserKey NUMBER(7) [note: 'Kto ocenił (puste = program)']
+  AppUserKey NUMBER(8) [note: 'Kto ocenił (puste = program)']
   Note: 'Ocena zgłoszenia – każda ponowna ocena to nowy wiersz, aktualna jest jedna. Szacunek: do 1000000000 wierszy. Unikalne, gdy IsCurrent = 1: RecruitmentReportKey. Warunek: ReportWeight BETWEEN 0 AND 1.'
 }
 
@@ -94,7 +94,7 @@ Table ORG07_AlertStatusChange {
   AlertStatusKey NUMBER(2) [not null, note: 'Nowy stan']
   ChangedAt TIMESTAMP [not null, note: 'Kiedy']
   ChangeComment VARCHAR2(300) [note: 'Uzasadnienie']
-  SystemUserKey NUMBER(7) [note: 'Kto zmienił (puste = program)']
+  AppUserKey NUMBER(8) [note: 'Kto zmienił (puste = program)']
   IsCurrent NUMBER(1) [not null, note: '1 = stan aktualny']
   Note: 'Zmiana stanu alertu – historia z autorem; aktualny stan jest jeden. Szacunek: do 5000000 wierszy. Unikalne, gdy IsCurrent = 1: AbuseAlertKey.'
 }
@@ -114,9 +114,9 @@ Table ORG06_RecruitmentReport {
   Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
 }
 
-Table ORG09_SystemUser {
-  SystemUserKey NUMBER(7) [pk, not null]
-  Note: 'Tabela z organizmu 9 – tu pokazany tylko klucz.'
+Table ORG06_AppUser {
+  AppUserKey NUMBER(8) [pk, not null]
+  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
 }
 
 Table ORG03_Employer {
@@ -146,13 +146,13 @@ Ref: ORG07_ReportCheck.CheckResultKey > ORG07_CheckResult.CheckResultKey
 Ref: ORG07_ReportVerdict.RecruitmentReportKey > ORG06_RecruitmentReport.RecruitmentReportKey
 Ref: ORG07_ReportVerdict.VerdictDecisionKey > ORG07_VerdictDecision.VerdictDecisionKey
 Ref: ORG07_ReportVerdict.VerdictRuleSetKey > ORG07_VerdictRuleSet.VerdictRuleSetKey
-Ref: ORG07_ReportVerdict.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG07_ReportVerdict.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG07_ReportDevice.RecruitmentReportKey > ORG06_RecruitmentReport.RecruitmentReportKey
 Ref: ORG07_ReportDevice.DeviceFingerprintKey > ORG07_DeviceFingerprint.DeviceFingerprintKey
 Ref: ORG07_AbuseAlert.EmployerKey > ORG03_Employer.EmployerKey
 Ref: ORG07_AbuseAlert.AlertTypeKey > ORG07_AlertType.AlertTypeKey
 Ref: ORG07_AlertStatusChange.AbuseAlertKey > ORG07_AbuseAlert.AbuseAlertKey
 Ref: ORG07_AlertStatusChange.AlertStatusKey > ORG07_AlertStatus.AlertStatusKey
-Ref: ORG07_AlertStatusChange.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG07_AlertStatusChange.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG07_AlertReport.AbuseAlertKey > ORG07_AbuseAlert.AbuseAlertKey
 Ref: ORG07_AlertReport.RecruitmentReportKey > ORG06_RecruitmentReport.RecruitmentReportKey

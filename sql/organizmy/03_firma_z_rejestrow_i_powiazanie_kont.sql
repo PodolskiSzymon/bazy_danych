@@ -121,7 +121,7 @@ CREATE TABLE ORG03_LinkChange (
     LinkChangeTypeKey       NUMBER(2)      NOT NULL,
     ChangedAt               TIMESTAMP      NOT NULL,
     ChangeReason            VARCHAR2(300),
-    SystemUserKey           NUMBER(7)
+    AppUserKey              NUMBER(8)
 );
 
 CREATE TABLE ORG03_LinkChangeType (
@@ -232,7 +232,7 @@ COMMENT ON COLUMN ORG03_LinkChange.AccountEmployerLinkKey IS 'Powiązanie';
 COMMENT ON COLUMN ORG03_LinkChange.LinkChangeTypeKey IS 'Co zmieniono';
 COMMENT ON COLUMN ORG03_LinkChange.ChangedAt IS 'Kiedy';
 COMMENT ON COLUMN ORG03_LinkChange.ChangeReason IS 'Dlaczego';
-COMMENT ON COLUMN ORG03_LinkChange.SystemUserKey IS 'Kto zmienił (puste = program)';
+COMMENT ON COLUMN ORG03_LinkChange.AppUserKey IS 'Kto zmienił (puste = program)';
 
 COMMENT ON TABLE ORG03_LinkChangeType IS 'Rodzaj zmiany powiązania.';
 COMMENT ON COLUMN ORG03_LinkChangeType.LinkChangeTypeKey IS 'Klucz główny – numer wiersza';

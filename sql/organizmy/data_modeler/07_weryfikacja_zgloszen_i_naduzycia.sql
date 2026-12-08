@@ -32,7 +32,7 @@ CREATE TABLE ORG07_ReportVerdict (
     ReportWeight          NUMBER(3,2)  NOT NULL,
     DecidedAt             TIMESTAMP    NOT NULL,
     IsCurrent             NUMBER(1)    NOT NULL,
-    SystemUserKey         NUMBER(7)
+    AppUserKey            NUMBER(8)
 );
 
 CREATE TABLE ORG07_VerdictRuleSet (
@@ -88,7 +88,7 @@ CREATE TABLE ORG07_AlertStatusChange (
     AlertStatusKey        NUMBER(2)      NOT NULL,
     ChangedAt             TIMESTAMP      NOT NULL,
     ChangeComment         VARCHAR2(300),
-    SystemUserKey         NUMBER(7),
+    AppUserKey            NUMBER(8),
     IsCurrent             NUMBER(1)      NOT NULL
 );
 
@@ -122,7 +122,7 @@ COMMENT ON COLUMN ORG07_ReportVerdict.VerdictRuleSetKey IS 'Według której wers
 COMMENT ON COLUMN ORG07_ReportVerdict.ReportWeight IS 'Waga od 0 do 1';
 COMMENT ON COLUMN ORG07_ReportVerdict.DecidedAt IS 'Kiedy oceniono';
 COMMENT ON COLUMN ORG07_ReportVerdict.IsCurrent IS '1 = ocena aktualna';
-COMMENT ON COLUMN ORG07_ReportVerdict.SystemUserKey IS 'Kto ocenił (puste = program)';
+COMMENT ON COLUMN ORG07_ReportVerdict.AppUserKey IS 'Kto ocenił (puste = program)';
 
 COMMENT ON TABLE ORG07_VerdictRuleSet IS 'Wersja reguł oceny zgłoszeń – wybierana z listy; aktualna jest jedna.';
 COMMENT ON COLUMN ORG07_VerdictRuleSet.VerdictRuleSetKey IS 'Klucz główny – numer wiersza';
@@ -170,7 +170,7 @@ COMMENT ON COLUMN ORG07_AlertStatusChange.AbuseAlertKey IS 'Alert';
 COMMENT ON COLUMN ORG07_AlertStatusChange.AlertStatusKey IS 'Nowy stan';
 COMMENT ON COLUMN ORG07_AlertStatusChange.ChangedAt IS 'Kiedy';
 COMMENT ON COLUMN ORG07_AlertStatusChange.ChangeComment IS 'Uzasadnienie';
-COMMENT ON COLUMN ORG07_AlertStatusChange.SystemUserKey IS 'Kto zmienił (puste = program)';
+COMMENT ON COLUMN ORG07_AlertStatusChange.AppUserKey IS 'Kto zmienił (puste = program)';
 COMMENT ON COLUMN ORG07_AlertStatusChange.IsCurrent IS '1 = stan aktualny';
 
 COMMENT ON TABLE ORG07_AlertReport IS 'Zgłoszenie objęte alertem – tabela łącząca.';

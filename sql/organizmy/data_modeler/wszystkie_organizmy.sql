@@ -483,6 +483,7 @@ CREATE TABLE ORG02_AccountStatus (
 CREATE TABLE ORG02_EmployerAccount (
     EmployerAccountKey  NUMBER(7)     NOT NULL,
     SourcePlatformKey   NUMBER(4)     NOT NULL,
+    EmployerKey         NUMBER(7),
     ExternalAccountId   VARCHAR2(50)  NOT NULL,
     AccountTypeKey      NUMBER(2)     NOT NULL,
     FirstSeenAt         TIMESTAMP     NOT NULL
@@ -549,9 +550,10 @@ COMMENT ON TABLE ORG02_AccountStatus IS 'Stan konta na platformie.';
 COMMENT ON COLUMN ORG02_AccountStatus.AccountStatusKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG02_AccountStatus.AccountStatusName IS 'Nazwa stanu';
 
-COMMENT ON TABLE ORG02_EmployerAccount IS 'Konto na jednej platformie – to, co się nie zmienia.';
+COMMENT ON TABLE ORG02_EmployerAccount IS 'Konto firmy na jednej platformie – łączy firmę z platformą.';
 COMMENT ON COLUMN ORG02_EmployerAccount.EmployerAccountKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG02_EmployerAccount.SourcePlatformKey IS 'Platforma';
+COMMENT ON COLUMN ORG02_EmployerAccount.EmployerKey IS 'Firma, do której należy konto – aktualne powiązanie (dowody i historia: AccountEmployerLink); puste, dopóki nie ustalimy firmy';
 COMMENT ON COLUMN ORG02_EmployerAccount.ExternalAccountId IS 'Numer konta w serwisie';
 COMMENT ON COLUMN ORG02_EmployerAccount.AccountTypeKey IS 'Kto prowadzi konto';
 COMMENT ON COLUMN ORG02_EmployerAccount.FirstSeenAt IS 'Kiedy pierwszy raz dostaliśmy to konto';
@@ -728,7 +730,7 @@ CREATE TABLE ORG03_LinkChange (
     LinkChangeTypeKey       NUMBER(2)      NOT NULL,
     ChangedAt               TIMESTAMP      NOT NULL,
     ChangeReason            VARCHAR2(300),
-    SystemUserKey           NUMBER(7)
+    AppUserKey              NUMBER(8)
 );
 
 CREATE TABLE ORG03_LinkChangeType (
@@ -839,7 +841,7 @@ COMMENT ON COLUMN ORG03_LinkChange.AccountEmployerLinkKey IS 'Powiązanie';
 COMMENT ON COLUMN ORG03_LinkChange.LinkChangeTypeKey IS 'Co zmieniono';
 COMMENT ON COLUMN ORG03_LinkChange.ChangedAt IS 'Kiedy';
 COMMENT ON COLUMN ORG03_LinkChange.ChangeReason IS 'Dlaczego';
-COMMENT ON COLUMN ORG03_LinkChange.SystemUserKey IS 'Kto zmienił (puste = program)';
+COMMENT ON COLUMN ORG03_LinkChange.AppUserKey IS 'Kto zmienił (puste = program)';
 
 COMMENT ON TABLE ORG03_LinkChangeType IS 'Rodzaj zmiany powiązania.';
 COMMENT ON COLUMN ORG03_LinkChangeType.LinkChangeTypeKey IS 'Klucz główny – numer wiersza';
@@ -1257,7 +1259,7 @@ CREATE TABLE ORG05_PostingEvent (
     EventSourceKey       NUMBER(1)   NOT NULL,
     OccurredAt           TIMESTAMP   NOT NULL,
     DataDeliveryKey      NUMBER(10),
-    SystemUserKey        NUMBER(7)
+    AppUserKey           NUMBER(8)
 );
 
 CREATE TABLE ORG05_PostingVersion (
@@ -1407,7 +1409,7 @@ COMMENT ON COLUMN ORG05_PostingEvent.PostingEventTypeKey IS 'Co się stało';
 COMMENT ON COLUMN ORG05_PostingEvent.EventSourceKey IS 'Skąd wiemy';
 COMMENT ON COLUMN ORG05_PostingEvent.OccurredAt IS 'Kiedy';
 COMMENT ON COLUMN ORG05_PostingEvent.DataDeliveryKey IS 'W której dostawie przyszła informacja';
-COMMENT ON COLUMN ORG05_PostingEvent.SystemUserKey IS 'Kto wpisał zdarzenie ręcznie (puste = platforma albo program)';
+COMMENT ON COLUMN ORG05_PostingEvent.AppUserKey IS 'Kto wpisał zdarzenie ręcznie (puste = platforma albo program)';
 
 COMMENT ON TABLE ORG05_PostingVersion IS 'Wersja treści ogłoszenia – każda edycja to nowy wiersz, aktualna jest jedna.';
 COMMENT ON COLUMN ORG05_PostingVersion.PostingVersionKey IS 'Klucz główny – numer wiersza';
@@ -1560,34 +1562,70 @@ ALTER TABLE ORG05_SimilarityPair ADD CONSTRAINT ORG05_SimilarityPair_SimilarityM
 ALTER TABLE ORG05_FamilyMember ADD CONSTRAINT ORG05_FamilyMember_PostingFamily_FK FOREIGN KEY (PostingFamilyKey) REFERENCES ORG05_PostingFamily (PostingFamilyKey);
 ALTER TABLE ORG05_FamilyLifecycle ADD CONSTRAINT ORG05_FamilyLifecycle_PostingFamily_FK FOREIGN KEY (PostingFamilyKey) REFERENCES ORG05_PostingFamily (PostingFamilyKey);
 
--- Organizm 6: Kandydat, aplikacje i zgłoszenia wyniku
--- Kandydat znany tylko z pseudonimu, jego aplikacje i zgody, przypomnienia i zgłoszenia wyniku rekrutacji.
+-- Organizm 6: Użytkownik nakładki, aplikacje i odpowiedzi firm
+-- Konto osoby szukającej pracy (imię, nazwisko, e-mail), logowania i zgody, jej aplikacje, przypomnienia e-mailem i zgłoszenia, czy firma odpowiedziała.
 -- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
 -- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
 -- i bez indeksów warunkowych (nie są potrzebne do diagramu).
 -- Klucze obce do innych organizmów są w pliku 99_polaczenia_miedzy_organizmami.sql.
 
-CREATE TABLE ORG06_CandidatePseudonym (
-    CandidatePseudonymKey  NUMBER(9)     NOT NULL,
-    SourcePlatformKey      NUMBER(4)     NOT NULL,
-    PseudonymValue         VARCHAR2(64)  NOT NULL,
-    FirstSeenAt            TIMESTAMP     NOT NULL
+CREATE TABLE ORG06_AppUser (
+    AppUserKey     NUMBER(8)      NOT NULL,
+    FirstName      VARCHAR2(60)   NOT NULL,
+    LastName       VARCHAR2(80)   NOT NULL,
+    Email          VARCHAR2(200)  NOT NULL,
+    PhoneNumber    VARCHAR2(20),
+    PasswordHash   VARCHAR2(100),
+    CreatedAt      TIMESTAMP      NOT NULL,
+    IsActive       NUMBER(1)      NOT NULL,
+    DeactivatedAt  TIMESTAMP
 );
 
-CREATE TABLE ORG06_Application (
-    ApplicationKey         NUMBER(10)  NOT NULL,
-    CandidatePseudonymKey  NUMBER(9)   NOT NULL,
-    JobPostingKey          NUMBER(9)   NOT NULL,
-    AppliedAt              TIMESTAMP   NOT NULL,
-    DataDeliveryKey        NUMBER(10)
+CREATE TABLE ORG06_UserSession (
+    UserSessionKey  NUMBER(9)     NOT NULL,
+    AppUserKey      NUMBER(8)     NOT NULL,
+    StartedAt       TIMESTAMP     NOT NULL,
+    EndedAt         TIMESTAMP,
+    IsSuccessful    NUMBER(1)     NOT NULL,
+    ClientHash      VARCHAR2(64)  NOT NULL
 );
 
 CREATE TABLE ORG06_Consent (
     ConsentKey             NUMBER(9)  NOT NULL,
-    CandidatePseudonymKey  NUMBER(9)  NOT NULL,
+    AppUserKey             NUMBER(8)  NOT NULL,
     ConsentTextVersionKey  NUMBER(3)  NOT NULL,
     IsGranted              NUMBER(1)  NOT NULL,
     DecidedAt              TIMESTAMP  NOT NULL
+);
+
+CREATE TABLE ORG06_ConsentTextVersion (
+    ConsentTextVersionKey  NUMBER(3)     NOT NULL,
+    ConsentTypeKey         NUMBER(2)     NOT NULL,
+    VersionLabel           VARCHAR2(10)  NOT NULL,
+    ConsentText            CLOB          NOT NULL,
+    ValidFrom              DATE          NOT NULL,
+    ValidTo                DATE,
+    IsCurrent              NUMBER(1)     NOT NULL
+);
+
+CREATE TABLE ORG06_ConsentType (
+    ConsentTypeKey   NUMBER(2)     NOT NULL,
+    ConsentTypeName  VARCHAR2(60)  NOT NULL
+);
+
+CREATE TABLE ORG06_ApplicationSource (
+    ApplicationSourceKey   NUMBER(1)     NOT NULL,
+    ApplicationSourceName  VARCHAR2(60)  NOT NULL
+);
+
+CREATE TABLE ORG06_Application (
+    ApplicationKey        NUMBER(10)  NOT NULL,
+    AppUserKey            NUMBER(8)   NOT NULL,
+    JobPostingKey         NUMBER(9)   NOT NULL,
+    ApplicationSourceKey  NUMBER(1)   NOT NULL,
+    AppliedAt             TIMESTAMP   NOT NULL,
+    PlatformConfirmedAt   TIMESTAMP,
+    DataDeliveryKey       NUMBER(10)
 );
 
 CREATE TABLE ORG06_ApplicationStatusChange (
@@ -1603,43 +1641,42 @@ CREATE TABLE ORG06_ApplicationStatus (
     ApplicationStatusName  VARCHAR2(40)  NOT NULL
 );
 
-CREATE TABLE ORG06_ConsentTextVersion (
-    ConsentTextVersionKey  NUMBER(3)     NOT NULL,
-    ConsentTypeKey         NUMBER(2)     NOT NULL,
-    VersionLabel           VARCHAR2(10)  NOT NULL,
-    ConsentText            CLOB          NOT NULL,
-    ValidFrom              DATE          NOT NULL,
-    ValidTo                DATE,
-    IsCurrent              NUMBER(1)     NOT NULL
+CREATE TABLE ORG06_Reminder (
+    ReminderKey         NUMBER(10)  NOT NULL,
+    ApplicationKey      NUMBER(10)  NOT NULL,
+    ReminderNumber      NUMBER(1)   NOT NULL,
+    ReminderChannelKey  NUMBER(1)   NOT NULL,
+    ReminderStatusKey   NUMBER(2)   NOT NULL,
+    PlannedAt           TIMESTAMP   NOT NULL,
+    SentAt              TIMESTAMP,
+    AnsweredAt          TIMESTAMP
 );
 
-CREATE TABLE ORG06_ConsentType (
-    ConsentTypeKey   NUMBER(2)     NOT NULL,
-    ConsentTypeName  VARCHAR2(40)  NOT NULL
+CREATE TABLE ORG06_ReminderChannel (
+    ReminderChannelKey   NUMBER(1)     NOT NULL,
+    ReminderChannelName  VARCHAR2(40)  NOT NULL
 );
 
-CREATE TABLE ORG06_ReportOutcome (
-    ReportOutcomeKey   NUMBER(2)     NOT NULL,
-    ReportOutcomeName  VARCHAR2(40)  NOT NULL
+CREATE TABLE ORG06_ReminderStatus (
+    ReminderStatusKey   NUMBER(2)     NOT NULL,
+    ReminderStatusName  VARCHAR2(40)  NOT NULL
 );
 
 CREATE TABLE ORG06_RecruitmentReport (
-    RecruitmentReportKey   NUMBER(9)   NOT NULL,
-    CandidatePseudonymKey  NUMBER(9)   NOT NULL,
-    JobPostingKey          NUMBER(9)   NOT NULL,
-    ReportOutcomeKey       NUMBER(2)   NOT NULL,
-    RecruitmentStageKey    NUMBER(2)   NOT NULL,
-    ReportChannelKey       NUMBER(1)   NOT NULL,
-    ReminderKey            NUMBER(10),
-    ReportedAt             TIMESTAMP   NOT NULL
+    RecruitmentReportKey  NUMBER(9)   NOT NULL,
+    ApplicationKey        NUMBER(10)  NOT NULL,
+    ReportOutcomeKey      NUMBER(2)   NOT NULL,
+    RecruitmentStageKey   NUMBER(2)   NOT NULL,
+    ReportChannelKey      NUMBER(1)   NOT NULL,
+    ReminderKey           NUMBER(10),
+    ReportedAt            TIMESTAMP   NOT NULL,
+    DaysSinceApplication  NUMBER(4)   NOT NULL
 );
 
-CREATE TABLE ORG06_Reminder (
-    ReminderKey        NUMBER(10)  NOT NULL,
-    ApplicationKey     NUMBER(10)  NOT NULL,
-    ReminderStatusKey  NUMBER(2)   NOT NULL,
-    ReminderNumber     NUMBER(1)   NOT NULL,
-    SentAt             TIMESTAMP   NOT NULL
+CREATE TABLE ORG06_ReportOutcome (
+    ReportOutcomeKey    NUMBER(2)     NOT NULL,
+    ReportOutcomeName   VARCHAR2(40)  NOT NULL,
+    IsEmployerResponse  NUMBER(1)     NOT NULL
 );
 
 CREATE TABLE ORG06_RecruitmentStage (
@@ -1653,43 +1690,33 @@ CREATE TABLE ORG06_ReportChannel (
     ReportChannelName  VARCHAR2(40)  NOT NULL
 );
 
-CREATE TABLE ORG06_ReminderStatus (
-    ReminderStatusKey   NUMBER(2)     NOT NULL,
-    ReminderStatusName  VARCHAR2(40)  NOT NULL
-);
+COMMENT ON TABLE ORG06_AppUser IS 'Konto osoby, która loguje się do nakładki albo do panelu: użytkownik szukający pracy, pracownik Ghost-Job Scanner albo przedstawiciel firmy.';
+COMMENT ON COLUMN ORG06_AppUser.AppUserKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_AppUser.FirstName IS 'Imię';
+COMMENT ON COLUMN ORG06_AppUser.LastName IS 'Nazwisko';
+COMMENT ON COLUMN ORG06_AppUser.Email IS 'Adres e-mail – login i adres, na który wysyłamy przypomnienia';
+COMMENT ON COLUMN ORG06_AppUser.PhoneNumber IS 'Telefon (podaje, kto chce)';
+COMMENT ON COLUMN ORG06_AppUser.PasswordHash IS 'Skrót hasła (np. bcrypt) – nigdy samo hasło; puste przy logowaniu kontem Google';
+COMMENT ON COLUMN ORG06_AppUser.CreatedAt IS 'Kiedy założono konto';
+COMMENT ON COLUMN ORG06_AppUser.IsActive IS '1 = konto aktywne, 0 = wyłączone';
+COMMENT ON COLUMN ORG06_AppUser.DeactivatedAt IS 'Kiedy wyłączono (puste = aktywne)';
 
-COMMENT ON TABLE ORG06_CandidatePseudonym IS 'Kandydat znany tylko z pseudonimu nadanego przez platformę.';
-COMMENT ON COLUMN ORG06_CandidatePseudonym.CandidatePseudonymKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_CandidatePseudonym.SourcePlatformKey IS 'Platforma, która nadała pseudonim';
-COMMENT ON COLUMN ORG06_CandidatePseudonym.PseudonymValue IS 'Ciąg znaków od platformy';
-COMMENT ON COLUMN ORG06_CandidatePseudonym.FirstSeenAt IS 'Kiedy pierwszy raz się pojawił';
+COMMENT ON TABLE ORG06_UserSession IS 'Sesja logowania do nakładki albo panelu – także nieudana próba (flaga 0).';
+COMMENT ON COLUMN ORG06_UserSession.UserSessionKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_UserSession.AppUserKey IS 'Kto się logował';
+COMMENT ON COLUMN ORG06_UserSession.StartedAt IS 'Początek';
+COMMENT ON COLUMN ORG06_UserSession.EndedAt IS 'Koniec (puste = trwa)';
+COMMENT ON COLUMN ORG06_UserSession.IsSuccessful IS '1 = zalogowano, 0 = nieudana próba';
+COMMENT ON COLUMN ORG06_UserSession.ClientHash IS 'Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy';
 
-COMMENT ON TABLE ORG06_Application IS 'Aplikacja kandydata na ogłoszenie, potwierdzona przez platformę.';
-COMMENT ON COLUMN ORG06_Application.ApplicationKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_Application.CandidatePseudonymKey IS 'Kandydat';
-COMMENT ON COLUMN ORG06_Application.JobPostingKey IS 'Ogłoszenie';
-COMMENT ON COLUMN ORG06_Application.AppliedAt IS 'Kiedy aplikował';
-COMMENT ON COLUMN ORG06_Application.DataDeliveryKey IS 'W której dostawie przyszła informacja';
-
-COMMENT ON TABLE ORG06_Consent IS 'Decyzja kandydata o zgodzie – udzielenie albo wycofanie to nowy wiersz.';
+COMMENT ON TABLE ORG06_Consent IS 'Decyzja użytkownika o zgodzie – udzielenie albo wycofanie to nowy wiersz.';
 COMMENT ON COLUMN ORG06_Consent.ConsentKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_Consent.CandidatePseudonymKey IS 'Kandydat';
+COMMENT ON COLUMN ORG06_Consent.AppUserKey IS 'Użytkownik';
 COMMENT ON COLUMN ORG06_Consent.ConsentTextVersionKey IS 'Treść zgody, którą widział';
 COMMENT ON COLUMN ORG06_Consent.IsGranted IS '1 = zgoda udzielona, 0 = wycofana';
 COMMENT ON COLUMN ORG06_Consent.DecidedAt IS 'Kiedy';
 
-COMMENT ON TABLE ORG06_ApplicationStatusChange IS 'Zmiana stanu aplikacji – historia; aktualny stan jest jeden.';
-COMMENT ON COLUMN ORG06_ApplicationStatusChange.ApplicationStatusChangeKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_ApplicationStatusChange.ApplicationKey IS 'Aplikacja';
-COMMENT ON COLUMN ORG06_ApplicationStatusChange.ApplicationStatusKey IS 'Nowy stan';
-COMMENT ON COLUMN ORG06_ApplicationStatusChange.ChangedAt IS 'Kiedy';
-COMMENT ON COLUMN ORG06_ApplicationStatusChange.IsCurrent IS '1 = stan aktualny';
-
-COMMENT ON TABLE ORG06_ApplicationStatus IS 'Stan aplikacji.';
-COMMENT ON COLUMN ORG06_ApplicationStatus.ApplicationStatusKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_ApplicationStatus.ApplicationStatusName IS 'Nazwa stanu';
-
-COMMENT ON TABLE ORG06_ConsentTextVersion IS 'Wersja treści zgody, którą kandydat zobaczył; aktualna jest jedna na rodzaj zgody.';
+COMMENT ON TABLE ORG06_ConsentTextVersion IS 'Wersja treści zgody, którą użytkownik zobaczył; aktualna jest jedna na rodzaj zgody.';
 COMMENT ON COLUMN ORG06_ConsentTextVersion.ConsentTextVersionKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG06_ConsentTextVersion.ConsentTypeKey IS 'Na co jest zgoda';
 COMMENT ON COLUMN ORG06_ConsentTextVersion.VersionLabel IS 'Oznaczenie wersji, np. 1.2';
@@ -1698,30 +1725,66 @@ COMMENT ON COLUMN ORG06_ConsentTextVersion.ValidFrom IS 'Od kiedy pokazywana';
 COMMENT ON COLUMN ORG06_ConsentTextVersion.ValidTo IS 'Do kiedy (puste = nadal)';
 COMMENT ON COLUMN ORG06_ConsentTextVersion.IsCurrent IS '1 = wersja pokazywana teraz';
 
-COMMENT ON TABLE ORG06_ConsentType IS 'Na co kandydat się zgadza.';
+COMMENT ON TABLE ORG06_ConsentType IS 'Na co użytkownik się zgadza.';
 COMMENT ON COLUMN ORG06_ConsentType.ConsentTypeKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG06_ConsentType.ConsentTypeName IS 'Nazwa zgody';
 
-COMMENT ON TABLE ORG06_ReportOutcome IS 'Wynik rekrutacji według kandydata.';
-COMMENT ON COLUMN ORG06_ReportOutcome.ReportOutcomeKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_ReportOutcome.ReportOutcomeName IS 'Nazwa wyniku';
+COMMENT ON TABLE ORG06_ApplicationSource IS 'Skąd wiemy o aplikacji.';
+COMMENT ON COLUMN ORG06_ApplicationSource.ApplicationSourceKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_ApplicationSource.ApplicationSourceName IS 'Nazwa źródła';
 
-COMMENT ON TABLE ORG06_RecruitmentReport IS 'Zgłoszenie wyniku rekrutacji – tylko dopisujemy, nie poprawiamy.';
+COMMENT ON TABLE ORG06_Application IS 'Aplikacja użytkownika na ogłoszenie – wysłane CV.';
+COMMENT ON COLUMN ORG06_Application.ApplicationKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_Application.AppUserKey IS 'Kto aplikował';
+COMMENT ON COLUMN ORG06_Application.JobPostingKey IS 'Na które ogłoszenie';
+COMMENT ON COLUMN ORG06_Application.ApplicationSourceKey IS 'Skąd wiemy o aplikacji';
+COMMENT ON COLUMN ORG06_Application.AppliedAt IS 'Kiedy wysłał CV';
+COMMENT ON COLUMN ORG06_Application.PlatformConfirmedAt IS 'Kiedy platforma potwierdziła aplikację (puste = niepotwierdzona)';
+COMMENT ON COLUMN ORG06_Application.DataDeliveryKey IS 'Dostawa, w której przyszło potwierdzenie od platformy';
+
+COMMENT ON TABLE ORG06_ApplicationStatusChange IS 'Zmiana stanu aplikacji w systemie rekrutacyjnym firmy – historia; aktualny stan jest jeden.';
+COMMENT ON COLUMN ORG06_ApplicationStatusChange.ApplicationStatusChangeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_ApplicationStatusChange.ApplicationKey IS 'Aplikacja';
+COMMENT ON COLUMN ORG06_ApplicationStatusChange.ApplicationStatusKey IS 'Nowy stan';
+COMMENT ON COLUMN ORG06_ApplicationStatusChange.ChangedAt IS 'Kiedy';
+COMMENT ON COLUMN ORG06_ApplicationStatusChange.IsCurrent IS '1 = stan aktualny';
+
+COMMENT ON TABLE ORG06_ApplicationStatus IS 'Stan aplikacji w systemie rekrutacyjnym firmy.';
+COMMENT ON COLUMN ORG06_ApplicationStatus.ApplicationStatusKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_ApplicationStatus.ApplicationStatusName IS 'Nazwa stanu';
+
+COMMENT ON TABLE ORG06_Reminder IS 'Przypomnienie, które wysyłamy użytkownikowi: „Czy firma odpowiedziała?”.';
+COMMENT ON COLUMN ORG06_Reminder.ReminderKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_Reminder.ApplicationKey IS 'Aplikacja, o którą pytamy';
+COMMENT ON COLUMN ORG06_Reminder.ReminderNumber IS 'Które to przypomnienie (1, 2…)';
+COMMENT ON COLUMN ORG06_Reminder.ReminderChannelKey IS 'Jak wysłano';
+COMMENT ON COLUMN ORG06_Reminder.ReminderStatusKey IS 'Co się stało z przypomnieniem';
+COMMENT ON COLUMN ORG06_Reminder.PlannedAt IS 'Kiedy wysłać: dzień aplikacji + liczba dni z ustawień (teraz 30), godzina 10:00';
+COMMENT ON COLUMN ORG06_Reminder.SentAt IS 'Kiedy wysłano (puste = jeszcze czeka)';
+COMMENT ON COLUMN ORG06_Reminder.AnsweredAt IS 'Kiedy użytkownik odpowiedział (puste = jeszcze nie)';
+
+COMMENT ON TABLE ORG06_ReminderChannel IS 'Jak wysyłamy przypomnienie.';
+COMMENT ON COLUMN ORG06_ReminderChannel.ReminderChannelKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_ReminderChannel.ReminderChannelName IS 'Nazwa kanału';
+
+COMMENT ON TABLE ORG06_ReminderStatus IS 'Los przypomnienia.';
+COMMENT ON COLUMN ORG06_ReminderStatus.ReminderStatusKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_ReminderStatus.ReminderStatusName IS 'Nazwa stanu przypomnienia';
+
+COMMENT ON TABLE ORG06_RecruitmentReport IS 'Zgłoszenie wyniku rekrutacji: co stało się po aplikacji – tylko dopisujemy, nie poprawiamy.';
 COMMENT ON COLUMN ORG06_RecruitmentReport.RecruitmentReportKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_RecruitmentReport.CandidatePseudonymKey IS 'Kto zgłasza';
-COMMENT ON COLUMN ORG06_RecruitmentReport.JobPostingKey IS 'Którego ogłoszenia dotyczy';
+COMMENT ON COLUMN ORG06_RecruitmentReport.ApplicationKey IS 'Której aplikacji dotyczy (kto i na jakie ogłoszenie)';
 COMMENT ON COLUMN ORG06_RecruitmentReport.ReportOutcomeKey IS 'Wynik';
 COMMENT ON COLUMN ORG06_RecruitmentReport.RecruitmentStageKey IS 'Na którym etapie się skończyło';
 COMMENT ON COLUMN ORG06_RecruitmentReport.ReportChannelKey IS 'Jak zgłoszono';
 COMMENT ON COLUMN ORG06_RecruitmentReport.ReminderKey IS 'Przypomnienie, po którym przyszło zgłoszenie';
 COMMENT ON COLUMN ORG06_RecruitmentReport.ReportedAt IS 'Kiedy zgłoszono';
+COMMENT ON COLUMN ORG06_RecruitmentReport.DaysSinceApplication IS 'Ile dni minęło od aplikacji – liczone przy zapisie';
 
-COMMENT ON TABLE ORG06_Reminder IS 'Przypomnienie wysłane kandydatowi przez platformę na naszą prośbę.';
-COMMENT ON COLUMN ORG06_Reminder.ReminderKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_Reminder.ApplicationKey IS 'Aplikacja, o którą pytamy';
-COMMENT ON COLUMN ORG06_Reminder.ReminderStatusKey IS 'Co się stało z przypomnieniem';
-COMMENT ON COLUMN ORG06_Reminder.ReminderNumber IS 'Które to przypomnienie (1, 2…)';
-COMMENT ON COLUMN ORG06_Reminder.SentAt IS 'Kiedy zlecono';
+COMMENT ON TABLE ORG06_ReportOutcome IS 'Wynik rekrutacji według użytkownika.';
+COMMENT ON COLUMN ORG06_ReportOutcome.ReportOutcomeKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG06_ReportOutcome.ReportOutcomeName IS 'Nazwa wyniku';
+COMMENT ON COLUMN ORG06_ReportOutcome.IsEmployerResponse IS '1 = firma odpowiedziała (liczy się do odsetka odpowiedzi)';
 
 COMMENT ON TABLE ORG06_RecruitmentStage IS 'Etap rekrutacji.';
 COMMENT ON COLUMN ORG06_RecruitmentStage.RecruitmentStageKey IS 'Klucz główny – numer wiersza';
@@ -1732,20 +1795,17 @@ COMMENT ON TABLE ORG06_ReportChannel IS 'Jak przyszło zgłoszenie.';
 COMMENT ON COLUMN ORG06_ReportChannel.ReportChannelKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG06_ReportChannel.ReportChannelName IS 'Nazwa kanału';
 
-COMMENT ON TABLE ORG06_ReminderStatus IS 'Los przypomnienia.';
-COMMENT ON COLUMN ORG06_ReminderStatus.ReminderStatusKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG06_ReminderStatus.ReminderStatusName IS 'Nazwa stanu przypomnienia';
-
-ALTER TABLE ORG06_CandidatePseudonym ADD CONSTRAINT ORG06_CandidatePseudonym_PK PRIMARY KEY (CandidatePseudonymKey);
-ALTER TABLE ORG06_CandidatePseudonym ADD CONSTRAINT ORG06_CandidatePseudonym_UN UNIQUE (SourcePlatformKey, PseudonymValue);
-ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_PK PRIMARY KEY (ApplicationKey);
-ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_UN UNIQUE (CandidatePseudonymKey, JobPostingKey);
+ALTER TABLE ORG06_AppUser ADD CONSTRAINT ORG06_AppUser_PK PRIMARY KEY (AppUserKey);
+ALTER TABLE ORG06_AppUser ADD CONSTRAINT ORG06_AppUser_Email_UN UNIQUE (Email);
+ALTER TABLE ORG06_AppUser ADD CONSTRAINT ORG06_AppUser_IsActive_CK CHECK (IsActive IN (0, 1));
+ALTER TABLE ORG06_AppUser ADD CONSTRAINT ORG06_AppUser_CK1 CHECK (DeactivatedAt IS NULL OR DeactivatedAt >= CreatedAt);
+ALTER TABLE ORG06_AppUser ADD CONSTRAINT ORG06_AppUser_CK2 CHECK (IsActive = 1 OR DeactivatedAt IS NOT NULL);
+ALTER TABLE ORG06_AppUser ADD CONSTRAINT ORG06_AppUser_CK3 CHECK (REGEXP_LIKE(Email, '^[^@ ]+@[^@ ]+[.][^@ ]+$'));
+ALTER TABLE ORG06_UserSession ADD CONSTRAINT ORG06_UserSession_PK PRIMARY KEY (UserSessionKey);
+ALTER TABLE ORG06_UserSession ADD CONSTRAINT ORG06_UserSession_IsSuccessful_CK CHECK (IsSuccessful IN (0, 1));
+ALTER TABLE ORG06_UserSession ADD CONSTRAINT ORG06_UserSession_CK1 CHECK (EndedAt IS NULL OR EndedAt >= StartedAt);
 ALTER TABLE ORG06_Consent ADD CONSTRAINT ORG06_Consent_PK PRIMARY KEY (ConsentKey);
 ALTER TABLE ORG06_Consent ADD CONSTRAINT ORG06_Consent_IsGranted_CK CHECK (IsGranted IN (0, 1));
-ALTER TABLE ORG06_ApplicationStatusChange ADD CONSTRAINT ORG06_ApplicationStatusChange_PK PRIMARY KEY (ApplicationStatusChangeKey);
-ALTER TABLE ORG06_ApplicationStatusChange ADD CONSTRAINT ORG06_ApplicationStatusChange_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
-ALTER TABLE ORG06_ApplicationStatus ADD CONSTRAINT ORG06_ApplicationStatus_PK PRIMARY KEY (ApplicationStatusKey);
-ALTER TABLE ORG06_ApplicationStatus ADD CONSTRAINT ORG06_ApplicationStatus_ApplicationStatusName_UN UNIQUE (ApplicationStatusName);
 ALTER TABLE ORG06_ConsentTextVersion ADD CONSTRAINT ORG06_ConsentTextVersion_PK PRIMARY KEY (ConsentTextVersionKey);
 ALTER TABLE ORG06_ConsentTextVersion ADD CONSTRAINT ORG06_ConsentTextVersion_UN UNIQUE (ConsentTypeKey, VersionLabel);
 ALTER TABLE ORG06_ConsentTextVersion ADD CONSTRAINT ORG06_ConsentTextVersion_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
@@ -1753,32 +1813,51 @@ ALTER TABLE ORG06_ConsentTextVersion ADD CONSTRAINT ORG06_ConsentTextVersion_CK1
 ALTER TABLE ORG06_ConsentTextVersion ADD CONSTRAINT ORG06_ConsentTextVersion_CK2 CHECK (IsCurrent = 1 OR ValidTo IS NOT NULL);
 ALTER TABLE ORG06_ConsentType ADD CONSTRAINT ORG06_ConsentType_PK PRIMARY KEY (ConsentTypeKey);
 ALTER TABLE ORG06_ConsentType ADD CONSTRAINT ORG06_ConsentType_ConsentTypeName_UN UNIQUE (ConsentTypeName);
-ALTER TABLE ORG06_ReportOutcome ADD CONSTRAINT ORG06_ReportOutcome_PK PRIMARY KEY (ReportOutcomeKey);
-ALTER TABLE ORG06_ReportOutcome ADD CONSTRAINT ORG06_ReportOutcome_ReportOutcomeName_UN UNIQUE (ReportOutcomeName);
-ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_PK PRIMARY KEY (RecruitmentReportKey);
+ALTER TABLE ORG06_ApplicationSource ADD CONSTRAINT ORG06_ApplicationSource_PK PRIMARY KEY (ApplicationSourceKey);
+ALTER TABLE ORG06_ApplicationSource ADD CONSTRAINT ORG06_ApplicationSource_ApplicationSourceName_UN UNIQUE (ApplicationSourceName);
+ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_PK PRIMARY KEY (ApplicationKey);
+ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_UN UNIQUE (AppUserKey, JobPostingKey);
+ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_CK1 CHECK (PlatformConfirmedAt IS NULL OR PlatformConfirmedAt >= AppliedAt);
+ALTER TABLE ORG06_ApplicationStatusChange ADD CONSTRAINT ORG06_ApplicationStatusChange_PK PRIMARY KEY (ApplicationStatusChangeKey);
+ALTER TABLE ORG06_ApplicationStatusChange ADD CONSTRAINT ORG06_ApplicationStatusChange_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
+ALTER TABLE ORG06_ApplicationStatus ADD CONSTRAINT ORG06_ApplicationStatus_PK PRIMARY KEY (ApplicationStatusKey);
+ALTER TABLE ORG06_ApplicationStatus ADD CONSTRAINT ORG06_ApplicationStatus_ApplicationStatusName_UN UNIQUE (ApplicationStatusName);
 ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_PK PRIMARY KEY (ReminderKey);
 ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_UN UNIQUE (ApplicationKey, ReminderNumber);
 ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_CK1 CHECK (ReminderNumber >= 1);
+ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_CK2 CHECK (SentAt IS NULL OR SentAt >= PlannedAt);
+ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_CK3 CHECK (AnsweredAt IS NULL OR AnsweredAt >= SentAt);
+ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_CK4 CHECK (AnsweredAt IS NULL OR SentAt IS NOT NULL);
+ALTER TABLE ORG06_ReminderChannel ADD CONSTRAINT ORG06_ReminderChannel_PK PRIMARY KEY (ReminderChannelKey);
+ALTER TABLE ORG06_ReminderChannel ADD CONSTRAINT ORG06_ReminderChannel_ReminderChannelName_UN UNIQUE (ReminderChannelName);
+ALTER TABLE ORG06_ReminderStatus ADD CONSTRAINT ORG06_ReminderStatus_PK PRIMARY KEY (ReminderStatusKey);
+ALTER TABLE ORG06_ReminderStatus ADD CONSTRAINT ORG06_ReminderStatus_ReminderStatusName_UN UNIQUE (ReminderStatusName);
+ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_PK PRIMARY KEY (RecruitmentReportKey);
+ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_CK1 CHECK (DaysSinceApplication >= 0);
+ALTER TABLE ORG06_ReportOutcome ADD CONSTRAINT ORG06_ReportOutcome_PK PRIMARY KEY (ReportOutcomeKey);
+ALTER TABLE ORG06_ReportOutcome ADD CONSTRAINT ORG06_ReportOutcome_ReportOutcomeName_UN UNIQUE (ReportOutcomeName);
+ALTER TABLE ORG06_ReportOutcome ADD CONSTRAINT ORG06_ReportOutcome_IsEmployerResponse_CK CHECK (IsEmployerResponse IN (0, 1));
 ALTER TABLE ORG06_RecruitmentStage ADD CONSTRAINT ORG06_RecruitmentStage_PK PRIMARY KEY (RecruitmentStageKey);
 ALTER TABLE ORG06_RecruitmentStage ADD CONSTRAINT ORG06_RecruitmentStage_RecruitmentStageName_UN UNIQUE (RecruitmentStageName);
 ALTER TABLE ORG06_ReportChannel ADD CONSTRAINT ORG06_ReportChannel_PK PRIMARY KEY (ReportChannelKey);
 ALTER TABLE ORG06_ReportChannel ADD CONSTRAINT ORG06_ReportChannel_ReportChannelName_UN UNIQUE (ReportChannelName);
-ALTER TABLE ORG06_ReminderStatus ADD CONSTRAINT ORG06_ReminderStatus_PK PRIMARY KEY (ReminderStatusKey);
-ALTER TABLE ORG06_ReminderStatus ADD CONSTRAINT ORG06_ReminderStatus_ReminderStatusName_UN UNIQUE (ReminderStatusName);
 
-ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_CandidatePseudonym_FK FOREIGN KEY (CandidatePseudonymKey) REFERENCES ORG06_CandidatePseudonym (CandidatePseudonymKey);
-ALTER TABLE ORG06_Consent ADD CONSTRAINT ORG06_Consent_CandidatePseudonym_FK FOREIGN KEY (CandidatePseudonymKey) REFERENCES ORG06_CandidatePseudonym (CandidatePseudonymKey);
+ALTER TABLE ORG06_UserSession ADD CONSTRAINT ORG06_UserSession_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
+ALTER TABLE ORG06_Consent ADD CONSTRAINT ORG06_Consent_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 ALTER TABLE ORG06_Consent ADD CONSTRAINT ORG06_Consent_ConsentTextVersion_FK FOREIGN KEY (ConsentTextVersionKey) REFERENCES ORG06_ConsentTextVersion (ConsentTextVersionKey);
+ALTER TABLE ORG06_ConsentTextVersion ADD CONSTRAINT ORG06_ConsentTextVersion_ConsentType_FK FOREIGN KEY (ConsentTypeKey) REFERENCES ORG06_ConsentType (ConsentTypeKey);
+ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
+ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_ApplicationSource_FK FOREIGN KEY (ApplicationSourceKey) REFERENCES ORG06_ApplicationSource (ApplicationSourceKey);
 ALTER TABLE ORG06_ApplicationStatusChange ADD CONSTRAINT ORG06_ApplicationStatusChange_Application_FK FOREIGN KEY (ApplicationKey) REFERENCES ORG06_Application (ApplicationKey);
 ALTER TABLE ORG06_ApplicationStatusChange ADD CONSTRAINT ORG06_ApplicationStatusChange_ApplicationStatus_FK FOREIGN KEY (ApplicationStatusKey) REFERENCES ORG06_ApplicationStatus (ApplicationStatusKey);
-ALTER TABLE ORG06_ConsentTextVersion ADD CONSTRAINT ORG06_ConsentTextVersion_ConsentType_FK FOREIGN KEY (ConsentTypeKey) REFERENCES ORG06_ConsentType (ConsentTypeKey);
-ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_CandidatePseudonym_FK FOREIGN KEY (CandidatePseudonymKey) REFERENCES ORG06_CandidatePseudonym (CandidatePseudonymKey);
+ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_Application_FK FOREIGN KEY (ApplicationKey) REFERENCES ORG06_Application (ApplicationKey);
+ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_ReminderChannel_FK FOREIGN KEY (ReminderChannelKey) REFERENCES ORG06_ReminderChannel (ReminderChannelKey);
+ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_ReminderStatus_FK FOREIGN KEY (ReminderStatusKey) REFERENCES ORG06_ReminderStatus (ReminderStatusKey);
+ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_Application_FK FOREIGN KEY (ApplicationKey) REFERENCES ORG06_Application (ApplicationKey);
 ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_ReportOutcome_FK FOREIGN KEY (ReportOutcomeKey) REFERENCES ORG06_ReportOutcome (ReportOutcomeKey);
 ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_RecruitmentStage_FK FOREIGN KEY (RecruitmentStageKey) REFERENCES ORG06_RecruitmentStage (RecruitmentStageKey);
 ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_ReportChannel_FK FOREIGN KEY (ReportChannelKey) REFERENCES ORG06_ReportChannel (ReportChannelKey);
 ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_Reminder_FK FOREIGN KEY (ReminderKey) REFERENCES ORG06_Reminder (ReminderKey);
-ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_Application_FK FOREIGN KEY (ApplicationKey) REFERENCES ORG06_Application (ApplicationKey);
-ALTER TABLE ORG06_Reminder ADD CONSTRAINT ORG06_Reminder_ReminderStatus_FK FOREIGN KEY (ReminderStatusKey) REFERENCES ORG06_ReminderStatus (ReminderStatusKey);
 
 -- Organizm 7: Weryfikacja zgłoszeń i nadużycia
 -- Cztery sprawdzenia każdego zgłoszenia, ocena z wagą i wykrywanie fal fałszywych zgłoszeń.
@@ -1814,7 +1893,7 @@ CREATE TABLE ORG07_ReportVerdict (
     ReportWeight          NUMBER(3,2)  NOT NULL,
     DecidedAt             TIMESTAMP    NOT NULL,
     IsCurrent             NUMBER(1)    NOT NULL,
-    SystemUserKey         NUMBER(7)
+    AppUserKey            NUMBER(8)
 );
 
 CREATE TABLE ORG07_VerdictRuleSet (
@@ -1870,7 +1949,7 @@ CREATE TABLE ORG07_AlertStatusChange (
     AlertStatusKey        NUMBER(2)      NOT NULL,
     ChangedAt             TIMESTAMP      NOT NULL,
     ChangeComment         VARCHAR2(300),
-    SystemUserKey         NUMBER(7),
+    AppUserKey            NUMBER(8),
     IsCurrent             NUMBER(1)      NOT NULL
 );
 
@@ -1904,7 +1983,7 @@ COMMENT ON COLUMN ORG07_ReportVerdict.VerdictRuleSetKey IS 'Według której wers
 COMMENT ON COLUMN ORG07_ReportVerdict.ReportWeight IS 'Waga od 0 do 1';
 COMMENT ON COLUMN ORG07_ReportVerdict.DecidedAt IS 'Kiedy oceniono';
 COMMENT ON COLUMN ORG07_ReportVerdict.IsCurrent IS '1 = ocena aktualna';
-COMMENT ON COLUMN ORG07_ReportVerdict.SystemUserKey IS 'Kto ocenił (puste = program)';
+COMMENT ON COLUMN ORG07_ReportVerdict.AppUserKey IS 'Kto ocenił (puste = program)';
 
 COMMENT ON TABLE ORG07_VerdictRuleSet IS 'Wersja reguł oceny zgłoszeń – wybierana z listy; aktualna jest jedna.';
 COMMENT ON COLUMN ORG07_VerdictRuleSet.VerdictRuleSetKey IS 'Klucz główny – numer wiersza';
@@ -1952,7 +2031,7 @@ COMMENT ON COLUMN ORG07_AlertStatusChange.AbuseAlertKey IS 'Alert';
 COMMENT ON COLUMN ORG07_AlertStatusChange.AlertStatusKey IS 'Nowy stan';
 COMMENT ON COLUMN ORG07_AlertStatusChange.ChangedAt IS 'Kiedy';
 COMMENT ON COLUMN ORG07_AlertStatusChange.ChangeComment IS 'Uzasadnienie';
-COMMENT ON COLUMN ORG07_AlertStatusChange.SystemUserKey IS 'Kto zmienił (puste = program)';
+COMMENT ON COLUMN ORG07_AlertStatusChange.AppUserKey IS 'Kto zmienił (puste = program)';
 COMMENT ON COLUMN ORG07_AlertStatusChange.IsCurrent IS '1 = stan aktualny';
 
 COMMENT ON TABLE ORG07_AlertReport IS 'Zgłoszenie objęte alertem – tabela łącząca.';
@@ -2000,8 +2079,8 @@ ALTER TABLE ORG07_AlertStatusChange ADD CONSTRAINT ORG07_AlertStatusChange_Abuse
 ALTER TABLE ORG07_AlertStatusChange ADD CONSTRAINT ORG07_AlertStatusChange_AlertStatus_FK FOREIGN KEY (AlertStatusKey) REFERENCES ORG07_AlertStatus (AlertStatusKey);
 ALTER TABLE ORG07_AlertReport ADD CONSTRAINT ORG07_AlertReport_AbuseAlert_FK FOREIGN KEY (AbuseAlertKey) REFERENCES ORG07_AbuseAlert (AbuseAlertKey);
 
--- Organizm 8: Ocena firmy i publikacja
--- Sygnały o firmie, Trust Score z powodami, publikacja wyniku, odznaka przy ofercie i raporty publiczne.
+-- Organizm 8: Trust Score, karta firmy i publikacja
+-- Sygnały o firmie z punktami, Trust Score z powodami, publikacja wyniku, karta firmy i karta ogłoszenia (to widzi użytkownik nakładki), odznaka przy ofercie i raporty publiczne.
 -- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
 -- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
 -- i bez indeksów warunkowych (nie są potrzebne do diagramu).
@@ -2023,7 +2102,8 @@ CREATE TABLE ORG08_SignalValue (
     SignalSnapshotKey   NUMBER(10)    NOT NULL,
     SignalTypeKey       NUMBER(3)     NOT NULL,
     SignalNumericValue  NUMBER(12,4)  NOT NULL,
-    BasedOnCount        NUMBER(7)
+    BasedOnCount        NUMBER(7),
+    PointsValue         NUMBER(5,2)   NOT NULL
 );
 
 CREATE TABLE ORG08_SignalType (
@@ -2032,7 +2112,8 @@ CREATE TABLE ORG08_SignalType (
     SignalGroupKey     NUMBER(2)      NOT NULL,
     MeasureUnitKey     NUMBER(2)      NOT NULL,
     HigherIsBetter     NUMBER(1)      NOT NULL,
-    SignalDescription  VARCHAR2(300)
+    SignalDescription  VARCHAR2(300),
+    PointsFormula      VARCHAR2(120)  NOT NULL
 );
 
 CREATE TABLE ORG08_MeasureUnit (
@@ -2063,12 +2144,15 @@ CREATE TABLE ORG08_ScoringWeight (
 );
 
 CREATE TABLE ORG08_TrustScore (
-    TrustScoreKey      NUMBER(10)   NOT NULL,
-    SignalSnapshotKey  NUMBER(10)   NOT NULL,
-    ScoringMethodKey   NUMBER(3)    NOT NULL,
-    ScoreValue         NUMBER(3)    NOT NULL,
-    ScoreConfidence    NUMBER(3,2)  NOT NULL,
-    CalculatedAt       TIMESTAMP    NOT NULL
+    TrustScoreKey         NUMBER(10)   NOT NULL,
+    SignalSnapshotKey     NUMBER(10)   NOT NULL,
+    ScoringMethodKey      NUMBER(3)    NOT NULL,
+    ScoreValue            NUMBER(3)    NOT NULL,
+    ScoreConfidence       NUMBER(3,2)  NOT NULL,
+    ApplicationCountUsed  NUMBER(8)    NOT NULL,
+    PostingCountUsed      NUMBER(7)    NOT NULL,
+    SignalCountUsed       NUMBER(2)    NOT NULL,
+    CalculatedAt          TIMESTAMP    NOT NULL
 );
 
 CREATE TABLE ORG08_ScoreReason (
@@ -2092,6 +2176,49 @@ CREATE TABLE ORG08_PublishedScore (
 CREATE TABLE ORG08_PublicationStatus (
     PublicationStatusKey   NUMBER(2)     NOT NULL,
     PublicationStatusName  VARCHAR2(40)  NOT NULL
+);
+
+CREATE TABLE ORG08_EmployerScoreCard (
+    EmployerScoreCardKey     NUMBER(7)      NOT NULL,
+    EmployerKey              NUMBER(7)      NOT NULL,
+    DisplayName              VARCHAR2(250)  NOT NULL,
+    NIP                      VARCHAR2(10),
+    RegistryStatusKey        NUMBER(2)      NOT NULL,
+    PublishedScoreKey        NUMBER(9),
+    TrustScoreValue          NUMBER(3),
+    ScoreConfidence          NUMBER(3,2),
+    BadgeLevelKey            NUMBER(1)      NOT NULL,
+    PlatformCount            NUMBER(3)      NOT NULL,
+    ActivePostingCount       NUMBER(6)      NOT NULL,
+    PostingCount12M          NUMBER(7)      NOT NULL,
+    RepostPercent            NUMBER(5,2)    NOT NULL,
+    SalaryRangePercent       NUMBER(5,2)    NOT NULL,
+    TrackedApplicationCount  NUMBER(8)      NOT NULL,
+    ResponseCount            NUMBER(8)      NOT NULL,
+    ResponseRatePercent      NUMBER(5,2),
+    MedianDaysToResponse     NUMBER(4),
+    SilenceCount             NUMBER(8)      NOT NULL,
+    RejectionCount           NUMBER(8)      NOT NULL,
+    HireCount                NUMBER(8)      NOT NULL,
+    LastReportAt             TIMESTAMP,
+    CardUpdatedAt            TIMESTAMP      NOT NULL
+);
+
+CREATE TABLE ORG08_PostingCard (
+    PostingCardKey           NUMBER(9)  NOT NULL,
+    JobPostingKey            NUMBER(9)  NOT NULL,
+    EmployerKey              NUMBER(7),
+    SourcePlatformKey        NUMBER(4)  NOT NULL,
+    PostingFamilyKey         NUMBER(8),
+    PublicationCount         NUMBER(4)  NOT NULL,
+    FirstPublishedDate       DATE       NOT NULL,
+    DaysVisible              NUMBER(5)  NOT NULL,
+    HasSalaryRange           NUMBER(1)  NOT NULL,
+    TrackedApplicationCount  NUMBER(7)  NOT NULL,
+    ResponseCount            NUMBER(7)  NOT NULL,
+    SilenceCount             NUMBER(7)  NOT NULL,
+    BadgeLevelKey            NUMBER(1)  NOT NULL,
+    CardUpdatedAt            TIMESTAMP  NOT NULL
 );
 
 CREATE TABLE ORG08_BadgeLevel (
@@ -2131,7 +2258,7 @@ CREATE TABLE ORG08_PublicReportVersion (
     VersionNumber           NUMBER(2)      NOT NULL,
     PublishedAt             TIMESTAMP      NOT NULL,
     DocumentURL             VARCHAR2(300)  NOT NULL,
-    SystemUserKey           NUMBER(7)      NOT NULL,
+    AppUserKey              NUMBER(8)      NOT NULL,
     IsCurrent               NUMBER(1)      NOT NULL
 );
 
@@ -2158,6 +2285,7 @@ COMMENT ON COLUMN ORG08_SignalValue.SignalSnapshotKey IS 'Stan na dany dzień';
 COMMENT ON COLUMN ORG08_SignalValue.SignalTypeKey IS 'Rodzaj sygnału';
 COMMENT ON COLUMN ORG08_SignalValue.SignalNumericValue IS 'Wartość';
 COMMENT ON COLUMN ORG08_SignalValue.BasedOnCount IS 'Na ilu danych opiera się wartość';
+COMMENT ON COLUMN ORG08_SignalValue.PointsValue IS 'Punkty od 0 do 100 – wartość przeliczona wzorem z SignalType';
 
 COMMENT ON TABLE ORG08_SignalType IS 'Rodzaj sygnału z jednostką i kierunkiem.';
 COMMENT ON COLUMN ORG08_SignalType.SignalTypeKey IS 'Klucz główny – numer wiersza';
@@ -2165,7 +2293,8 @@ COMMENT ON COLUMN ORG08_SignalType.SignalTypeName IS 'Nazwa sygnału';
 COMMENT ON COLUMN ORG08_SignalType.SignalGroupKey IS 'Grupa';
 COMMENT ON COLUMN ORG08_SignalType.MeasureUnitKey IS 'Jednostka';
 COMMENT ON COLUMN ORG08_SignalType.HigherIsBetter IS '1 = im więcej, tym lepiej dla firmy';
-COMMENT ON COLUMN ORG08_SignalType.SignalDescription IS 'Jak liczymy';
+COMMENT ON COLUMN ORG08_SignalType.SignalDescription IS 'Jak liczymy wartość';
+COMMENT ON COLUMN ORG08_SignalType.PointsFormula IS 'Jak zamieniamy wartość na punkty od 0 do 100';
 
 COMMENT ON TABLE ORG08_MeasureUnit IS 'Jednostka sygnału – wybierana z listy, a nie wpisywana.';
 COMMENT ON COLUMN ORG08_MeasureUnit.MeasureUnitKey IS 'Klucz główny – numer wiersza';
@@ -2194,8 +2323,11 @@ COMMENT ON TABLE ORG08_TrustScore IS 'Wynik roboczy – każde przeliczenie to n
 COMMENT ON COLUMN ORG08_TrustScore.TrustScoreKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG08_TrustScore.SignalSnapshotKey IS 'Na jakich danych liczono';
 COMMENT ON COLUMN ORG08_TrustScore.ScoringMethodKey IS 'Jaką metodą';
-COMMENT ON COLUMN ORG08_TrustScore.ScoreValue IS 'Wynik od 0 do 100';
-COMMENT ON COLUMN ORG08_TrustScore.ScoreConfidence IS 'Pewność od 0 do 1';
+COMMENT ON COLUMN ORG08_TrustScore.ScoreValue IS 'Wynik od 0 do 100 – suma: punkty sygnału × waga';
+COMMENT ON COLUMN ORG08_TrustScore.ScoreConfidence IS 'Pewność od 0 do 1 – z liczby aplikacji, ogłoszeń i sygnałów';
+COMMENT ON COLUMN ORG08_TrustScore.ApplicationCountUsed IS 'Z ilu aplikacji użytkowników liczono';
+COMMENT ON COLUMN ORG08_TrustScore.PostingCountUsed IS 'Z ilu ogłoszeń liczono';
+COMMENT ON COLUMN ORG08_TrustScore.SignalCountUsed IS 'Ile sygnałów miało wartość';
 COMMENT ON COLUMN ORG08_TrustScore.CalculatedAt IS 'Kiedy policzono';
 
 COMMENT ON TABLE ORG08_ScoreReason IS 'Powód wyniku pokazywany kandydatowi i firmie.';
@@ -2217,6 +2349,47 @@ COMMENT ON COLUMN ORG08_PublishedScore.IsCurrent IS '1 = publikacja aktualna';
 COMMENT ON TABLE ORG08_PublicationStatus IS 'Stan publikacji wyniku.';
 COMMENT ON COLUMN ORG08_PublicationStatus.PublicationStatusKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG08_PublicationStatus.PublicationStatusName IS 'Nazwa stanu publikacji';
+
+COMMENT ON TABLE ORG08_EmployerScoreCard IS 'Karta firmy – jeden wiersz na firmę ze wszystkim, co nakładka pokazuje użytkownikowi. Tabela zbiorcza: program przelicza ją co noc z tabel szczegółowych.';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.EmployerScoreCardKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.EmployerKey IS 'Firma';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.DisplayName IS 'Nazwa pokazywana w nakładce (z rejestru)';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.NIP IS 'NIP firmy (z EmployerIdentifier)';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.RegistryStatusKey IS 'Status firmy w rejestrze, np. w likwidacji';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.PublishedScoreKey IS 'Aktualna publikacja wyniku (puste = jeszcze nie liczono)';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.TrustScoreValue IS 'Trust Score pokazywany użytkownikom (puste = za mało danych)';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.ScoreConfidence IS 'Pewność wyniku od 0 do 1';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.BadgeLevelKey IS 'Odznaka pokazywana przy ofertach firmy';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.PlatformCount IS 'Na ilu platformach firma ma konta';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.ActivePostingCount IS 'Aktywne ogłoszenia teraz';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.PostingCount12M IS 'Ogłoszenia z ostatnich 12 miesięcy';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.RepostPercent IS 'Odsetek ogłoszeń będących powtórkami';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.SalaryRangePercent IS 'Odsetek ogłoszeń z widełkami';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.TrackedApplicationCount IS 'Aplikacje użytkowników nakładki do tej firmy';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.ResponseCount IS 'Ile z nich dostało odpowiedź firmy';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.ResponseRatePercent IS 'Odsetek aplikacji z odpowiedzią (puste = brak aplikacji)';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.MedianDaysToResponse IS 'Mediana dni od aplikacji do odpowiedzi';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.SilenceCount IS 'Zgłoszenia „brak odpowiedzi (cisza)”';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.RejectionCount IS 'Zgłoszenia odmowy (automatycznej i po rozmowie)';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.HireCount IS 'Zgłoszenia „zatrudnienie”';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.LastReportAt IS 'Ostatnie przyjęte zgłoszenie';
+COMMENT ON COLUMN ORG08_EmployerScoreCard.CardUpdatedAt IS 'Kiedy przeliczono kartę';
+
+COMMENT ON TABLE ORG08_PostingCard IS 'Karta ogłoszenia – jeden wiersz na ogłoszenie z tym, co nakładka pokazuje przy ofercie. Tabela zbiorcza: program przelicza ją co noc.';
+COMMENT ON COLUMN ORG08_PostingCard.PostingCardKey IS 'Klucz główny – numer wiersza';
+COMMENT ON COLUMN ORG08_PostingCard.JobPostingKey IS 'Ogłoszenie';
+COMMENT ON COLUMN ORG08_PostingCard.EmployerKey IS 'Firma, do której należy ogłoszenie (przez konto)';
+COMMENT ON COLUMN ORG08_PostingCard.SourcePlatformKey IS 'Platforma, na której jest ogłoszenie';
+COMMENT ON COLUMN ORG08_PostingCard.PostingFamilyKey IS 'Rodzina ogłoszeń – to samo stanowisko';
+COMMENT ON COLUMN ORG08_PostingCard.PublicationCount IS 'Ile razy publikowano to stanowisko';
+COMMENT ON COLUMN ORG08_PostingCard.FirstPublishedDate IS 'Pierwsza publikacja stanowiska';
+COMMENT ON COLUMN ORG08_PostingCard.DaysVisible IS 'Ile dni łącznie stanowisko było widoczne';
+COMMENT ON COLUMN ORG08_PostingCard.HasSalaryRange IS '1 = ogłoszenie podaje widełki';
+COMMENT ON COLUMN ORG08_PostingCard.TrackedApplicationCount IS 'Aplikacje użytkowników nakładki na to ogłoszenie';
+COMMENT ON COLUMN ORG08_PostingCard.ResponseCount IS 'Ile z nich dostało odpowiedź firmy';
+COMMENT ON COLUMN ORG08_PostingCard.SilenceCount IS 'Ile zgłosiło brak odpowiedzi';
+COMMENT ON COLUMN ORG08_PostingCard.BadgeLevelKey IS 'Odznaka pokazywana przy ogłoszeniu';
+COMMENT ON COLUMN ORG08_PostingCard.CardUpdatedAt IS 'Kiedy przeliczono kartę';
 
 COMMENT ON TABLE ORG08_BadgeLevel IS 'Poziom odznaki zaufania – przedział wyniku, który mu odpowiada.';
 COMMENT ON COLUMN ORG08_BadgeLevel.BadgeLevelKey IS 'Klucz główny – numer wiersza';
@@ -2251,7 +2424,7 @@ COMMENT ON COLUMN ORG08_PublicReportVersion.PublicReportKey IS 'Raport';
 COMMENT ON COLUMN ORG08_PublicReportVersion.VersionNumber IS 'Numer wersji (1, 2…)';
 COMMENT ON COLUMN ORG08_PublicReportVersion.PublishedAt IS 'Kiedy opublikowano';
 COMMENT ON COLUMN ORG08_PublicReportVersion.DocumentURL IS 'Adres pliku z raportem';
-COMMENT ON COLUMN ORG08_PublicReportVersion.SystemUserKey IS 'Kto zatwierdził publikację';
+COMMENT ON COLUMN ORG08_PublicReportVersion.AppUserKey IS 'Kto zatwierdził publikację';
 COMMENT ON COLUMN ORG08_PublicReportVersion.IsCurrent IS '1 = wersja aktualna';
 
 COMMENT ON TABLE ORG08_ReportFigure IS 'Liczba zbiorcza w raporcie – jeden sygnał w jednej wersji raportu.';
@@ -2267,6 +2440,7 @@ ALTER TABLE ORG08_SignalSnapshot ADD CONSTRAINT ORG08_SignalSnapshot_PK PRIMARY 
 ALTER TABLE ORG08_SignalSnapshot ADD CONSTRAINT ORG08_SignalSnapshot_UN UNIQUE (EmployerKey, SnapshotDate);
 ALTER TABLE ORG08_SignalValue ADD CONSTRAINT ORG08_SignalValue_PK PRIMARY KEY (SignalValueKey);
 ALTER TABLE ORG08_SignalValue ADD CONSTRAINT ORG08_SignalValue_UN UNIQUE (SignalSnapshotKey, SignalTypeKey);
+ALTER TABLE ORG08_SignalValue ADD CONSTRAINT ORG08_SignalValue_CK1 CHECK (PointsValue BETWEEN 0 AND 100);
 ALTER TABLE ORG08_SignalType ADD CONSTRAINT ORG08_SignalType_PK PRIMARY KEY (SignalTypeKey);
 ALTER TABLE ORG08_SignalType ADD CONSTRAINT ORG08_SignalType_SignalTypeName_UN UNIQUE (SignalTypeName);
 ALTER TABLE ORG08_SignalType ADD CONSTRAINT ORG08_SignalType_HigherIsBetter_CK CHECK (HigherIsBetter IN (0, 1));
@@ -2284,6 +2458,8 @@ ALTER TABLE ORG08_ScoringWeight ADD CONSTRAINT ORG08_ScoringWeight_UN UNIQUE (Sc
 ALTER TABLE ORG08_TrustScore ADD CONSTRAINT ORG08_TrustScore_PK PRIMARY KEY (TrustScoreKey);
 ALTER TABLE ORG08_TrustScore ADD CONSTRAINT ORG08_TrustScore_CK1 CHECK (ScoreValue BETWEEN 0 AND 100);
 ALTER TABLE ORG08_TrustScore ADD CONSTRAINT ORG08_TrustScore_CK2 CHECK (ScoreConfidence BETWEEN 0 AND 1);
+ALTER TABLE ORG08_TrustScore ADD CONSTRAINT ORG08_TrustScore_CK3 CHECK (ApplicationCountUsed >= 0 AND PostingCountUsed >= 0);
+ALTER TABLE ORG08_TrustScore ADD CONSTRAINT ORG08_TrustScore_CK4 CHECK (SignalCountUsed BETWEEN 0 AND 99);
 ALTER TABLE ORG08_ScoreReason ADD CONSTRAINT ORG08_ScoreReason_PK PRIMARY KEY (ScoreReasonKey);
 ALTER TABLE ORG08_ScoreReason ADD CONSTRAINT ORG08_ScoreReason_UN UNIQUE (TrustScoreKey, ReasonRank);
 ALTER TABLE ORG08_PublishedScore ADD CONSTRAINT ORG08_PublishedScore_PK PRIMARY KEY (PublishedScoreKey);
@@ -2292,6 +2468,22 @@ ALTER TABLE ORG08_PublishedScore ADD CONSTRAINT ORG08_PublishedScore_CK1 CHECK (
 ALTER TABLE ORG08_PublishedScore ADD CONSTRAINT ORG08_PublishedScore_CK2 CHECK (IsCurrent = 1 OR PublishedTo IS NOT NULL);
 ALTER TABLE ORG08_PublicationStatus ADD CONSTRAINT ORG08_PublicationStatus_PK PRIMARY KEY (PublicationStatusKey);
 ALTER TABLE ORG08_PublicationStatus ADD CONSTRAINT ORG08_PublicationStatus_PublicationStatusName_UN UNIQUE (PublicationStatusName);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_PK PRIMARY KEY (EmployerScoreCardKey);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_EmployerKey_UN UNIQUE (EmployerKey);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_CK1 CHECK (TrustScoreValue BETWEEN 0 AND 100);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_CK2 CHECK (ScoreConfidence BETWEEN 0 AND 1);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_CK3 CHECK (RepostPercent BETWEEN 0 AND 100 AND SalaryRangePercent BETWEEN 0 AND 100);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_CK4 CHECK (ResponseRatePercent BETWEEN 0 AND 100);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_CK5 CHECK (ResponseCount <= TrackedApplicationCount);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_CK6 CHECK (PlatformCount >= 0 AND ActivePostingCount >= 0 AND PostingCount12M >= 0);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_CK7 CHECK (SilenceCount >= 0 AND RejectionCount >= 0 AND HireCount >= 0);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_PK PRIMARY KEY (PostingCardKey);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_JobPostingKey_UN UNIQUE (JobPostingKey);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_HasSalaryRange_CK CHECK (HasSalaryRange IN (0, 1));
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_CK1 CHECK (PublicationCount >= 1);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_CK2 CHECK (DaysVisible >= 0);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_CK3 CHECK (ResponseCount <= TrackedApplicationCount);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_CK4 CHECK (SilenceCount <= TrackedApplicationCount);
 ALTER TABLE ORG08_BadgeLevel ADD CONSTRAINT ORG08_BadgeLevel_PK PRIMARY KEY (BadgeLevelKey);
 ALTER TABLE ORG08_BadgeLevel ADD CONSTRAINT ORG08_BadgeLevel_BadgeLevelName_UN UNIQUE (BadgeLevelName);
 ALTER TABLE ORG08_BadgeLevel ADD CONSTRAINT ORG08_BadgeLevel_CK1 CHECK (MinScore <= MaxScore);
@@ -2325,14 +2517,17 @@ ALTER TABLE ORG08_ScoreReason ADD CONSTRAINT ORG08_ScoreReason_TrustScore_FK FOR
 ALTER TABLE ORG08_ScoreReason ADD CONSTRAINT ORG08_ScoreReason_SignalType_FK FOREIGN KEY (SignalTypeKey) REFERENCES ORG08_SignalType (SignalTypeKey);
 ALTER TABLE ORG08_PublishedScore ADD CONSTRAINT ORG08_PublishedScore_TrustScore_FK FOREIGN KEY (TrustScoreKey) REFERENCES ORG08_TrustScore (TrustScoreKey);
 ALTER TABLE ORG08_PublishedScore ADD CONSTRAINT ORG08_PublishedScore_PublicationStatus_FK FOREIGN KEY (PublicationStatusKey) REFERENCES ORG08_PublicationStatus (PublicationStatusKey);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_PublishedScore_FK FOREIGN KEY (PublishedScoreKey) REFERENCES ORG08_PublishedScore (PublishedScoreKey);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_BadgeLevel_FK FOREIGN KEY (BadgeLevelKey) REFERENCES ORG08_BadgeLevel (BadgeLevelKey);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_BadgeLevel_FK FOREIGN KEY (BadgeLevelKey) REFERENCES ORG08_BadgeLevel (BadgeLevelKey);
 ALTER TABLE ORG08_BadgeViewDaily ADD CONSTRAINT ORG08_BadgeViewDaily_BadgeLevel_FK FOREIGN KEY (BadgeLevelKey) REFERENCES ORG08_BadgeLevel (BadgeLevelKey);
 ALTER TABLE ORG08_PublicReport ADD CONSTRAINT ORG08_PublicReport_PublicReportType_FK FOREIGN KEY (PublicReportTypeKey) REFERENCES ORG08_PublicReportType (PublicReportTypeKey);
 ALTER TABLE ORG08_PublicReportVersion ADD CONSTRAINT ORG08_PublicReportVersion_PublicReport_FK FOREIGN KEY (PublicReportKey) REFERENCES ORG08_PublicReport (PublicReportKey);
 ALTER TABLE ORG08_ReportFigure ADD CONSTRAINT ORG08_ReportFigure_PublicReportVersion_FK FOREIGN KEY (PublicReportVersionKey) REFERENCES ORG08_PublicReportVersion (PublicReportVersionKey);
 ALTER TABLE ORG08_ReportFigure ADD CONSTRAINT ORG08_ReportFigure_SignalType_FK FOREIGN KEY (SignalTypeKey) REFERENCES ORG08_SignalType (SignalTypeKey);
 
--- Organizm 9: Użytkownicy, moderacja i RODO
--- Konta i role, odwołania firm z decyzjami moderatorów oraz wnioski RODO kandydatów.
+-- Organizm 9: Role, moderacja i RODO
+-- Role kont i przedstawiciele firm, odwołania firm z decyzjami moderatorów oraz wnioski RODO użytkowników.
 -- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
 -- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
 -- i bez indeksów warunkowych (nie są potrzebne do diagramu).
@@ -2345,27 +2540,17 @@ CREATE TABLE ORG09_Role (
 );
 
 CREATE TABLE ORG09_UserRole (
-    UserRoleKey    NUMBER(7)  NOT NULL,
-    SystemUserKey  NUMBER(7)  NOT NULL,
-    RoleKey        NUMBER(2)  NOT NULL,
-    ValidFrom      DATE       NOT NULL,
-    ValidTo        DATE,
-    IsCurrent      NUMBER(1)  NOT NULL
-);
-
-CREATE TABLE ORG09_SystemUser (
-    SystemUserKey  NUMBER(7)      NOT NULL,
-    UserLogin      VARCHAR2(100)  NOT NULL,
-    DisplayName    VARCHAR2(100)  NOT NULL,
-    PasswordHash   VARCHAR2(100),
-    CreatedAt      TIMESTAMP      NOT NULL,
-    IsActive       NUMBER(1)      NOT NULL,
-    DeactivatedAt  TIMESTAMP
+    UserRoleKey  NUMBER(8)  NOT NULL,
+    AppUserKey   NUMBER(8)  NOT NULL,
+    RoleKey      NUMBER(2)  NOT NULL,
+    ValidFrom    DATE       NOT NULL,
+    ValidTo      DATE,
+    IsCurrent    NUMBER(1)  NOT NULL
 );
 
 CREATE TABLE ORG09_EmployerRepresentative (
     EmployerRepresentativeKey  NUMBER(7)  NOT NULL,
-    SystemUserKey              NUMBER(7)  NOT NULL,
+    AppUserKey                 NUMBER(8)  NOT NULL,
     EmployerKey                NUMBER(7)  NOT NULL,
     ValidFrom                  DATE       NOT NULL,
     ValidTo                    DATE,
@@ -2418,7 +2603,7 @@ CREATE TABLE ORG09_CaseFile (
 CREATE TABLE ORG09_CaseAssignment (
     CaseAssignmentKey  NUMBER(7)  NOT NULL,
     ModerationCaseKey  NUMBER(7)  NOT NULL,
-    SystemUserKey      NUMBER(7)  NOT NULL,
+    AppUserKey         NUMBER(8)  NOT NULL,
     AssignedAt         TIMESTAMP  NOT NULL,
     UnassignedAt       TIMESTAMP,
     IsCurrent          NUMBER(1)  NOT NULL
@@ -2428,7 +2613,7 @@ CREATE TABLE ORG09_ModeratorDecision (
     ModeratorDecisionKey  NUMBER(7)       NOT NULL,
     ModerationCaseKey     NUMBER(7)       NOT NULL,
     DecisionTypeKey       NUMBER(2)       NOT NULL,
-    SystemUserKey         NUMBER(7)       NOT NULL,
+    AppUserKey            NUMBER(8)       NOT NULL,
     Justification         VARCHAR2(2000)  NOT NULL,
     DecidedAt             TIMESTAMP       NOT NULL,
     IsCurrent             NUMBER(1)       NOT NULL
@@ -2447,7 +2632,7 @@ CREATE TABLE ORG09_PrivacyRequestType (
 CREATE TABLE ORG09_PrivacyRequest (
     PrivacyRequestKey      NUMBER(7)  NOT NULL,
     PrivacyRequestTypeKey  NUMBER(2)  NOT NULL,
-    CandidatePseudonymKey  NUMBER(9)  NOT NULL,
+    AppUserKey             NUMBER(8)  NOT NULL,
     ReceivedAt             TIMESTAMP  NOT NULL,
     DueDate                DATE       NOT NULL,
     ExtendedDueDate        DATE
@@ -2457,7 +2642,7 @@ CREATE TABLE ORG09_PrivacyRequestStatusChange (
     PrivacyRequestStatusChangeKey  NUMBER(7)  NOT NULL,
     PrivacyRequestKey              NUMBER(7)  NOT NULL,
     PrivacyRequestStatusKey        NUMBER(2)  NOT NULL,
-    SystemUserKey                  NUMBER(7),
+    AppUserKey                     NUMBER(8),
     ChangedAt                      TIMESTAMP  NOT NULL,
     IsCurrent                      NUMBER(1)  NOT NULL
 );
@@ -2469,7 +2654,7 @@ CREATE TABLE ORG09_PrivacyRequestStatus (
 
 CREATE TABLE ORG09_DataCategory (
     DataCategoryKey   NUMBER(2)     NOT NULL,
-    DataCategoryName  VARCHAR2(40)  NOT NULL
+    DataCategoryName  VARCHAR2(60)  NOT NULL
 );
 
 CREATE TABLE ORG09_PrivacyRequestScope (
@@ -2499,24 +2684,15 @@ COMMENT ON COLUMN ORG09_Role.RoleDescription IS 'Co wolno tej roli';
 
 COMMENT ON TABLE ORG09_UserRole IS 'Rola użytkownika – przypisanie w czasie; jedna osoba ma kilka ról.';
 COMMENT ON COLUMN ORG09_UserRole.UserRoleKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG09_UserRole.SystemUserKey IS 'Użytkownik';
+COMMENT ON COLUMN ORG09_UserRole.AppUserKey IS 'Użytkownik';
 COMMENT ON COLUMN ORG09_UserRole.RoleKey IS 'Rola';
 COMMENT ON COLUMN ORG09_UserRole.ValidFrom IS 'Od kiedy';
 COMMENT ON COLUMN ORG09_UserRole.ValidTo IS 'Do kiedy (puste = nadal)';
 COMMENT ON COLUMN ORG09_UserRole.IsCurrent IS '1 = rola aktualna';
 
-COMMENT ON TABLE ORG09_SystemUser IS 'Konto osoby, która loguje się do systemu – personel albo przedstawiciel firmy.';
-COMMENT ON COLUMN ORG09_SystemUser.SystemUserKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG09_SystemUser.UserLogin IS 'Login, np. służbowy adres e-mail';
-COMMENT ON COLUMN ORG09_SystemUser.DisplayName IS 'Imię i nazwisko albo nazwa wyświetlana';
-COMMENT ON COLUMN ORG09_SystemUser.PasswordHash IS 'Skrót hasła (np. bcrypt) – nigdy samo hasło; puste przy logowaniu przez zewnętrzny system';
-COMMENT ON COLUMN ORG09_SystemUser.CreatedAt IS 'Kiedy założono konto';
-COMMENT ON COLUMN ORG09_SystemUser.IsActive IS '1 = konto aktywne, 0 = wyłączone';
-COMMENT ON COLUMN ORG09_SystemUser.DeactivatedAt IS 'Kiedy wyłączono (puste = aktywne)';
-
 COMMENT ON TABLE ORG09_EmployerRepresentative IS 'Przedstawiciel firmy – przypisanie w czasie użytkownika do firmy.';
 COMMENT ON COLUMN ORG09_EmployerRepresentative.EmployerRepresentativeKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG09_EmployerRepresentative.SystemUserKey IS 'Użytkownik';
+COMMENT ON COLUMN ORG09_EmployerRepresentative.AppUserKey IS 'Użytkownik';
 COMMENT ON COLUMN ORG09_EmployerRepresentative.EmployerKey IS 'Firma, którą reprezentuje';
 COMMENT ON COLUMN ORG09_EmployerRepresentative.ValidFrom IS 'Od kiedy';
 COMMENT ON COLUMN ORG09_EmployerRepresentative.ValidTo IS 'Do kiedy (puste = nadal)';
@@ -2563,7 +2739,7 @@ COMMENT ON COLUMN ORG09_CaseFile.IsCurrent IS '1 = teczka aktualna';
 COMMENT ON TABLE ORG09_CaseAssignment IS 'Który moderator prowadzi sprawę – przypisanie w czasie.';
 COMMENT ON COLUMN ORG09_CaseAssignment.CaseAssignmentKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_CaseAssignment.ModerationCaseKey IS 'Sprawa';
-COMMENT ON COLUMN ORG09_CaseAssignment.SystemUserKey IS 'Moderator';
+COMMENT ON COLUMN ORG09_CaseAssignment.AppUserKey IS 'Moderator';
 COMMENT ON COLUMN ORG09_CaseAssignment.AssignedAt IS 'Od kiedy prowadzi';
 COMMENT ON COLUMN ORG09_CaseAssignment.UnassignedAt IS 'Do kiedy (puste = nadal)';
 COMMENT ON COLUMN ORG09_CaseAssignment.IsCurrent IS '1 = prowadzi teraz';
@@ -2572,7 +2748,7 @@ COMMENT ON TABLE ORG09_ModeratorDecision IS 'Decyzja moderatora z uzasadnieniem.
 COMMENT ON COLUMN ORG09_ModeratorDecision.ModeratorDecisionKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_ModeratorDecision.ModerationCaseKey IS 'Sprawa';
 COMMENT ON COLUMN ORG09_ModeratorDecision.DecisionTypeKey IS 'Rodzaj decyzji';
-COMMENT ON COLUMN ORG09_ModeratorDecision.SystemUserKey IS 'Moderator, który zdecydował';
+COMMENT ON COLUMN ORG09_ModeratorDecision.AppUserKey IS 'Moderator, który zdecydował';
 COMMENT ON COLUMN ORG09_ModeratorDecision.Justification IS 'Uzasadnienie – widzi je też firma';
 COMMENT ON COLUMN ORG09_ModeratorDecision.DecidedAt IS 'Kiedy zdecydowano';
 COMMENT ON COLUMN ORG09_ModeratorDecision.IsCurrent IS '1 = decyzja obowiązująca';
@@ -2585,10 +2761,10 @@ COMMENT ON TABLE ORG09_PrivacyRequestType IS 'Rodzaj wniosku – jedno prawo z R
 COMMENT ON COLUMN ORG09_PrivacyRequestType.PrivacyRequestTypeKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_PrivacyRequestType.PrivacyRequestTypeName IS 'Nazwa rodzaju wniosku';
 
-COMMENT ON TABLE ORG09_PrivacyRequest IS 'Wniosek RODO jednej osoby, przekazany przez platformę.';
+COMMENT ON TABLE ORG09_PrivacyRequest IS 'Wniosek RODO jednej osoby – złożony w nakładce albo e-mailem.';
 COMMENT ON COLUMN ORG09_PrivacyRequest.PrivacyRequestKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_PrivacyRequest.PrivacyRequestTypeKey IS 'Rodzaj wniosku';
-COMMENT ON COLUMN ORG09_PrivacyRequest.CandidatePseudonymKey IS 'Kto składa wniosek – znamy go tylko z pseudonimu';
+COMMENT ON COLUMN ORG09_PrivacyRequest.AppUserKey IS 'Kto składa wniosek';
 COMMENT ON COLUMN ORG09_PrivacyRequest.ReceivedAt IS 'Kiedy wniosek wpłynął';
 COMMENT ON COLUMN ORG09_PrivacyRequest.DueDate IS 'Termin odpowiedzi – miesiąc od wpływu';
 COMMENT ON COLUMN ORG09_PrivacyRequest.ExtendedDueDate IS 'Termin przedłużony (najwyżej o dwa miesiące)';
@@ -2597,7 +2773,7 @@ COMMENT ON TABLE ORG09_PrivacyRequestStatusChange IS 'Stan wniosku – każda zm
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.PrivacyRequestStatusChangeKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.PrivacyRequestKey IS 'Wniosek';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.PrivacyRequestStatusKey IS 'Stan';
-COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.SystemUserKey IS 'Kto zmienił stan (puste = program)';
+COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.AppUserKey IS 'Kto zmienił stan (puste = program)';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.ChangedAt IS 'Kiedy';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.IsCurrent IS '1 = stan aktualny';
 
@@ -2605,7 +2781,7 @@ COMMENT ON TABLE ORG09_PrivacyRequestStatus IS 'Stan wniosku.';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatus.PrivacyRequestStatusKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatus.PrivacyRequestStatusName IS 'Nazwa stanu';
 
-COMMENT ON TABLE ORG09_DataCategory IS 'Kategoria danych o kandydacie – na liście są tylko te, które naprawdę mamy.';
+COMMENT ON TABLE ORG09_DataCategory IS 'Kategoria danych o użytkowniku – na liście są tylko te, które naprawdę mamy.';
 COMMENT ON COLUMN ORG09_DataCategory.DataCategoryKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_DataCategory.DataCategoryName IS 'Nazwa kategorii';
 
@@ -2632,11 +2808,6 @@ ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_PK PRIMARY KEY (UserRol
 ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
 ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_CK1 CHECK (ValidTo IS NULL OR ValidTo >= ValidFrom);
 ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_CK2 CHECK (IsCurrent = 1 OR ValidTo IS NOT NULL);
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_PK PRIMARY KEY (SystemUserKey);
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_UserLogin_UN UNIQUE (UserLogin);
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_IsActive_CK CHECK (IsActive IN (0, 1));
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_CK1 CHECK (DeactivatedAt IS NULL OR DeactivatedAt >= CreatedAt);
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_CK2 CHECK (IsActive = 1 OR DeactivatedAt IS NOT NULL);
 ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_PK PRIMARY KEY (EmployerRepresentativeKey);
 ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
 ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_CK1 CHECK (ValidTo IS NULL OR ValidTo >= ValidFrom);
@@ -2681,23 +2852,18 @@ ALTER TABLE ORG09_PrivacyAction ADD CONSTRAINT ORG09_PrivacyAction_CK1 CHECK (Af
 ALTER TABLE ORG09_PrivacyActionType ADD CONSTRAINT ORG09_PrivacyActionType_PK PRIMARY KEY (PrivacyActionTypeKey);
 ALTER TABLE ORG09_PrivacyActionType ADD CONSTRAINT ORG09_PrivacyActionType_PrivacyActionTypeName_UN UNIQUE (PrivacyActionTypeName);
 
-ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_Role_FK FOREIGN KEY (RoleKey) REFERENCES ORG09_Role (RoleKey);
-ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_Appeal ADD CONSTRAINT ORG09_Appeal_EmployerRepresentative_FK FOREIGN KEY (EmployerRepresentativeKey) REFERENCES ORG09_EmployerRepresentative (EmployerRepresentativeKey);
 ALTER TABLE ORG09_Appeal ADD CONSTRAINT ORG09_Appeal_AppealReason_FK FOREIGN KEY (AppealReasonKey) REFERENCES ORG09_AppealReason (AppealReasonKey);
 ALTER TABLE ORG09_AppealAttachment ADD CONSTRAINT ORG09_AppealAttachment_Appeal_FK FOREIGN KEY (AppealKey) REFERENCES ORG09_Appeal (AppealKey);
 ALTER TABLE ORG09_ModerationCase ADD CONSTRAINT ORG09_ModerationCase_Appeal_FK FOREIGN KEY (AppealKey) REFERENCES ORG09_Appeal (AppealKey);
 ALTER TABLE ORG09_CaseFile ADD CONSTRAINT ORG09_CaseFile_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG09_ModerationCase (ModerationCaseKey);
 ALTER TABLE ORG09_CaseAssignment ADD CONSTRAINT ORG09_CaseAssignment_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG09_ModerationCase (ModerationCaseKey);
-ALTER TABLE ORG09_CaseAssignment ADD CONSTRAINT ORG09_CaseAssignment_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_ModeratorDecision ADD CONSTRAINT ORG09_ModeratorDecision_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG09_ModerationCase (ModerationCaseKey);
 ALTER TABLE ORG09_ModeratorDecision ADD CONSTRAINT ORG09_ModeratorDecision_DecisionType_FK FOREIGN KEY (DecisionTypeKey) REFERENCES ORG09_DecisionType (DecisionTypeKey);
-ALTER TABLE ORG09_ModeratorDecision ADD CONSTRAINT ORG09_ModeratorDecision_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_PrivacyRequest ADD CONSTRAINT ORG09_PrivacyRequest_PrivacyRequestType_FK FOREIGN KEY (PrivacyRequestTypeKey) REFERENCES ORG09_PrivacyRequestType (PrivacyRequestTypeKey);
 ALTER TABLE ORG09_PrivacyRequestStatusChange ADD CONSTRAINT ORG09_PrivacyRequestStatusChange_PrivacyRequest_FK FOREIGN KEY (PrivacyRequestKey) REFERENCES ORG09_PrivacyRequest (PrivacyRequestKey);
 ALTER TABLE ORG09_PrivacyRequestStatusChange ADD CONSTRAINT ORG09_PrivacyRequestStatusChange_PrivacyRequestStatus_FK FOREIGN KEY (PrivacyRequestStatusKey) REFERENCES ORG09_PrivacyRequestStatus (PrivacyRequestStatusKey);
-ALTER TABLE ORG09_PrivacyRequestStatusChange ADD CONSTRAINT ORG09_PrivacyRequestStatusChange_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_PrivacyRequestScope ADD CONSTRAINT ORG09_PrivacyRequestScope_PrivacyRequest_FK FOREIGN KEY (PrivacyRequestKey) REFERENCES ORG09_PrivacyRequest (PrivacyRequestKey);
 ALTER TABLE ORG09_PrivacyRequestScope ADD CONSTRAINT ORG09_PrivacyRequestScope_DataCategory_FK FOREIGN KEY (DataCategoryKey) REFERENCES ORG09_DataCategory (DataCategoryKey);
 ALTER TABLE ORG09_PrivacyAction ADD CONSTRAINT ORG09_PrivacyAction_PrivacyRequestScope_FK FOREIGN KEY (PrivacyRequestScopeKey) REFERENCES ORG09_PrivacyRequestScope (PrivacyRequestScopeKey);
@@ -2734,7 +2900,7 @@ CREATE TABLE ORG10_ParameterValue (
     ValidFrom           TIMESTAMP     NOT NULL,
     ValidTo             TIMESTAMP,
     IsCurrent           NUMBER(1)     NOT NULL,
-    SystemUserKey       NUMBER(7)
+    AppUserKey          NUMBER(8)
 );
 
 CREATE TABLE ORG10_JobSchedule (
@@ -2797,7 +2963,7 @@ CREATE TABLE ORG10_SystemAlert (
     JobRunKey           NUMBER(9),
     RaisedAt            TIMESTAMP      NOT NULL,
     ResolvedAt          TIMESTAMP,
-    SystemUserKey       NUMBER(7),
+    AppUserKey          NUMBER(8),
     AlertNote           VARCHAR2(300)
 );
 
@@ -2877,15 +3043,6 @@ CREATE TABLE ORG10_AuditedObjectType (
     ObjectTableName        VARCHAR2(128)  NOT NULL
 );
 
-CREATE TABLE ORG10_UserSession (
-    UserSessionKey  NUMBER(9)     NOT NULL,
-    SystemUserKey   NUMBER(7)     NOT NULL,
-    StartedAt       TIMESTAMP     NOT NULL,
-    EndedAt         TIMESTAMP,
-    IsSuccessful    NUMBER(1)     NOT NULL,
-    ClientHash      VARCHAR2(64)  NOT NULL
-);
-
 CREATE TABLE ORG10_AuditEntry (
     AuditEntryKey         NUMBER(12)      NOT NULL,
     OccurredAt            TIMESTAMP       NOT NULL,
@@ -2919,7 +3076,7 @@ COMMENT ON COLUMN ORG10_ParameterValue.NumericValue IS 'Wartość';
 COMMENT ON COLUMN ORG10_ParameterValue.ValidFrom IS 'Od kiedy obowiązuje';
 COMMENT ON COLUMN ORG10_ParameterValue.ValidTo IS 'Do kiedy (puste = nadal)';
 COMMENT ON COLUMN ORG10_ParameterValue.IsCurrent IS '1 = wartość aktualna';
-COMMENT ON COLUMN ORG10_ParameterValue.SystemUserKey IS 'Kto ustawił (puste = wartość startowa)';
+COMMENT ON COLUMN ORG10_ParameterValue.AppUserKey IS 'Kto ustawił (puste = wartość startowa)';
 
 COMMENT ON TABLE ORG10_JobSchedule IS 'Harmonogram programu: kiedy uruchamiać.';
 COMMENT ON COLUMN ORG10_JobSchedule.JobScheduleKey IS 'Klucz główny – numer wiersza';
@@ -2974,7 +3131,7 @@ COMMENT ON COLUMN ORG10_SystemAlert.SystemProgramKey IS 'Którego programu dotyc
 COMMENT ON COLUMN ORG10_SystemAlert.JobRunKey IS 'Którego uruchomienia dotyczy';
 COMMENT ON COLUMN ORG10_SystemAlert.RaisedAt IS 'Kiedy podniesiono';
 COMMENT ON COLUMN ORG10_SystemAlert.ResolvedAt IS 'Kiedy zamknięto (puste = otwarty)';
-COMMENT ON COLUMN ORG10_SystemAlert.SystemUserKey IS 'Kto zamknął';
+COMMENT ON COLUMN ORG10_SystemAlert.AppUserKey IS 'Kto zamknął';
 COMMENT ON COLUMN ORG10_SystemAlert.AlertNote IS 'Opis';
 
 COMMENT ON TABLE ORG10_AIProvider IS 'Dostawca modeli AI.';
@@ -3044,14 +3201,6 @@ COMMENT ON COLUMN ORG10_AuditedObjectType.AuditedObjectTypeKey IS 'Klucz główn
 COMMENT ON COLUMN ORG10_AuditedObjectType.AuditedObjectTypeName IS 'Nazwa rodzaju obiektu';
 COMMENT ON COLUMN ORG10_AuditedObjectType.ObjectTableName IS 'Tabela, w której leży obiekt';
 
-COMMENT ON TABLE ORG10_UserSession IS 'Sesja logowania – także nieudana próba (flaga 0).';
-COMMENT ON COLUMN ORG10_UserSession.UserSessionKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG10_UserSession.SystemUserKey IS 'Kto się logował';
-COMMENT ON COLUMN ORG10_UserSession.StartedAt IS 'Początek';
-COMMENT ON COLUMN ORG10_UserSession.EndedAt IS 'Koniec (puste = trwa)';
-COMMENT ON COLUMN ORG10_UserSession.IsSuccessful IS '1 = zalogowano, 0 = nieudana próba';
-COMMENT ON COLUMN ORG10_UserSession.ClientHash IS 'Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy';
-
 COMMENT ON TABLE ORG10_AuditEntry IS 'Wpis w dzienniku audytu – tylko dopisujemy, nikt go nie poprawia.';
 COMMENT ON COLUMN ORG10_AuditEntry.AuditEntryKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG10_AuditEntry.OccurredAt IS 'Kiedy';
@@ -3094,7 +3243,7 @@ ALTER TABLE ORG10_SystemAlertType ADD CONSTRAINT ORG10_SystemAlertType_PK PRIMAR
 ALTER TABLE ORG10_SystemAlertType ADD CONSTRAINT ORG10_SystemAlertType_SystemAlertTypeName_UN UNIQUE (SystemAlertTypeName);
 ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_PK PRIMARY KEY (SystemAlertKey);
 ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK1 CHECK (ResolvedAt IS NULL OR ResolvedAt >= RaisedAt);
-ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK2 CHECK (ResolvedAt IS NULL OR SystemUserKey IS NOT NULL);
+ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK2 CHECK (ResolvedAt IS NULL OR AppUserKey IS NOT NULL);
 ALTER TABLE ORG10_AIProvider ADD CONSTRAINT ORG10_AIProvider_PK PRIMARY KEY (AIProviderKey);
 ALTER TABLE ORG10_AIProvider ADD CONSTRAINT ORG10_AIProvider_AIProviderName_UN UNIQUE (AIProviderName);
 ALTER TABLE ORG10_AIModel ADD CONSTRAINT ORG10_AIModel_PK PRIMARY KEY (AIModelKey);
@@ -3126,9 +3275,6 @@ ALTER TABLE ORG10_AuditActionType ADD CONSTRAINT ORG10_AuditActionType_PK PRIMAR
 ALTER TABLE ORG10_AuditActionType ADD CONSTRAINT ORG10_AuditActionType_AuditActionTypeName_UN UNIQUE (AuditActionTypeName);
 ALTER TABLE ORG10_AuditedObjectType ADD CONSTRAINT ORG10_AuditedObjectType_PK PRIMARY KEY (AuditedObjectTypeKey);
 ALTER TABLE ORG10_AuditedObjectType ADD CONSTRAINT ORG10_AuditedObjectType_AuditedObjectTypeName_UN UNIQUE (AuditedObjectTypeName);
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_PK PRIMARY KEY (UserSessionKey);
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_IsSuccessful_CK CHECK (IsSuccessful IN (0, 1));
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_CK1 CHECK (EndedAt IS NULL OR EndedAt >= StartedAt);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_PK PRIMARY KEY (AuditEntryKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_CK1 CHECK (NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_CK2 CHECK ((AuditedObjectTypeKey IS NULL AND ObjectKey IS NULL) OR (AuditedObjectTypeKey IS NOT NULL AND ObjectKey IS NOT NULL));
@@ -3157,7 +3303,6 @@ ALTER TABLE ORG10_AIUsageLog ADD CONSTRAINT ORG10_AIUsageLog_PromptVersion_FK FO
 ALTER TABLE ORG10_AIUsageLog ADD CONSTRAINT ORG10_AIUsageLog_AIResponseCache_FK FOREIGN KEY (AIResponseCacheKey) REFERENCES ORG10_AIResponseCache (AIResponseCacheKey);
 ALTER TABLE ORG10_AIBudget ADD CONSTRAINT ORG10_AIBudget_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG10_SystemProgram (SystemProgramKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_AuditActionType_FK FOREIGN KEY (AuditActionTypeKey) REFERENCES ORG10_AuditActionType (AuditActionTypeKey);
-ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_UserSession_FK FOREIGN KEY (UserSessionKey) REFERENCES ORG10_UserSession (UserSessionKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG10_SystemProgram (SystemProgramKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_AuditedObjectType_FK FOREIGN KEY (AuditedObjectTypeKey) REFERENCES ORG10_AuditedObjectType (AuditedObjectTypeKey);
 
@@ -3168,11 +3313,12 @@ ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_AuditedObjectType_F
 ALTER TABLE ORG02_DataDelivery ADD CONSTRAINT ORG02_DataDelivery_APIEndpoint_FK FOREIGN KEY (APIEndpointKey) REFERENCES ORG01_APIEndpoint (APIEndpointKey);
 ALTER TABLE ORG02_DataDelivery ADD CONSTRAINT ORG02_DataDelivery_APIEnvironment_FK FOREIGN KEY (APIEnvironmentKey) REFERENCES ORG01_APIEnvironment (APIEnvironmentKey);
 ALTER TABLE ORG02_EmployerAccount ADD CONSTRAINT ORG02_EmployerAccount_SourcePlatform_FK FOREIGN KEY (SourcePlatformKey) REFERENCES ORG01_SourcePlatform (SourcePlatformKey);
+ALTER TABLE ORG02_EmployerAccount ADD CONSTRAINT ORG02_EmployerAccount_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
 
 -- organizm 3: Firma z rejestrów i powiązanie kont
 ALTER TABLE ORG03_Employer ADD CONSTRAINT ORG03_Employer_Country_FK FOREIGN KEY (CountryKey) REFERENCES ORG01_Country (CountryKey);
 ALTER TABLE ORG03_AccountEmployerLink ADD CONSTRAINT ORG03_AccountEmployerLink_EmployerAccount_FK FOREIGN KEY (EmployerAccountKey) REFERENCES ORG02_EmployerAccount (EmployerAccountKey);
-ALTER TABLE ORG03_LinkChange ADD CONSTRAINT ORG03_LinkChange_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
+ALTER TABLE ORG03_LinkChange ADD CONSTRAINT ORG03_LinkChange_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 
 -- organizm 4: Ogłoszenie i warunki pracy
 ALTER TABLE ORG04_JobPosting ADD CONSTRAINT ORG04_JobPosting_EmployerAccount_FK FOREIGN KEY (EmployerAccountKey) REFERENCES ORG02_EmployerAccount (EmployerAccountKey);
@@ -3185,7 +3331,7 @@ ALTER TABLE ORG05_PostingResponsibility ADD CONSTRAINT ORG05_PostingResponsibili
 ALTER TABLE ORG05_PostingRequirement ADD CONSTRAINT ORG05_PostingRequirement_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
 ALTER TABLE ORG05_PostingEvent ADD CONSTRAINT ORG05_PostingEvent_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
 ALTER TABLE ORG05_PostingEvent ADD CONSTRAINT ORG05_PostingEvent_DataDelivery_FK FOREIGN KEY (DataDeliveryKey) REFERENCES ORG02_DataDelivery (DataDeliveryKey);
-ALTER TABLE ORG05_PostingEvent ADD CONSTRAINT ORG05_PostingEvent_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
+ALTER TABLE ORG05_PostingEvent ADD CONSTRAINT ORG05_PostingEvent_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 ALTER TABLE ORG05_PostingVersion ADD CONSTRAINT ORG05_PostingVersion_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
 ALTER TABLE ORG05_BoilerplatePattern ADD CONSTRAINT ORG05_BoilerplatePattern_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
 ALTER TABLE ORG05_SimilarityPair ADD CONSTRAINT ORG05_SimilarityPair_FirstJobPostingKey_FK FOREIGN KEY (FirstJobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
@@ -3193,43 +3339,52 @@ ALTER TABLE ORG05_SimilarityPair ADD CONSTRAINT ORG05_SimilarityPair_SecondJobPo
 ALTER TABLE ORG05_FamilyMember ADD CONSTRAINT ORG05_FamilyMember_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
 ALTER TABLE ORG05_PostingFamily ADD CONSTRAINT ORG05_PostingFamily_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
 
--- organizm 6: Kandydat, aplikacje i zgłoszenia wyniku
-ALTER TABLE ORG06_CandidatePseudonym ADD CONSTRAINT ORG06_CandidatePseudonym_SourcePlatform_FK FOREIGN KEY (SourcePlatformKey) REFERENCES ORG01_SourcePlatform (SourcePlatformKey);
+-- organizm 6: Użytkownik nakładki, aplikacje i odpowiedzi firm
 ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
 ALTER TABLE ORG06_Application ADD CONSTRAINT ORG06_Application_DataDelivery_FK FOREIGN KEY (DataDeliveryKey) REFERENCES ORG02_DataDelivery (DataDeliveryKey);
-ALTER TABLE ORG06_RecruitmentReport ADD CONSTRAINT ORG06_RecruitmentReport_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
 
 -- organizm 7: Weryfikacja zgłoszeń i nadużycia
 ALTER TABLE ORG07_ReportCheck ADD CONSTRAINT ORG07_ReportCheck_RecruitmentReport_FK FOREIGN KEY (RecruitmentReportKey) REFERENCES ORG06_RecruitmentReport (RecruitmentReportKey);
 ALTER TABLE ORG07_ReportVerdict ADD CONSTRAINT ORG07_ReportVerdict_RecruitmentReport_FK FOREIGN KEY (RecruitmentReportKey) REFERENCES ORG06_RecruitmentReport (RecruitmentReportKey);
-ALTER TABLE ORG07_ReportVerdict ADD CONSTRAINT ORG07_ReportVerdict_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
+ALTER TABLE ORG07_ReportVerdict ADD CONSTRAINT ORG07_ReportVerdict_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 ALTER TABLE ORG07_ReportDevice ADD CONSTRAINT ORG07_ReportDevice_RecruitmentReport_FK FOREIGN KEY (RecruitmentReportKey) REFERENCES ORG06_RecruitmentReport (RecruitmentReportKey);
 ALTER TABLE ORG07_AbuseAlert ADD CONSTRAINT ORG07_AbuseAlert_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
-ALTER TABLE ORG07_AlertStatusChange ADD CONSTRAINT ORG07_AlertStatusChange_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
+ALTER TABLE ORG07_AlertStatusChange ADD CONSTRAINT ORG07_AlertStatusChange_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 ALTER TABLE ORG07_AlertReport ADD CONSTRAINT ORG07_AlertReport_RecruitmentReport_FK FOREIGN KEY (RecruitmentReportKey) REFERENCES ORG06_RecruitmentReport (RecruitmentReportKey);
 
--- organizm 8: Ocena firmy i publikacja
+-- organizm 8: Trust Score, karta firmy i publikacja
 ALTER TABLE ORG08_SignalSnapshot ADD CONSTRAINT ORG08_SignalSnapshot_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
 ALTER TABLE ORG08_PublishedScore ADD CONSTRAINT ORG08_PublishedScore_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
+ALTER TABLE ORG08_EmployerScoreCard ADD CONSTRAINT ORG08_EmployerScoreCard_EmployerStatus_FK FOREIGN KEY (RegistryStatusKey) REFERENCES ORG03_EmployerStatus (EmployerStatusKey);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_SourcePlatform_FK FOREIGN KEY (SourcePlatformKey) REFERENCES ORG01_SourcePlatform (SourcePlatformKey);
+ALTER TABLE ORG08_PostingCard ADD CONSTRAINT ORG08_PostingCard_PostingFamily_FK FOREIGN KEY (PostingFamilyKey) REFERENCES ORG05_PostingFamily (PostingFamilyKey);
 ALTER TABLE ORG08_BadgeViewDaily ADD CONSTRAINT ORG08_BadgeViewDaily_JobPosting_FK FOREIGN KEY (JobPostingKey) REFERENCES ORG04_JobPosting (JobPostingKey);
 ALTER TABLE ORG08_PublicReport ADD CONSTRAINT ORG08_PublicReport_PKDCode_FK FOREIGN KEY (PKDCodeKey) REFERENCES ORG03_PKDCode (PKDCodeKey);
 ALTER TABLE ORG08_PublicReport ADD CONSTRAINT ORG08_PublicReport_Region_FK FOREIGN KEY (RegionKey) REFERENCES ORG04_Region (RegionKey);
-ALTER TABLE ORG08_PublicReportVersion ADD CONSTRAINT ORG08_PublicReportVersion_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
+ALTER TABLE ORG08_PublicReportVersion ADD CONSTRAINT ORG08_PublicReportVersion_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 
--- organizm 9: Użytkownicy, moderacja i RODO
+-- organizm 9: Role, moderacja i RODO
+ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
+ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_Employer_FK FOREIGN KEY (EmployerKey) REFERENCES ORG03_Employer (EmployerKey);
 ALTER TABLE ORG09_Appeal ADD CONSTRAINT ORG09_Appeal_PublishedScore_FK FOREIGN KEY (PublishedScoreKey) REFERENCES ORG08_PublishedScore (PublishedScoreKey);
 ALTER TABLE ORG09_ModerationCase ADD CONSTRAINT ORG09_ModerationCase_AbuseAlert_FK FOREIGN KEY (AbuseAlertKey) REFERENCES ORG07_AbuseAlert (AbuseAlertKey);
 ALTER TABLE ORG09_ModerationCase ADD CONSTRAINT ORG09_ModerationCase_RecruitmentReport_FK FOREIGN KEY (RecruitmentReportKey) REFERENCES ORG06_RecruitmentReport (RecruitmentReportKey);
 ALTER TABLE ORG09_ModerationCase ADD CONSTRAINT ORG09_ModerationCase_PublishedScore_FK FOREIGN KEY (PublishedScoreKey) REFERENCES ORG08_PublishedScore (PublishedScoreKey);
-ALTER TABLE ORG09_PrivacyRequest ADD CONSTRAINT ORG09_PrivacyRequest_CandidatePseudonym_FK FOREIGN KEY (CandidatePseudonymKey) REFERENCES ORG06_CandidatePseudonym (CandidatePseudonymKey);
+ALTER TABLE ORG09_CaseAssignment ADD CONSTRAINT ORG09_CaseAssignment_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
+ALTER TABLE ORG09_ModeratorDecision ADD CONSTRAINT ORG09_ModeratorDecision_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
+ALTER TABLE ORG09_PrivacyRequest ADD CONSTRAINT ORG09_PrivacyRequest_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
+ALTER TABLE ORG09_PrivacyRequestStatusChange ADD CONSTRAINT ORG09_PrivacyRequestStatusChange_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 ALTER TABLE ORG09_PrivacyAction ADD CONSTRAINT ORG09_PrivacyAction_TaskQueueItem_FK FOREIGN KEY (TaskQueueItemKey) REFERENCES ORG10_TaskQueueItem (TaskQueueItemKey);
 
 -- organizm 10: Zaplecze: programy, AI i audyt
 ALTER TABLE ORG10_SystemParameter ADD CONSTRAINT ORG10_SystemParameter_MeasureUnit_FK FOREIGN KEY (MeasureUnitKey) REFERENCES ORG08_MeasureUnit (MeasureUnitKey);
-ALTER TABLE ORG10_ParameterValue ADD CONSTRAINT ORG10_ParameterValue_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
-ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
+ALTER TABLE ORG10_ParameterValue ADD CONSTRAINT ORG10_ParameterValue_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
+ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_AppUser_FK FOREIGN KEY (AppUserKey) REFERENCES ORG06_AppUser (AppUserKey);
 ALTER TABLE ORG10_AIModelPrice ADD CONSTRAINT ORG10_AIModelPrice_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG04_Currency (CurrencyKey);
 ALTER TABLE ORG10_AIUsageLog ADD CONSTRAINT ORG10_AIUsageLog_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG04_Currency (CurrencyKey);
 ALTER TABLE ORG10_AIBudget ADD CONSTRAINT ORG10_AIBudget_Currency_FK FOREIGN KEY (CurrencyKey) REFERENCES ORG04_Currency (CurrencyKey);
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
+ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_UserSession_FK FOREIGN KEY (UserSessionKey) REFERENCES ORG06_UserSession (UserSessionKey);

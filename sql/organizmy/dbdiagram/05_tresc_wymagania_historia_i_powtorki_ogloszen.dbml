@@ -84,7 +84,7 @@ Table ORG05_PostingEvent {
   EventSourceKey NUMBER(1) [not null, note: 'Skąd wiemy']
   OccurredAt TIMESTAMP [not null, note: 'Kiedy']
   DataDeliveryKey NUMBER(10) [note: 'W której dostawie przyszła informacja']
-  SystemUserKey NUMBER(7) [note: 'Kto wpisał zdarzenie ręcznie (puste = platforma albo program)']
+  AppUserKey NUMBER(8) [note: 'Kto wpisał zdarzenie ręcznie (puste = platforma albo program)']
   Note: 'Zdarzenie w życiu ogłoszenia – tylko dopisujemy, nic nie zmieniamy. Szacunek: do 1000000000 wierszy.'
 }
 
@@ -218,9 +218,9 @@ Table ORG03_Employer {
   Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
 }
 
-Table ORG09_SystemUser {
-  SystemUserKey NUMBER(7) [pk, not null]
-  Note: 'Tabela z organizmu 9 – tu pokazany tylko klucz.'
+Table ORG06_AppUser {
+  AppUserKey NUMBER(8) [pk, not null]
+  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
 }
 
 TableGroup organizm_05 {
@@ -262,7 +262,7 @@ Ref: ORG05_PostingEvent.JobPostingKey > ORG04_JobPosting.JobPostingKey
 Ref: ORG05_PostingEvent.PostingEventTypeKey > ORG05_PostingEventType.PostingEventTypeKey
 Ref: ORG05_PostingEvent.EventSourceKey > ORG05_EventSource.EventSourceKey
 Ref: ORG05_PostingEvent.DataDeliveryKey > ORG02_DataDelivery.DataDeliveryKey
-Ref: ORG05_PostingEvent.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG05_PostingEvent.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG05_PostingVersion.JobPostingKey > ORG04_JobPosting.JobPostingKey
 Ref: ORG05_BoilerplatePattern.BoilerplateTypeKey > ORG05_BoilerplateType.BoilerplateTypeKey
 Ref: ORG05_BoilerplatePattern.EmployerKey > ORG03_Employer.EmployerKey

@@ -29,7 +29,7 @@ CREATE TABLE ORG10_ParameterValue (
     ValidFrom           TIMESTAMP     NOT NULL,
     ValidTo             TIMESTAMP,
     IsCurrent           NUMBER(1)     NOT NULL,
-    SystemUserKey       NUMBER(7)
+    AppUserKey          NUMBER(8)
 );
 
 CREATE TABLE ORG10_JobSchedule (
@@ -92,7 +92,7 @@ CREATE TABLE ORG10_SystemAlert (
     JobRunKey           NUMBER(9),
     RaisedAt            TIMESTAMP      NOT NULL,
     ResolvedAt          TIMESTAMP,
-    SystemUserKey       NUMBER(7),
+    AppUserKey          NUMBER(8),
     AlertNote           VARCHAR2(300)
 );
 
@@ -172,15 +172,6 @@ CREATE TABLE ORG10_AuditedObjectType (
     ObjectTableName        VARCHAR2(128)  NOT NULL
 );
 
-CREATE TABLE ORG10_UserSession (
-    UserSessionKey  NUMBER(9)     NOT NULL,
-    SystemUserKey   NUMBER(7)     NOT NULL,
-    StartedAt       TIMESTAMP     NOT NULL,
-    EndedAt         TIMESTAMP,
-    IsSuccessful    NUMBER(1)     NOT NULL,
-    ClientHash      VARCHAR2(64)  NOT NULL
-);
-
 CREATE TABLE ORG10_AuditEntry (
     AuditEntryKey         NUMBER(12)      NOT NULL,
     OccurredAt            TIMESTAMP       NOT NULL,
@@ -214,7 +205,7 @@ COMMENT ON COLUMN ORG10_ParameterValue.NumericValue IS 'Wartość';
 COMMENT ON COLUMN ORG10_ParameterValue.ValidFrom IS 'Od kiedy obowiązuje';
 COMMENT ON COLUMN ORG10_ParameterValue.ValidTo IS 'Do kiedy (puste = nadal)';
 COMMENT ON COLUMN ORG10_ParameterValue.IsCurrent IS '1 = wartość aktualna';
-COMMENT ON COLUMN ORG10_ParameterValue.SystemUserKey IS 'Kto ustawił (puste = wartość startowa)';
+COMMENT ON COLUMN ORG10_ParameterValue.AppUserKey IS 'Kto ustawił (puste = wartość startowa)';
 
 COMMENT ON TABLE ORG10_JobSchedule IS 'Harmonogram programu: kiedy uruchamiać.';
 COMMENT ON COLUMN ORG10_JobSchedule.JobScheduleKey IS 'Klucz główny – numer wiersza';
@@ -269,7 +260,7 @@ COMMENT ON COLUMN ORG10_SystemAlert.SystemProgramKey IS 'Którego programu dotyc
 COMMENT ON COLUMN ORG10_SystemAlert.JobRunKey IS 'Którego uruchomienia dotyczy';
 COMMENT ON COLUMN ORG10_SystemAlert.RaisedAt IS 'Kiedy podniesiono';
 COMMENT ON COLUMN ORG10_SystemAlert.ResolvedAt IS 'Kiedy zamknięto (puste = otwarty)';
-COMMENT ON COLUMN ORG10_SystemAlert.SystemUserKey IS 'Kto zamknął';
+COMMENT ON COLUMN ORG10_SystemAlert.AppUserKey IS 'Kto zamknął';
 COMMENT ON COLUMN ORG10_SystemAlert.AlertNote IS 'Opis';
 
 COMMENT ON TABLE ORG10_AIProvider IS 'Dostawca modeli AI.';
@@ -339,14 +330,6 @@ COMMENT ON COLUMN ORG10_AuditedObjectType.AuditedObjectTypeKey IS 'Klucz główn
 COMMENT ON COLUMN ORG10_AuditedObjectType.AuditedObjectTypeName IS 'Nazwa rodzaju obiektu';
 COMMENT ON COLUMN ORG10_AuditedObjectType.ObjectTableName IS 'Tabela, w której leży obiekt';
 
-COMMENT ON TABLE ORG10_UserSession IS 'Sesja logowania – także nieudana próba (flaga 0).';
-COMMENT ON COLUMN ORG10_UserSession.UserSessionKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG10_UserSession.SystemUserKey IS 'Kto się logował';
-COMMENT ON COLUMN ORG10_UserSession.StartedAt IS 'Początek';
-COMMENT ON COLUMN ORG10_UserSession.EndedAt IS 'Koniec (puste = trwa)';
-COMMENT ON COLUMN ORG10_UserSession.IsSuccessful IS '1 = zalogowano, 0 = nieudana próba';
-COMMENT ON COLUMN ORG10_UserSession.ClientHash IS 'Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy';
-
 COMMENT ON TABLE ORG10_AuditEntry IS 'Wpis w dzienniku audytu – tylko dopisujemy, nikt go nie poprawia.';
 COMMENT ON COLUMN ORG10_AuditEntry.AuditEntryKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG10_AuditEntry.OccurredAt IS 'Kiedy';
@@ -389,7 +372,7 @@ ALTER TABLE ORG10_SystemAlertType ADD CONSTRAINT ORG10_SystemAlertType_PK PRIMAR
 ALTER TABLE ORG10_SystemAlertType ADD CONSTRAINT ORG10_SystemAlertType_SystemAlertTypeName_UN UNIQUE (SystemAlertTypeName);
 ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_PK PRIMARY KEY (SystemAlertKey);
 ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK1 CHECK (ResolvedAt IS NULL OR ResolvedAt >= RaisedAt);
-ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK2 CHECK (ResolvedAt IS NULL OR SystemUserKey IS NOT NULL);
+ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK2 CHECK (ResolvedAt IS NULL OR AppUserKey IS NOT NULL);
 ALTER TABLE ORG10_AIProvider ADD CONSTRAINT ORG10_AIProvider_PK PRIMARY KEY (AIProviderKey);
 ALTER TABLE ORG10_AIProvider ADD CONSTRAINT ORG10_AIProvider_AIProviderName_UN UNIQUE (AIProviderName);
 ALTER TABLE ORG10_AIModel ADD CONSTRAINT ORG10_AIModel_PK PRIMARY KEY (AIModelKey);
@@ -421,9 +404,6 @@ ALTER TABLE ORG10_AuditActionType ADD CONSTRAINT ORG10_AuditActionType_PK PRIMAR
 ALTER TABLE ORG10_AuditActionType ADD CONSTRAINT ORG10_AuditActionType_AuditActionTypeName_UN UNIQUE (AuditActionTypeName);
 ALTER TABLE ORG10_AuditedObjectType ADD CONSTRAINT ORG10_AuditedObjectType_PK PRIMARY KEY (AuditedObjectTypeKey);
 ALTER TABLE ORG10_AuditedObjectType ADD CONSTRAINT ORG10_AuditedObjectType_AuditedObjectTypeName_UN UNIQUE (AuditedObjectTypeName);
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_PK PRIMARY KEY (UserSessionKey);
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_IsSuccessful_CK CHECK (IsSuccessful IN (0, 1));
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_CK1 CHECK (EndedAt IS NULL OR EndedAt >= StartedAt);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_PK PRIMARY KEY (AuditEntryKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_CK1 CHECK (NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_CK2 CHECK ((AuditedObjectTypeKey IS NULL AND ObjectKey IS NULL) OR (AuditedObjectTypeKey IS NOT NULL AND ObjectKey IS NOT NULL));
@@ -452,6 +432,5 @@ ALTER TABLE ORG10_AIUsageLog ADD CONSTRAINT ORG10_AIUsageLog_PromptVersion_FK FO
 ALTER TABLE ORG10_AIUsageLog ADD CONSTRAINT ORG10_AIUsageLog_AIResponseCache_FK FOREIGN KEY (AIResponseCacheKey) REFERENCES ORG10_AIResponseCache (AIResponseCacheKey);
 ALTER TABLE ORG10_AIBudget ADD CONSTRAINT ORG10_AIBudget_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG10_SystemProgram (SystemProgramKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_AuditActionType_FK FOREIGN KEY (AuditActionTypeKey) REFERENCES ORG10_AuditActionType (AuditActionTypeKey);
-ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_UserSession_FK FOREIGN KEY (UserSessionKey) REFERENCES ORG10_UserSession (UserSessionKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG10_SystemProgram (SystemProgramKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_AuditedObjectType_FK FOREIGN KEY (AuditedObjectTypeKey) REFERENCES ORG10_AuditedObjectType (AuditedObjectTypeKey);

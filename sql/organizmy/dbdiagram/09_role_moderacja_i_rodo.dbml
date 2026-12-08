@@ -1,4 +1,4 @@
-// Organizm 9: Użytkownicy, moderacja i RODO – wklej na https://dbdiagram.io (Ghost-Job Scanner).
+// Organizm 9: Role, moderacja i RODO – wklej na https://dbdiagram.io (Ghost-Job Scanner).
 
 Table ORG09_Role {
   RoleKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
@@ -8,35 +8,24 @@ Table ORG09_Role {
 }
 
 Table ORG09_UserRole {
-  UserRoleKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
-  SystemUserKey NUMBER(7) [not null, note: 'Użytkownik']
+  UserRoleKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AppUserKey NUMBER(8) [not null, note: 'Użytkownik']
   RoleKey NUMBER(2) [not null, note: 'Rola']
   ValidFrom DATE [not null, note: 'Od kiedy']
   ValidTo DATE [note: 'Do kiedy (puste = nadal)']
   IsCurrent NUMBER(1) [not null, note: '1 = rola aktualna']
-  Note: 'Rola użytkownika – przypisanie w czasie; jedna osoba ma kilka ról. Szacunek: do 2000000 wierszy. Unikalne, gdy IsCurrent = 1: SystemUserKey, RoleKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
-}
-
-Table ORG09_SystemUser {
-  SystemUserKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
-  UserLogin VARCHAR2(100) [not null, unique, note: 'Login, np. służbowy adres e-mail']
-  DisplayName VARCHAR2(100) [not null, note: 'Imię i nazwisko albo nazwa wyświetlana']
-  PasswordHash VARCHAR2(100) [note: 'Skrót hasła (np. bcrypt) – nigdy samo hasło; puste przy logowaniu przez zewnętrzny system']
-  CreatedAt TIMESTAMP [not null, note: 'Kiedy założono konto']
-  IsActive NUMBER(1) [not null, note: '1 = konto aktywne, 0 = wyłączone']
-  DeactivatedAt TIMESTAMP [note: 'Kiedy wyłączono (puste = aktywne)']
-  Note: 'Konto osoby, która loguje się do systemu – personel albo przedstawiciel firmy. Szacunek: do 1000000 wierszy. Warunek: DeactivatedAt IS NULL OR DeactivatedAt >= CreatedAt. Warunek: IsActive = 1 OR DeactivatedAt IS NOT NULL.'
+  Note: 'Rola użytkownika – przypisanie w czasie; jedna osoba ma kilka ról. Szacunek: do 20000000 wierszy. Unikalne, gdy IsCurrent = 1: AppUserKey, RoleKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
 }
 
 Table ORG09_EmployerRepresentative {
   EmployerRepresentativeKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
-  SystemUserKey NUMBER(7) [not null, note: 'Użytkownik']
+  AppUserKey NUMBER(8) [not null, note: 'Użytkownik']
   EmployerKey NUMBER(7) [not null, note: 'Firma, którą reprezentuje']
   ValidFrom DATE [not null, note: 'Od kiedy']
   ValidTo DATE [note: 'Do kiedy (puste = nadal)']
   IsCurrent NUMBER(1) [not null, note: '1 = reprezentuje teraz']
   VerifiedAt TIMESTAMP [note: 'Kiedy potwierdziliśmy, że ta osoba reprezentuje firmę']
-  Note: 'Przedstawiciel firmy – przypisanie w czasie użytkownika do firmy. Szacunek: do 2000000 wierszy. Unikalne, gdy IsCurrent = 1: SystemUserKey, EmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
+  Note: 'Przedstawiciel firmy – przypisanie w czasie użytkownika do firmy. Szacunek: do 2000000 wierszy. Unikalne, gdy IsCurrent = 1: AppUserKey, EmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
 }
 
 Table ORG09_AppealReason {
@@ -89,7 +78,7 @@ Table ORG09_CaseFile {
 Table ORG09_CaseAssignment {
   CaseAssignmentKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   ModerationCaseKey NUMBER(7) [not null, note: 'Sprawa']
-  SystemUserKey NUMBER(7) [not null, note: 'Moderator']
+  AppUserKey NUMBER(8) [not null, note: 'Moderator']
   AssignedAt TIMESTAMP [not null, note: 'Od kiedy prowadzi']
   UnassignedAt TIMESTAMP [note: 'Do kiedy (puste = nadal)']
   IsCurrent NUMBER(1) [not null, note: '1 = prowadzi teraz']
@@ -100,7 +89,7 @@ Table ORG09_ModeratorDecision {
   ModeratorDecisionKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   ModerationCaseKey NUMBER(7) [not null, note: 'Sprawa']
   DecisionTypeKey NUMBER(2) [not null, note: 'Rodzaj decyzji']
-  SystemUserKey NUMBER(7) [not null, note: 'Moderator, który zdecydował']
+  AppUserKey NUMBER(8) [not null, note: 'Moderator, który zdecydował']
   Justification VARCHAR2(2000) [not null, note: 'Uzasadnienie – widzi je też firma']
   DecidedAt TIMESTAMP [not null, note: 'Kiedy zdecydowano']
   IsCurrent NUMBER(1) [not null, note: '1 = decyzja obowiązująca']
@@ -122,18 +111,18 @@ Table ORG09_PrivacyRequestType {
 Table ORG09_PrivacyRequest {
   PrivacyRequestKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   PrivacyRequestTypeKey NUMBER(2) [not null, note: 'Rodzaj wniosku']
-  CandidatePseudonymKey NUMBER(9) [not null, note: 'Kto składa wniosek – znamy go tylko z pseudonimu']
+  AppUserKey NUMBER(8) [not null, note: 'Kto składa wniosek']
   ReceivedAt TIMESTAMP [not null, note: 'Kiedy wniosek wpłynął']
   DueDate DATE [not null, note: 'Termin odpowiedzi – miesiąc od wpływu']
   ExtendedDueDate DATE [note: 'Termin przedłużony (najwyżej o dwa miesiące)']
-  Note: 'Wniosek RODO jednej osoby, przekazany przez platformę. Szacunek: do 1000000 wierszy. Warunek: DueDate >= TRUNC(ReceivedAt). Warunek: ExtendedDueDate IS NULL OR ExtendedDueDate > DueDate.'
+  Note: 'Wniosek RODO jednej osoby – złożony w nakładce albo e-mailem. Szacunek: do 1000000 wierszy. Warunek: DueDate >= TRUNC(ReceivedAt). Warunek: ExtendedDueDate IS NULL OR ExtendedDueDate > DueDate.'
 }
 
 Table ORG09_PrivacyRequestStatusChange {
   PrivacyRequestStatusChangeKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   PrivacyRequestKey NUMBER(7) [not null, note: 'Wniosek']
   PrivacyRequestStatusKey NUMBER(2) [not null, note: 'Stan']
-  SystemUserKey NUMBER(7) [note: 'Kto zmienił stan (puste = program)']
+  AppUserKey NUMBER(8) [note: 'Kto zmienił stan (puste = program)']
   ChangedAt TIMESTAMP [not null, note: 'Kiedy']
   IsCurrent NUMBER(1) [not null, note: '1 = stan aktualny']
   Note: 'Stan wniosku – każda zmiana to nowy wiersz, aktualny jest jeden. Szacunek: do 5000000 wierszy. Unikalne, gdy IsCurrent = 1: PrivacyRequestKey.'
@@ -147,8 +136,8 @@ Table ORG09_PrivacyRequestStatus {
 
 Table ORG09_DataCategory {
   DataCategoryKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
-  DataCategoryName VARCHAR2(40) [not null, unique, note: 'Nazwa kategorii']
-  Note: 'Kategoria danych o kandydacie – na liście są tylko te, które naprawdę mamy. Szacunek: do 50 wierszy.'
+  DataCategoryName VARCHAR2(60) [not null, unique, note: 'Nazwa kategorii']
+  Note: 'Kategoria danych o użytkowniku – na liście są tylko te, które naprawdę mamy. Szacunek: do 50 wierszy.'
 }
 
 Table ORG09_PrivacyRequestScope {
@@ -177,6 +166,11 @@ Table ORG09_PrivacyActionType {
   Note: 'Rodzaj działania przy wniosku RODO. Szacunek: do 20 wierszy.'
 }
 
+Table ORG06_AppUser {
+  AppUserKey NUMBER(8) [pk, not null]
+  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
+}
+
 Table ORG03_Employer {
   EmployerKey NUMBER(7) [pk, not null]
   Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
@@ -197,11 +191,6 @@ Table ORG06_RecruitmentReport {
   Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
 }
 
-Table ORG06_CandidatePseudonym {
-  CandidatePseudonymKey NUMBER(9) [pk, not null]
-  Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
-}
-
 Table ORG10_TaskQueueItem {
   TaskQueueItemKey NUMBER(11) [pk, not null]
   Note: 'Tabela z organizmu 10 – tu pokazany tylko klucz.'
@@ -210,7 +199,6 @@ Table ORG10_TaskQueueItem {
 TableGroup organizm_09 {
   ORG09_Role
   ORG09_UserRole
-  ORG09_SystemUser
   ORG09_EmployerRepresentative
   ORG09_AppealReason
   ORG09_Appeal
@@ -230,9 +218,9 @@ TableGroup organizm_09 {
   ORG09_PrivacyActionType
 }
 
-Ref: ORG09_UserRole.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG09_UserRole.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG09_UserRole.RoleKey > ORG09_Role.RoleKey
-Ref: ORG09_EmployerRepresentative.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG09_EmployerRepresentative.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG09_EmployerRepresentative.EmployerKey > ORG03_Employer.EmployerKey
 Ref: ORG09_Appeal.PublishedScoreKey > ORG08_PublishedScore.PublishedScoreKey
 Ref: ORG09_Appeal.EmployerRepresentativeKey > ORG09_EmployerRepresentative.EmployerRepresentativeKey
@@ -244,15 +232,15 @@ Ref: ORG09_ModerationCase.RecruitmentReportKey > ORG06_RecruitmentReport.Recruit
 Ref: ORG09_ModerationCase.PublishedScoreKey > ORG08_PublishedScore.PublishedScoreKey
 Ref: ORG09_CaseFile.ModerationCaseKey > ORG09_ModerationCase.ModerationCaseKey
 Ref: ORG09_CaseAssignment.ModerationCaseKey > ORG09_ModerationCase.ModerationCaseKey
-Ref: ORG09_CaseAssignment.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG09_CaseAssignment.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG09_ModeratorDecision.ModerationCaseKey > ORG09_ModerationCase.ModerationCaseKey
 Ref: ORG09_ModeratorDecision.DecisionTypeKey > ORG09_DecisionType.DecisionTypeKey
-Ref: ORG09_ModeratorDecision.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG09_ModeratorDecision.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG09_PrivacyRequest.PrivacyRequestTypeKey > ORG09_PrivacyRequestType.PrivacyRequestTypeKey
-Ref: ORG09_PrivacyRequest.CandidatePseudonymKey > ORG06_CandidatePseudonym.CandidatePseudonymKey
+Ref: ORG09_PrivacyRequest.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG09_PrivacyRequestStatusChange.PrivacyRequestKey > ORG09_PrivacyRequest.PrivacyRequestKey
 Ref: ORG09_PrivacyRequestStatusChange.PrivacyRequestStatusKey > ORG09_PrivacyRequestStatus.PrivacyRequestStatusKey
-Ref: ORG09_PrivacyRequestStatusChange.SystemUserKey > ORG09_SystemUser.SystemUserKey
+Ref: ORG09_PrivacyRequestStatusChange.AppUserKey > ORG06_AppUser.AppUserKey
 Ref: ORG09_PrivacyRequestScope.PrivacyRequestKey > ORG09_PrivacyRequest.PrivacyRequestKey
 Ref: ORG09_PrivacyRequestScope.DataCategoryKey > ORG09_DataCategory.DataCategoryKey
 Ref: ORG09_PrivacyAction.PrivacyRequestScopeKey > ORG09_PrivacyRequestScope.PrivacyRequestScopeKey

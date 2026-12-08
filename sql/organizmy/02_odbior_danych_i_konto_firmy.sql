@@ -61,6 +61,7 @@ CREATE TABLE ORG02_AccountStatus (
 CREATE TABLE ORG02_EmployerAccount (
     EmployerAccountKey  NUMBER(7)     NOT NULL,
     SourcePlatformKey   NUMBER(4)     NOT NULL,
+    EmployerKey         NUMBER(7),
     ExternalAccountId   VARCHAR2(50)  NOT NULL,
     AccountTypeKey      NUMBER(2)     NOT NULL,
     FirstSeenAt         TIMESTAMP     NOT NULL
@@ -127,9 +128,10 @@ COMMENT ON TABLE ORG02_AccountStatus IS 'Stan konta na platformie.';
 COMMENT ON COLUMN ORG02_AccountStatus.AccountStatusKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG02_AccountStatus.AccountStatusName IS 'Nazwa stanu';
 
-COMMENT ON TABLE ORG02_EmployerAccount IS 'Konto na jednej platformie – to, co się nie zmienia.';
+COMMENT ON TABLE ORG02_EmployerAccount IS 'Konto firmy na jednej platformie – łączy firmę z platformą.';
 COMMENT ON COLUMN ORG02_EmployerAccount.EmployerAccountKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG02_EmployerAccount.SourcePlatformKey IS 'Platforma';
+COMMENT ON COLUMN ORG02_EmployerAccount.EmployerKey IS 'Firma, do której należy konto – aktualne powiązanie (dowody i historia: AccountEmployerLink); puste, dopóki nie ustalimy firmy';
 COMMENT ON COLUMN ORG02_EmployerAccount.ExternalAccountId IS 'Numer konta w serwisie';
 COMMENT ON COLUMN ORG02_EmployerAccount.AccountTypeKey IS 'Kto prowadzi konto';
 COMMENT ON COLUMN ORG02_EmployerAccount.FirstSeenAt IS 'Kiedy pierwszy raz dostaliśmy to konto';
