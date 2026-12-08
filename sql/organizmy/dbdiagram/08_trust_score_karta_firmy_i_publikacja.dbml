@@ -1,12 +1,12 @@
 // Organizm 8: Trust Score, karta firmy i publikacja – wklej na https://dbdiagram.io (Ghost-Job Scanner).
 
-Table ORG08_SignalGroup {
+Table ORG08_SignalGroup [headercolor: #8d6e00] {
   SignalGroupKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   SignalGroupName VARCHAR2(40) [not null, unique, note: 'Nazwa grupy']
   Note: 'Grupa sygnałów. Szacunek: do 20 wierszy.'
 }
 
-Table ORG08_SignalSnapshot {
+Table ORG08_SignalSnapshot [headercolor: #8d6e00] {
   SignalSnapshotKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerKey NUMBER(7) [not null, note: 'Firma']
   SnapshotDate DATE [not null, note: 'Na jaki dzień']
@@ -16,7 +16,7 @@ Table ORG08_SignalSnapshot {
   Note: 'Stan sygnałów jednej firmy na dany dzień. Szacunek: do 1000000000 wierszy.'
 }
 
-Table ORG08_SignalValue {
+Table ORG08_SignalValue [headercolor: #8d6e00] {
   SignalValueKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
   SignalSnapshotKey NUMBER(10) [not null, note: 'Stan na dany dzień']
   SignalTypeKey NUMBER(3) [not null, note: 'Rodzaj sygnału']
@@ -29,7 +29,7 @@ Table ORG08_SignalValue {
   Note: 'Wartość jednego sygnału w jednym stanie. Szacunek: do 10000000000 wierszy. Warunek: PointsValue BETWEEN 0 AND 100.'
 }
 
-Table ORG08_SignalType {
+Table ORG08_SignalType [headercolor: #8d6e00] {
   SignalTypeKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
   SignalTypeName VARCHAR2(80) [not null, unique, note: 'Nazwa sygnału']
   SignalGroupKey NUMBER(2) [not null, note: 'Grupa']
@@ -40,20 +40,20 @@ Table ORG08_SignalType {
   Note: 'Rodzaj sygnału z jednostką i kierunkiem. Szacunek: do 200 wierszy.'
 }
 
-Table ORG08_MeasureUnit {
+Table ORG08_MeasureUnit [headercolor: #8d6e00] {
   MeasureUnitKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   MeasureUnitName VARCHAR2(40) [not null, unique, note: 'Nazwa jednostki']
   MeasureUnitSymbol VARCHAR2(10) [note: 'Skrót pokazywany przy wartości, np. %']
   Note: 'Jednostka sygnału – wybierana z listy, a nie wpisywana. Szacunek: do 20 wierszy.'
 }
 
-Table ORG08_ScoringMethodType {
+Table ORG08_ScoringMethodType [headercolor: #8d6e00] {
   ScoringMethodTypeKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
   ScoringMethodTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju metody']
   Note: 'Rodzaj metody liczenia wyniku. Szacunek: do 9 wierszy.'
 }
 
-Table ORG08_ScoringMethod {
+Table ORG08_ScoringMethod [headercolor: #8d6e00] {
   ScoringMethodKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
   ScoringMethodTypeKey NUMBER(1) [not null, note: 'Rodzaj metody']
   MethodVersion VARCHAR2(20) [not null, note: 'Wersja']
@@ -66,7 +66,7 @@ Table ORG08_ScoringMethod {
   Note: 'Metoda liczenia wyniku w konkretnej wersji; używana teraz jest jedna. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: jeden wiersz. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
 }
 
-Table ORG08_ScoringWeight {
+Table ORG08_ScoringWeight [headercolor: #8d6e00] {
   ScoringWeightKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
   ScoringMethodKey NUMBER(3) [not null, note: 'Metoda']
   SignalTypeKey NUMBER(3) [not null, note: 'Sygnał']
@@ -77,7 +77,7 @@ Table ORG08_ScoringWeight {
   Note: 'Waga sygnału w danej metodzie – tabela łącząca z wartością. Szacunek: do 50000 wierszy.'
 }
 
-Table ORG08_TrustScore {
+Table ORG08_TrustScore [headercolor: #8d6e00] {
   TrustScoreKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   SignalSnapshotKey NUMBER(10) [not null, note: 'Na jakich danych liczono']
   ScoringMethodKey NUMBER(3) [not null, note: 'Jaką metodą']
@@ -90,7 +90,7 @@ Table ORG08_TrustScore {
   Note: 'Wynik roboczy – każde przeliczenie to nowy wiersz. Szacunek: do 2000000000 wierszy. Warunek: ScoreValue BETWEEN 0 AND 100. Warunek: ScoreConfidence BETWEEN 0 AND 1. Warunek: ApplicationCountUsed >= 0 AND PostingCountUsed >= 0. Warunek: SignalCountUsed BETWEEN 0 AND 99.'
 }
 
-Table ORG08_ScoreReason {
+Table ORG08_ScoreReason [headercolor: #8d6e00] {
   ScoreReasonKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   TrustScoreKey NUMBER(10) [not null, note: 'Wynik']
   SignalTypeKey NUMBER(3) [not null, note: 'Którego sygnału dotyczy']
@@ -102,7 +102,7 @@ Table ORG08_ScoreReason {
   Note: 'Powód wyniku pokazywany kandydatowi i firmie. Szacunek: do 6000000000 wierszy.'
 }
 
-Table ORG08_PublishedScore {
+Table ORG08_PublishedScore [headercolor: #8d6e00] {
   PublishedScoreKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerKey NUMBER(7) [not null, note: 'Której firmy dotyczy']
   TrustScoreKey NUMBER(10) [not null, note: 'Który wynik pokazujemy']
@@ -113,13 +113,13 @@ Table ORG08_PublishedScore {
   Note: 'Wynik pokazany publicznie – osobno od wyniku roboczego; dla firmy aktualna jest jedna publikacja. Szacunek: do 100000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerKey. Warunek: PublishedTo IS NULL OR PublishedTo >= PublishedFrom. Warunek: IsCurrent = 1 OR PublishedTo IS NOT NULL.'
 }
 
-Table ORG08_PublicationStatus {
+Table ORG08_PublicationStatus [headercolor: #8d6e00] {
   PublicationStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   PublicationStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu publikacji']
   Note: 'Stan publikacji wyniku. Szacunek: do 20 wierszy.'
 }
 
-Table ORG08_EmployerScoreCard {
+Table ORG08_EmployerScoreCard [headercolor: #8d6e00] {
   EmployerScoreCardKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerKey NUMBER(7) [not null, unique, note: 'Firma']
   DisplayName VARCHAR2(250) [not null, note: 'Nazwa pokazywana w nakładce (z rejestru)']
@@ -146,7 +146,7 @@ Table ORG08_EmployerScoreCard {
   Note: 'Karta firmy – jeden wiersz na firmę ze wszystkim, co nakładka pokazuje użytkownikowi. Tabela zbiorcza: program przelicza ją co noc z tabel szczegółowych. Szacunek: do 5000000 wierszy. Warunek: TrustScoreValue BETWEEN 0 AND 100. Warunek: ScoreConfidence BETWEEN 0 AND 1. Warunek: RepostPercent BETWEEN 0 AND 100 AND SalaryRangePercent BETWEEN 0 AND 100. Warunek: ResponseRatePercent BETWEEN 0 AND 100. Warunek: ResponseCount <= TrackedApplicationCount. Warunek: PlatformCount >= 0 AND ActivePostingCount >= 0 AND PostingCount12M >= 0. Warunek: SilenceCount >= 0 AND RejectionCount >= 0 AND HireCount >= 0.'
 }
 
-Table ORG08_PostingCard {
+Table ORG08_PostingCard [headercolor: #8d6e00] {
   PostingCardKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
   JobPostingKey NUMBER(9) [not null, unique, note: 'Ogłoszenie']
   EmployerKey NUMBER(7) [note: 'Firma, do której należy ogłoszenie (przez konto)']
@@ -164,7 +164,7 @@ Table ORG08_PostingCard {
   Note: 'Karta ogłoszenia – jeden wiersz na ogłoszenie z tym, co nakładka pokazuje przy ofercie. Tabela zbiorcza: program przelicza ją co noc. Szacunek: do 100000000 wierszy. Warunek: PublicationCount >= 1. Warunek: DaysVisible >= 0. Warunek: ResponseCount <= TrackedApplicationCount. Warunek: SilenceCount <= TrackedApplicationCount.'
 }
 
-Table ORG08_BadgeLevel {
+Table ORG08_BadgeLevel [headercolor: #8d6e00] {
   BadgeLevelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
   BadgeLevelName VARCHAR2(40) [not null, unique, note: 'Nazwa poziomu']
   MinScore NUMBER(3) [note: 'Najniższy wynik dla tego poziomu']
@@ -172,7 +172,7 @@ Table ORG08_BadgeLevel {
   Note: 'Poziom odznaki zaufania – przedział wyniku, który mu odpowiada. Szacunek: do 9 wierszy. Warunek: MinScore <= MaxScore. Warunek: (MinScore IS NULL AND MaxScore IS NULL) OR (MinScore IS NOT NULL AND MaxScore IS NOT NULL).'
 }
 
-Table ORG08_BadgeViewDaily {
+Table ORG08_BadgeViewDaily [headercolor: #8d6e00] {
   BadgeViewDailyKey NUMBER(11) [pk, not null, note: 'Klucz główny – numer wiersza']
   JobPostingKey NUMBER(9) [not null, note: 'Oferta, przy której była odznaka']
   BadgeLevelKey NUMBER(1) [not null, note: 'Jaki poziom odznaki pokazano']
@@ -185,13 +185,13 @@ Table ORG08_BadgeViewDaily {
   Note: 'Ile razy jednego dnia pokazano odznakę przy jednej ofercie – bez danych osób. Szacunek: do 10000000000 wierszy. Warunek: ViewCount >= 0 AND DetailsClickCount >= 0. Warunek: DetailsClickCount <= ViewCount.'
 }
 
-Table ORG08_PublicReportType {
+Table ORG08_PublicReportType [headercolor: #8d6e00] {
   PublicReportTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   PublicReportTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju raportu']
   Note: 'Rodzaj raportu publicznego. Szacunek: do 20 wierszy.'
 }
 
-Table ORG08_PublicReport {
+Table ORG08_PublicReport [headercolor: #8d6e00] {
   PublicReportKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
   PublicReportTypeKey NUMBER(2) [not null, note: 'Rodzaj raportu']
   ReportTitle VARCHAR2(200) [not null, note: 'Tytuł']
@@ -202,7 +202,7 @@ Table ORG08_PublicReport {
   Note: 'Raport publiczny: rodzaj, okres i – gdy trzeba – branża albo województwo. Szacunek: do 10000 wierszy. Warunek: PeriodTo >= PeriodFrom.'
 }
 
-Table ORG08_PublicReportVersion {
+Table ORG08_PublicReportVersion [headercolor: #8d6e00] {
   PublicReportVersionKey NUMBER(5) [pk, not null, note: 'Klucz główny – numer wiersza']
   PublicReportKey NUMBER(5) [not null, note: 'Raport']
   VersionNumber NUMBER(2) [not null, note: 'Numer wersji (1, 2…)']
@@ -216,7 +216,7 @@ Table ORG08_PublicReportVersion {
   Note: 'Wersja raportu – poprawka po publikacji to nowa wersja, aktualna jest jedna. Szacunek: do 30000 wierszy. Unikalne, gdy IsCurrent = 1: PublicReportKey. Warunek: VersionNumber >= 1.'
 }
 
-Table ORG08_ReportFigure {
+Table ORG08_ReportFigure [headercolor: #8d6e00] {
   ReportFigureKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   PublicReportVersionKey NUMBER(5) [not null, note: 'Wersja raportu']
   SignalTypeKey NUMBER(3) [not null, note: 'Jaki sygnał, np. odsetek powtórek']
@@ -228,47 +228,47 @@ Table ORG08_ReportFigure {
   Note: 'Liczba zbiorcza w raporcie – jeden sygnał w jednej wersji raportu. Szacunek: do 1000000 wierszy. Warunek: EmployerCount >= 5.'
 }
 
-Table ORG03_Employer {
+Table ORG03_Employer [headercolor: #9aa3b0] {
   EmployerKey NUMBER(7) [pk, not null]
   Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
 }
 
-Table ORG04_JobPosting {
+Table ORG04_JobPosting [headercolor: #9aa3b0] {
   JobPostingKey NUMBER(9) [pk, not null]
   Note: 'Tabela z organizmu 4 – tu pokazany tylko klucz.'
 }
 
-Table ORG03_PKDCode {
+Table ORG03_PKDCode [headercolor: #9aa3b0] {
   PKDCodeKey NUMBER(4) [pk, not null]
   Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
 }
 
-Table ORG04_Region {
+Table ORG04_Region [headercolor: #9aa3b0] {
   RegionKey NUMBER(3) [pk, not null]
   Note: 'Tabela z organizmu 4 – tu pokazany tylko klucz.'
 }
 
-Table ORG06_AppUser {
+Table ORG06_AppUser [headercolor: #9aa3b0] {
   AppUserKey NUMBER(8) [pk, not null]
   Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
 }
 
-Table ORG03_EmployerStatus {
+Table ORG03_EmployerStatus [headercolor: #9aa3b0] {
   EmployerStatusKey NUMBER(2) [pk, not null]
   Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
 }
 
-Table ORG01_SourcePlatform {
+Table ORG01_SourcePlatform [headercolor: #9aa3b0] {
   SourcePlatformKey NUMBER(4) [pk, not null]
   Note: 'Tabela z organizmu 1 – tu pokazany tylko klucz.'
 }
 
-Table ORG05_PostingFamily {
+Table ORG05_PostingFamily [headercolor: #9aa3b0] {
   PostingFamilyKey NUMBER(8) [pk, not null]
   Note: 'Tabela z organizmu 5 – tu pokazany tylko klucz.'
 }
 
-TableGroup organizm_08 {
+TableGroup organizm_08 [color: #8d6e00, note: 'Trust Score, karta firmy i publikacja'] {
   ORG08_SignalGroup
   ORG08_SignalSnapshot
   ORG08_SignalValue

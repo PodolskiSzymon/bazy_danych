@@ -476,7 +476,7 @@ INSERT INTO ORG10_SystemProgram (SystemProgramKey, SystemProgramName, ProgramFil
 INSERT INTO ORG10_SystemProgram (SystemProgramKey, SystemProgramName, ProgramFile, DatabaseAccount, LayerNumber, IsActive) VALUES (35, 'Zapisywacz dziennika audytu', 'audit_logger', 'ZAPISYWACZ_AUDYTU', 6, 1);
 INSERT INTO ORG10_SystemProgram (SystemProgramKey, SystemProgramName, ProgramFile, DatabaseAccount, LayerNumber, IsActive) VALUES (36, 'Usuwacz przeterminowanych danych', 'retention_cleaner.py', 'USUWACZ_DANYCH', 6, 1);
 INSERT INTO ORG10_SystemProgram (SystemProgramKey, SystemProgramName, ProgramFile, DatabaseAccount, LayerNumber, IsActive) VALUES (37, 'Twórca kopii zapasowych', 'backup_job', 'TWORCA_KOPII', 6, 1);
-INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (1, 'Dni od aplikacji do przypomnienia', 'Po ilu dniach bez odpowiedzi prosimy platformę o przypomnienie', 2, 17);
+INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (1, 'Dni od aplikacji do przypomnienia', 'Po ilu dniach od aplikacji wysyłamy użytkownikowi przypomnienie', 2, 17);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (2, 'Próg pewności do publikacji wyniku', 'Poniżej tej pewności pokazujemy „za mało danych”', 3, 22);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (3, 'Okno czasowe fali zgłoszeń', 'W ilu godzinach liczymy zgłoszenia o jednej firmie', 5, 15);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (4, 'Liczba zgłoszeń tworząca falę', 'Od ilu zgłoszeń w oknie czasowym podnosimy alert', 3, 15);
@@ -497,7 +497,7 @@ INSERT INTO ORG10_JobRunStatus (JobRunStatusKey, JobRunStatusName) VALUES (4, 'P
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (1, 'Sprawdź firmę w rejestrach');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (2, 'Porównaj ogłoszenie z poprzednimi');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (3, 'Przelicz sygnały firmy');
-INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (4, 'Poproś platformę o przypomnienie');
+INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (4, 'Wyślij przypomnienie użytkownikowi');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (5, 'Zbierz dane osoby (RODO)');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (6, 'Usuń dane osoby (RODO)');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (7, 'Przygotuj teczkę sprawy');

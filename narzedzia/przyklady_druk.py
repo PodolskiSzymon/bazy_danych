@@ -111,7 +111,7 @@ D["EndpointResponse"] = [
     (6, 3, "429", 1, 1, "Za dużo zapytań"),
     (7, 2, "200", 1, 0, "Dane konta firmy"),
     (8, 2, "404", 1, 1, "Nie ma takiego konta"),
-    (9, 4, "202", 1, 0, "Przypomnienie przyjęte do wysłania"),
+    (9, 4, "202", 1, 0, "Pytanie przyjęte – odpowiedź przyjdzie w logu aplikacji"),
     (10, 7, "200", 1, 0, "Zdarzenie przyjęte przez nas"),
     (11, 8, "200", 1, 0, "Lista ofert IT"),
     (12, 8, "200", 2, 0, "Lista ofert IT w XML"),

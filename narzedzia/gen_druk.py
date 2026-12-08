@@ -8,7 +8,8 @@ wiersz (w organizmie 1 – platforma).
 Kroki: pomiar tabel w przeglądarce (Playwright) → podział na strony (jak najmniej kluczy między stronami) →
 ułożenie w rzędy (żadna linia przez tabelę, krótkie linie) → HTML → PDF → sprawdzenie w przeglądarce.
 
-Użycie: python narzedzia/gen_druk.py [numer organizmu ...]
+Użycie: python narzedzia/gen_druk.py [numer organizmu ...]   (--sql: tylko przyklady_do_druku.sql, bez kartek;
+        --plan N: tylko plan kartek organizmu N; --rysuj: wszystkie kartki z zapisanych planów, bez planowania)
 Wynik: druk/organizm_NN_A4.pdf, druk/wszystkie_organizmy_A4.pdf, sql/organizmy/przyklady_do_druku.sql
 """
 import html
@@ -704,6 +705,9 @@ def main():
     for n, rows in DODATKOWE.items():
         assert all(len(r) == len(tables[n]["columns"]) for r in rows), n
     zapisz_sql(tables)
+    if "--sql" in sys.argv:  # tylko sql/organizmy/przyklady_do_druku.sql, bez kartek
+        print("zapisano sql/organizmy/przyklady_do_druku.sql")
+        return
     wanted = {int(a) for a in sys.argv[1:] if a.isdigit()} or {o["id"] for o in g.ORGANIZMY}
     plan_path = os.path.join(HERE, "uklad_druku.json")
     plany = json.load(open(plan_path)) if os.path.exists(plan_path) else {}
@@ -713,7 +717,7 @@ def main():
             continue
         org = Organizm(o, tables)
         key = str(o["id"])
-        if "--znaczniki" not in sys.argv and (o["id"] in wanted or key not in plany):
+        if "--znaczniki" not in sys.argv and "--rysuj" not in sys.argv and (o["id"] in wanted or key not in plany):
             sz0 = zmierz(org)
             stron = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--stron=")), 2)
             (bad, cut), p, sz, strony = zaplanuj(org, sz0, stron=stron)

@@ -1,6 +1,6 @@
 // Organizm 6: Użytkownik nakładki, aplikacje i odpowiedzi firm – wklej na https://dbdiagram.io (Ghost-Job Scanner).
 
-Table ORG06_AppUser {
+Table ORG06_AppUser [headercolor: #2e7d32] {
   AppUserKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
   FirstName VARCHAR2(60) [not null, note: 'Imię']
   LastName VARCHAR2(80) [not null, note: 'Nazwisko']
@@ -13,7 +13,7 @@ Table ORG06_AppUser {
   Note: 'Konto osoby, która loguje się do nakładki albo do panelu: użytkownik szukający pracy, pracownik Ghost-Job Scanner albo przedstawiciel firmy. Szacunek: do 20000000 wierszy. Warunek: DeactivatedAt IS NULL OR DeactivatedAt >= CreatedAt. Warunek: IsActive = 1 OR DeactivatedAt IS NOT NULL. Warunek: REGEXP_LIKE(Email, \'^[^@ ]+@[^@ ]+[.][^@ ]+$\').'
 }
 
-Table ORG06_UserSession {
+Table ORG06_UserSession [headercolor: #2e7d32] {
   UserSessionKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
   AppUserKey NUMBER(8) [not null, note: 'Kto się logował']
   StartedAt TIMESTAMP [not null, note: 'Początek']
@@ -23,7 +23,7 @@ Table ORG06_UserSession {
   Note: 'Sesja logowania do nakładki albo panelu – także nieudana próba (flaga 0). Szacunek: do 100000000 wierszy. Warunek: EndedAt IS NULL OR EndedAt >= StartedAt.'
 }
 
-Table ORG06_Consent {
+Table ORG06_Consent [headercolor: #2e7d32] {
   ConsentKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
   AppUserKey NUMBER(8) [not null, note: 'Użytkownik']
   ConsentTextVersionKey NUMBER(3) [not null, note: 'Treść zgody, którą widział']
@@ -32,7 +32,7 @@ Table ORG06_Consent {
   Note: 'Decyzja użytkownika o zgodzie – udzielenie albo wycofanie to nowy wiersz. Szacunek: do 300000000 wierszy.'
 }
 
-Table ORG06_ConsentTextVersion {
+Table ORG06_ConsentTextVersion [headercolor: #2e7d32] {
   ConsentTextVersionKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
   ConsentTypeKey NUMBER(2) [not null, note: 'Na co jest zgoda']
   VersionLabel VARCHAR2(10) [not null, note: 'Oznaczenie wersji, np. 1.2']
@@ -46,19 +46,19 @@ Table ORG06_ConsentTextVersion {
   Note: 'Wersja treści zgody, którą użytkownik zobaczył; aktualna jest jedna na rodzaj zgody. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: ConsentTypeKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
 }
 
-Table ORG06_ConsentType {
+Table ORG06_ConsentType [headercolor: #2e7d32] {
   ConsentTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   ConsentTypeName VARCHAR2(60) [not null, unique, note: 'Nazwa zgody']
   Note: 'Na co użytkownik się zgadza. Szacunek: do 20 wierszy.'
 }
 
-Table ORG06_ApplicationSource {
+Table ORG06_ApplicationSource [headercolor: #2e7d32] {
   ApplicationSourceKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
   ApplicationSourceName VARCHAR2(60) [not null, unique, note: 'Nazwa źródła']
   Note: 'Skąd wiemy o aplikacji. Szacunek: do 9 wierszy.'
 }
 
-Table ORG06_Application {
+Table ORG06_Application [headercolor: #2e7d32] {
   ApplicationKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   AppUserKey NUMBER(8) [not null, note: 'Kto aplikował']
   JobPostingKey NUMBER(9) [not null, note: 'Na które ogłoszenie']
@@ -72,7 +72,7 @@ Table ORG06_Application {
   Note: 'Aplikacja użytkownika na ogłoszenie – wysłane CV. Szacunek: do 1000000000 wierszy. Warunek: PlatformConfirmedAt IS NULL OR PlatformConfirmedAt >= AppliedAt.'
 }
 
-Table ORG06_ApplicationStatusChange {
+Table ORG06_ApplicationStatusChange [headercolor: #2e7d32] {
   ApplicationStatusChangeKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   ApplicationKey NUMBER(10) [not null, note: 'Aplikacja']
   ApplicationStatusKey NUMBER(2) [not null, note: 'Nowy stan']
@@ -81,13 +81,13 @@ Table ORG06_ApplicationStatusChange {
   Note: 'Zmiana stanu aplikacji w systemie rekrutacyjnym firmy – historia; aktualny stan jest jeden. Szacunek: do 5000000000 wierszy. Unikalne, gdy IsCurrent = 1: ApplicationKey.'
 }
 
-Table ORG06_ApplicationStatus {
+Table ORG06_ApplicationStatus [headercolor: #2e7d32] {
   ApplicationStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   ApplicationStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu']
   Note: 'Stan aplikacji w systemie rekrutacyjnym firmy. Szacunek: do 20 wierszy.'
 }
 
-Table ORG06_Reminder {
+Table ORG06_Reminder [headercolor: #2e7d32] {
   ReminderKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   ApplicationKey NUMBER(10) [not null, note: 'Aplikacja, o którą pytamy']
   ReminderNumber NUMBER(1) [not null, note: 'Które to przypomnienie (1, 2…)']
@@ -102,19 +102,19 @@ Table ORG06_Reminder {
   Note: 'Przypomnienie, które wysyłamy użytkownikowi: „Czy firma odpowiedziała?”. Szacunek: do 1000000000 wierszy. Warunek: ReminderNumber >= 1. Warunek: SentAt IS NULL OR SentAt >= PlannedAt. Warunek: AnsweredAt IS NULL OR AnsweredAt >= SentAt. Warunek: AnsweredAt IS NULL OR SentAt IS NOT NULL.'
 }
 
-Table ORG06_ReminderChannel {
+Table ORG06_ReminderChannel [headercolor: #2e7d32] {
   ReminderChannelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
   ReminderChannelName VARCHAR2(40) [not null, unique, note: 'Nazwa kanału']
   Note: 'Jak wysyłamy przypomnienie. Szacunek: do 9 wierszy.'
 }
 
-Table ORG06_ReminderStatus {
+Table ORG06_ReminderStatus [headercolor: #2e7d32] {
   ReminderStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   ReminderStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa stanu przypomnienia']
   Note: 'Los przypomnienia. Szacunek: do 20 wierszy.'
 }
 
-Table ORG06_RecruitmentReport {
+Table ORG06_RecruitmentReport [headercolor: #2e7d32] {
   RecruitmentReportKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
   ApplicationKey NUMBER(10) [not null, note: 'Której aplikacji dotyczy (kto i na jakie ogłoszenie)']
   ReportOutcomeKey NUMBER(2) [not null, note: 'Wynik']
@@ -126,37 +126,37 @@ Table ORG06_RecruitmentReport {
   Note: 'Zgłoszenie wyniku rekrutacji: co stało się po aplikacji – tylko dopisujemy, nie poprawiamy. Szacunek: do 500000000 wierszy. Warunek: DaysSinceApplication >= 0.'
 }
 
-Table ORG06_ReportOutcome {
+Table ORG06_ReportOutcome [headercolor: #2e7d32] {
   ReportOutcomeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   ReportOutcomeName VARCHAR2(40) [not null, unique, note: 'Nazwa wyniku']
   IsEmployerResponse NUMBER(1) [not null, note: '1 = firma odpowiedziała (liczy się do odsetka odpowiedzi)']
   Note: 'Wynik rekrutacji według użytkownika. Szacunek: do 20 wierszy.'
 }
 
-Table ORG06_RecruitmentStage {
+Table ORG06_RecruitmentStage [headercolor: #2e7d32] {
   RecruitmentStageKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   RecruitmentStageName VARCHAR2(40) [not null, unique, note: 'Nazwa etapu']
   StageRank NUMBER(2) [not null, note: 'Kolejność etapów']
   Note: 'Etap rekrutacji. Szacunek: do 20 wierszy.'
 }
 
-Table ORG06_ReportChannel {
+Table ORG06_ReportChannel [headercolor: #2e7d32] {
   ReportChannelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
   ReportChannelName VARCHAR2(40) [not null, unique, note: 'Nazwa kanału']
   Note: 'Jak przyszło zgłoszenie. Szacunek: do 9 wierszy.'
 }
 
-Table ORG04_JobPosting {
+Table ORG04_JobPosting [headercolor: #9aa3b0] {
   JobPostingKey NUMBER(9) [pk, not null]
   Note: 'Tabela z organizmu 4 – tu pokazany tylko klucz.'
 }
 
-Table ORG02_DataDelivery {
+Table ORG02_DataDelivery [headercolor: #9aa3b0] {
   DataDeliveryKey NUMBER(10) [pk, not null]
   Note: 'Tabela z organizmu 2 – tu pokazany tylko klucz.'
 }
 
-TableGroup organizm_06 {
+TableGroup organizm_06 [color: #2e7d32, note: 'Użytkownik nakładki, aplikacje i odpowiedzi firm'] {
   ORG06_AppUser
   ORG06_UserSession
   ORG06_Consent

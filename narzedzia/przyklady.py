@@ -962,7 +962,8 @@ p("JobSchedule", "Przykład na danych – harmonogramy czterech programów:",
   wiersze=[(1, program("importer-ogloszen"), "0 * * * *", "Co godzinę pobiera nowe ogłoszenia z platform", 1),
            (2, program("weryfikator-firm"), "0 10 * * *", "Codziennie o 10:00 sprawdza nowe firmy w rejestrach", 1),
            (3, program("wyliczacz-sygnalow"), "0 2 1 * *", "Pierwszego dnia miesiąca o 2:00 liczy sygnały firm", 1),
-           (4, program("wysylacz-przypomnien"), "0 10 * * *", "Codziennie o 10:00 wysyła prośby o przypomnienia", 1)])
+           (4, program("wysylacz-przypomnien"), "0 10 * * *", "Codziennie o 10:00 wysyła zaplanowane przypomnienia",
+            1)])
 p("JobRunStatus", "Przykład na danych – lista wyników uruchomienia:",
   "Poranne pobranie ogłoszeń z 3 listopada skończyło się wynikiem 3 – z błędami, a to godzinę później – wynikiem 4 – "
   "przerwane (`JobRun`).")

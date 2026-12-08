@@ -1,5 +1,8 @@
 # Ghost-Job Scanner – kontekst do kontynuacji rozmowy z Claude
 
+> **Uwaga (grudzień 2026):** ten dokument opisuje wcześniejszą wersję – mapę warstw. W obecnym modelu tabel użytkownik nakładki ma konto z imieniem, nazwiskiem i e-mailem (zamiast pseudonimu od platformy), przypomnienie po 30 dniach wysyłamy sami, a platforma potwierdza aplikację skrótem e-maila. Aktualny opis: [04-jak-to-dziala.md](04-jak-to-dziala.md) i `web/jak_to_dziala.html`.
+
+
 Wklej ten plik na początku nowej rozmowy i napisz, co chcesz dalej zrobić.
 
 ## Kim jestem i o co chodzi

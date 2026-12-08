@@ -351,7 +351,7 @@ INSERT INTO ORG09_PrivacyRequestScope (PrivacyRequestScopeKey, PrivacyRequestKey
 INSERT INTO ORG10_JobSchedule (JobScheduleKey, SystemProgramKey, CronExpression, ScheduleNote, IsActive) VALUES (1, 4, '0 * * * *', 'Co godzinę pobiera nowe ogłoszenia z platform', 1);
 INSERT INTO ORG10_JobSchedule (JobScheduleKey, SystemProgramKey, CronExpression, ScheduleNote, IsActive) VALUES (2, 2, '0 10 * * *', 'Codziennie o 10:00 sprawdza nowe firmy w rejestrach', 1);
 INSERT INTO ORG10_JobSchedule (JobScheduleKey, SystemProgramKey, CronExpression, ScheduleNote, IsActive) VALUES (3, 19, '0 2 1 * *', 'Pierwszego dnia miesiąca o 2:00 liczy sygnały firm', 1);
-INSERT INTO ORG10_JobSchedule (JobScheduleKey, SystemProgramKey, CronExpression, ScheduleNote, IsActive) VALUES (4, 17, '0 10 * * *', 'Codziennie o 10:00 wysyła prośby o przypomnienia', 1);
+INSERT INTO ORG10_JobSchedule (JobScheduleKey, SystemProgramKey, CronExpression, ScheduleNote, IsActive) VALUES (4, 17, '0 10 * * *', 'Codziennie o 10:00 wysyła zaplanowane przypomnienia', 1);
 INSERT INTO ORG10_JobRun (JobRunKey, SystemProgramKey, JobScheduleKey, JobRunStatusKey, StartedAt, FinishedAt, ProcessedCount, ErrorCount) VALUES (1, 4, 1, 3, TIMESTAMP '2026-11-03 06:00:00', TIMESTAMP '2026-11-03 06:02:00', 120, 2);
 INSERT INTO ORG10_JobRun (JobRunKey, SystemProgramKey, JobScheduleKey, JobRunStatusKey, StartedAt, FinishedAt, ProcessedCount, ErrorCount) VALUES (2, 4, 1, 4, TIMESTAMP '2026-11-03 07:00:00', TIMESTAMP '2026-11-03 07:00:00', 0, 1);
 INSERT INTO ORG10_JobRun (JobRunKey, SystemProgramKey, JobScheduleKey, JobRunStatusKey, StartedAt, FinishedAt, ProcessedCount, ErrorCount) VALUES (3, 2, 2, 2, TIMESTAMP '2026-11-05 10:00:00', TIMESTAMP '2026-11-05 10:01:00', 1, 0);

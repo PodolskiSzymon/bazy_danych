@@ -1,5 +1,8 @@
 # Ghost-Job Scanner – aktorzy i zbiory danych
 
+> **Uwaga (grudzień 2026):** ten dokument opisuje wcześniejszą wersję – mapę warstw. W obecnym modelu tabel użytkownik nakładki ma konto z imieniem, nazwiskiem i e-mailem (zamiast pseudonimu od platformy), przypomnienie po 30 dniach wysyłamy sami, a platforma potwierdza aplikację skrótem e-maila. Aktualny opis: [04-jak-to-dziala.md](04-jak-to-dziala.md) i `web/jak_to_dziala.html`.
+
+
 Oct 23, 2026 · @Szymon Podolski
 
 ## Zasady: programy jak ludzie, zbiory z jednym właścicielem

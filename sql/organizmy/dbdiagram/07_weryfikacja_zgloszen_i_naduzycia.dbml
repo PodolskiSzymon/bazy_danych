@@ -1,18 +1,18 @@
 // Organizm 7: Weryfikacja zgłoszeń i nadużycia – wklej na https://dbdiagram.io (Ghost-Job Scanner).
 
-Table ORG07_CheckType {
+Table ORG07_CheckType [headercolor: #ad1457] {
   CheckTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   CheckTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa sprawdzenia']
   Note: 'Rodzaj sprawdzenia. Szacunek: do 20 wierszy.'
 }
 
-Table ORG07_VerdictDecision {
+Table ORG07_VerdictDecision [headercolor: #ad1457] {
   VerdictDecisionKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
   VerdictDecisionName VARCHAR2(20) [not null, unique, note: 'Nazwa decyzji']
   Note: 'Decyzja o zgłoszeniu. Szacunek: do 9 wierszy.'
 }
 
-Table ORG07_ReportCheck {
+Table ORG07_ReportCheck [headercolor: #ad1457] {
   ReportCheckKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
   CheckTypeKey NUMBER(2) [not null, note: 'Rodzaj sprawdzenia']
@@ -22,7 +22,7 @@ Table ORG07_ReportCheck {
   Note: 'Wynik jednego sprawdzenia jednego zgłoszenia. Szacunek: do 3000000000 wierszy.'
 }
 
-Table ORG07_ReportVerdict {
+Table ORG07_ReportVerdict [headercolor: #ad1457] {
   ReportVerdictKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
   RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
   VerdictDecisionKey NUMBER(1) [not null, note: 'Decyzja']
@@ -34,7 +34,7 @@ Table ORG07_ReportVerdict {
   Note: 'Ocena zgłoszenia – każda ponowna ocena to nowy wiersz, aktualna jest jedna. Szacunek: do 1000000000 wierszy. Unikalne, gdy IsCurrent = 1: RecruitmentReportKey. Warunek: ReportWeight BETWEEN 0 AND 1.'
 }
 
-Table ORG07_VerdictRuleSet {
+Table ORG07_VerdictRuleSet [headercolor: #ad1457] {
   VerdictRuleSetKey NUMBER(3) [pk, not null, note: 'Klucz główny – numer wiersza']
   VersionLabel VARCHAR2(20) [not null, unique, note: 'Wersja, np. 1.0']
   RuleDescription VARCHAR2(300) [not null, note: 'Co mówią reguły']
@@ -44,20 +44,20 @@ Table ORG07_VerdictRuleSet {
   Note: 'Wersja reguł oceny zgłoszeń – wybierana z listy; aktualna jest jedna. Szacunek: do 200 wierszy. Unikalne, gdy IsCurrent = 1: jeden wiersz. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
 }
 
-Table ORG07_CheckResult {
+Table ORG07_CheckResult [headercolor: #ad1457] {
   CheckResultKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
   CheckResultName VARCHAR2(30) [not null, unique, note: 'Nazwa wyniku']
   Note: 'Wynik sprawdzenia. Szacunek: do 9 wierszy.'
 }
 
-Table ORG07_ReportDevice {
+Table ORG07_ReportDevice [headercolor: #ad1457] {
   ReportDeviceKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
   RecruitmentReportKey NUMBER(9) [not null, unique, note: 'Zgłoszenie']
   DeviceFingerprintKey NUMBER(9) [not null, note: 'Urządzenie']
   Note: 'Urządzenie, z którego wysłano zgłoszenie – tabela łącząca. Szacunek: do 500000000 wierszy.'
 }
 
-Table ORG07_DeviceFingerprint {
+Table ORG07_DeviceFingerprint [headercolor: #ad1457] {
   DeviceFingerprintKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
   FingerprintHash VARCHAR2(64) [not null, unique, note: 'Skrót cech urządzenia (bez samych cech)']
   FirstSeenAt TIMESTAMP [not null, note: 'Kiedy pierwszy raz']
@@ -65,19 +65,19 @@ Table ORG07_DeviceFingerprint {
   Note: 'Urządzenie zapisane tylko jako skrót cech. Szacunek: do 100000000 wierszy.'
 }
 
-Table ORG07_AlertType {
+Table ORG07_AlertType [headercolor: #ad1457] {
   AlertTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   AlertTypeName VARCHAR2(50) [not null, unique, note: 'Nazwa wzorca']
   Note: 'Rodzaj podejrzanego wzorca. Szacunek: do 20 wierszy.'
 }
 
-Table ORG07_AlertStatus {
+Table ORG07_AlertStatus [headercolor: #ad1457] {
   AlertStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   AlertStatusName VARCHAR2(30) [not null, unique, note: 'Nazwa stanu']
   Note: 'Stan alertu. Szacunek: do 20 wierszy.'
 }
 
-Table ORG07_AbuseAlert {
+Table ORG07_AbuseAlert [headercolor: #ad1457] {
   AbuseAlertKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerKey NUMBER(7) [not null, note: 'Firma']
   AlertTypeKey NUMBER(2) [not null, note: 'Rodzaj wzorca']
@@ -88,7 +88,7 @@ Table ORG07_AbuseAlert {
   Note: 'Alert o podejrzanej fali zgłoszeń dotyczącej jednej firmy. Szacunek: do 1000000 wierszy. Warunek: WindowEnd >= WindowStart.'
 }
 
-Table ORG07_AlertStatusChange {
+Table ORG07_AlertStatusChange [headercolor: #ad1457] {
   AlertStatusChangeKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   AbuseAlertKey NUMBER(7) [not null, note: 'Alert']
   AlertStatusKey NUMBER(2) [not null, note: 'Nowy stan']
@@ -99,7 +99,7 @@ Table ORG07_AlertStatusChange {
   Note: 'Zmiana stanu alertu – historia z autorem; aktualny stan jest jeden. Szacunek: do 5000000 wierszy. Unikalne, gdy IsCurrent = 1: AbuseAlertKey.'
 }
 
-Table ORG07_AlertReport {
+Table ORG07_AlertReport [headercolor: #ad1457] {
   AlertReportKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
   AbuseAlertKey NUMBER(7) [not null, note: 'Alert']
   RecruitmentReportKey NUMBER(9) [not null, note: 'Zgłoszenie']
@@ -109,22 +109,22 @@ Table ORG07_AlertReport {
   Note: 'Zgłoszenie objęte alertem – tabela łącząca. Szacunek: do 50000000 wierszy.'
 }
 
-Table ORG06_RecruitmentReport {
+Table ORG06_RecruitmentReport [headercolor: #9aa3b0] {
   RecruitmentReportKey NUMBER(9) [pk, not null]
   Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
 }
 
-Table ORG06_AppUser {
+Table ORG06_AppUser [headercolor: #9aa3b0] {
   AppUserKey NUMBER(8) [pk, not null]
   Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
 }
 
-Table ORG03_Employer {
+Table ORG03_Employer [headercolor: #9aa3b0] {
   EmployerKey NUMBER(7) [pk, not null]
   Note: 'Tabela z organizmu 3 – tu pokazany tylko klucz.'
 }
 
-TableGroup organizm_07 {
+TableGroup organizm_07 [color: #ad1457, note: 'Weryfikacja zgłoszeń i nadużycia'] {
   ORG07_CheckType
   ORG07_VerdictDecision
   ORG07_ReportCheck

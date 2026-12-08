@@ -1130,7 +1130,9 @@ def overview(tables):
 def nav_html():
     items = ['<a class="pill" href="#start" data-nav="start">Przegląd</a>',
              '<a class="pill" href="#przeplyw" data-nav="przeplyw">Przepływ</a>',
-             '<a class="pill" href="#opisy" data-nav="opisy">Opisy</a>']
+             '<a class="pill" href="#opisy" data-nav="opisy">Opisy</a>',
+             '<a class="pill" href="jak_to_dziala.html" title="Widok główny, Trust Score krok po kroku, przepływ danych">'
+             'Jak to działa →</a>']
     for o in ORGANIZMY:
         items.append(f'<a class="pill" href="#o{o["id"]}" data-nav="o{o["id"]}" title="{esc(o["title"])}">{o["id"]}</a>')
     return "".join(items)
@@ -1211,15 +1213,26 @@ def check_flow(tables, warnings, known):
 
 
 # ───────────── DBML (dbdiagram.io) ─────────────
+# kolor organizmu – ten sam na stronach, ściągawkach i w DBML
+ORG_KOLOR = {1: "#1565c0", 2: "#00897b", 3: "#6a1b9a", 4: "#c62828", 5: "#e65100", 6: "#2e7d32", 7: "#ad1457",
+             8: "#8d6e00", 9: "#5d4037", 10: "#37474f"}
+SZARY = "#9aa3b0"
+# tabele, które liczą Trust Score – na widoku głównym schowane razem z techniką API (organizm 1)
+LICZENIE_TS = ["SignalSnapshot", "SignalValue", "SignalType", "SignalGroup", "MeasureUnit", "ScoringMethod",
+               "ScoringMethodType", "ScoringWeight", "ScoreReason"]
+
+
 def dbml_text(s):
     return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ") + "'"
 
 
-def dbml_table(t, stub_of=None):
-    """Tabela w DBML; stub = tylko klucz główny tabeli z innego organizmu (jak szara ramka na diagramie)."""
+def dbml_table(t, stub_of=None, kolor=None, poza=None):
+    """Tabela w DBML; stub = tylko klucz główny tabeli z innego organizmu (jak szara ramka na diagramie).
+    kolor – kolor nagłówka; poza – zbiór tabel pokazanych w pliku (klucz do innej tabeli dostaje dopisek w notatce)."""
     cols = t["columns"][:1] if stub_of else t["columns"]
     single = {u[0] for _, u in t["uqs"] if len(u) == 1}
-    lines = [f'Table {t["sql"]} {{']
+    kolor = kolor or (SZARY if stub_of else None)
+    lines = [f'Table {t["sql"]}' + (f" [headercolor: {kolor}]" if kolor else "") + " {"]
     for i, c in enumerate(cols):
         opts = ["pk"] if i == 0 else []
         if not c["null"]:
@@ -1227,7 +1240,10 @@ def dbml_table(t, stub_of=None):
         if c["name"] in single and not stub_of:
             opts.append("unique")
         if not stub_of:
-            opts.append("note: " + dbml_text(c["desc"]))
+            opis = c["desc"]
+            if poza is not None and "ref" in c and c["ref"] not in poza:
+                opis += f" – klucz do {TABLES[c['ref']]['sql']} (poza tym widokiem)"
+            opts.append("note: " + dbml_text(opis))
         lines.append(f'  {c["name"]} {c["type"].replace(" ", "")} [{", ".join(opts)}]')
     multi = [(n, u) for n, u in t["uqs"] if len(u) > 1] if not stub_of else []
     if multi:
@@ -1262,21 +1278,43 @@ def dbml_organism(o, tables):
     """Jeden organizm: jego tabele, szare ramki z innych organizmów i klucze obce."""
     head = [f"// Organizm {o['id']}: {o['title']} – wklej na https://dbdiagram.io (Ghost-Job Scanner).", ""]
     own = list(o["own"])
-    body = [dbml_table(tables[n]) for n in own]
+    body = [dbml_table(tables[n], kolor=ORG_KOLOR[o["id"]]) for n in own]
     body += [dbml_table(tables[n], stub_of=tables[n]["org"]) for n in o["stubs"]]
-    group = [f"TableGroup organizm_{o['id']:02d} {{"] + [f"  {tables[n]['sql']}" for n in own] + ["}"]
+    group = ([f"TableGroup organizm_{o['id']:02d} [color: {ORG_KOLOR[o['id']]}, note: {dbml_text(o['title'])}] {{"]
+             + [f"  {tables[n]['sql']}" for n in own] + ["}"])
     refs = dbml_refs(own, set(own) | set(o["stubs"]), tables)
     return "\n".join(head + ["\n\n".join(body), "", "\n".join(group), ""] + refs) + "\n"
 
 
+# kolejność organizmów w pełnym pliku DBML: najpierw to, co dotyczy użytkownika nakładki, na końcu technika
+KOLEJNOSC_DBML = [6, 8, 4, 3, 2, 7, 5, 9, 10, 1]
+
+
 def dbml_all(tables):
-    """Cały model: wszystkie organizmy jako grupy tabel i wszystkie klucze, także między organizmami."""
-    head = ["// Cały model Ghost-Job Scanner – wszystkie organizmy. Wklej na https://dbdiagram.io.", ""]
-    body = [dbml_table(tables[n]) for o in ORGANIZMY for n in o["own"]]
-    groups = []
-    for o in ORGANIZMY:
-        groups += [f"TableGroup organizm_{o['id']:02d} {{"] + [f"  {tables[n]['sql']}" for n in o["own"]] + ["}", ""]
-    refs = dbml_refs([n for o in ORGANIZMY for n in o["own"]], set(tables), tables)
+    """Cały model: wszystkie organizmy jako kolorowe grupy tabel i wszystkie klucze, także między organizmami.
+    Technika API (organizm 1) i liczenie Trust Score są na końcu pliku i mają szare nagłówki."""
+    head = ["// Cały model Ghost-Job Scanner – wszystkie organizmy. Wklej na https://dbdiagram.io.",
+            "// Kolor nagłówka = organizm. Szare nagłówki: technika API (organizm 1) i liczenie Trust Score – są na "
+            "końcu pliku,",
+            "// więc dbdiagram stawia je na końcu. Czytelny widok najważniejszych tabel: 00_widok_glowny.dbml.", ""]
+    grupy = []
+    for nr in KOLEJNOSC_DBML:
+        o = next(x for x in ORGANIZMY if x["id"] == nr)
+        own = [n for n in o["own"] if n not in LICZENIE_TS]
+        if own:
+            grupy.append((f"organizm_{nr:02d}", o["title"], own, SZARY if nr == 1 else ORG_KOLOR[nr]))
+        if nr == 8:
+            ts_own = [n for n in o["own"] if n in LICZENIE_TS]
+    grupy.insert(len(grupy) - 1, ("organizm_08_liczenie_trust_score", "Liczenie Trust Score (część organizmu 8)",
+                                  ts_own, SZARY))
+    body, groups, kolejne = [], [], []
+    for gid, tytul, nazwy, kolor in grupy:
+        body += [dbml_table(tables[n], kolor=kolor) for n in nazwy]
+        groups += ([f"TableGroup {gid} [color: {kolor}, note: {dbml_text(tytul)}] {{"]
+                   + [f"  {tables[n]['sql']}" for n in nazwy] + ["}", ""])
+        kolejne += nazwy
+    assert sorted(kolejne) == sorted(tables), "DBML: każda tabela dokładnie raz"
+    refs = dbml_refs(kolejne, set(tables), tables)
     return "\n".join(head + ["\n\n".join(body), ""] + groups + refs) + "\n"
 
 
@@ -1292,7 +1330,7 @@ def main():
                 + [org_section(o, tables, warnings) for o in ORGANIZMY])
     os.makedirs(SQL_DIR, exist_ok=True)
     for old in os.listdir(SQL_DIR):
-        if old.endswith(".sql"):
+        if old.endswith(".sql") and old != "przyklady_do_druku.sql":  # ten plik pisze gen_druk.py --sql
             os.remove(os.path.join(SQL_DIR, old))
     for o in ORGANIZMY:
         with open(os.path.join(SQL_DIR, f"{o['id']:02d}_{slug(o['title'])}.sql"), "w", encoding="utf-8") as f:

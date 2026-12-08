@@ -1,6 +1,6 @@
 // Organizm 3: Firma z rejestrów i powiązanie kont – wklej na https://dbdiagram.io (Ghost-Job Scanner).
 
-Table ORG03_LegalForm {
+Table ORG03_LegalForm [headercolor: #6a1b9a] {
   LegalFormKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   LegalFormName VARCHAR2(60) [not null, unique, note: 'Pełna nazwa formy prawnej']
   LegalFormShortName VARCHAR2(20) [note: 'Skrót, np. sp. z o.o.']
@@ -8,14 +8,14 @@ Table ORG03_LegalForm {
   Note: 'Forma prawna podmiotu. Szacunek: do 99 wierszy. Warunek: REGEXP_LIKE(LegalFormCode, \'^[0-9]{3}$\').'
 }
 
-Table ORG03_PKDClassification {
+Table ORG03_PKDClassification [headercolor: #6a1b9a] {
   PKDClassificationKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
   PKDClassificationName VARCHAR2(20) [not null, unique, note: 'Nazwa klasyfikacji']
   ValidFrom DATE [not null, note: 'Od kiedy obowiązuje']
   Note: 'Wersja klasyfikacji PKD – wybierana z listy, a nie wpisywana. Szacunek: do 9 wierszy.'
 }
 
-Table ORG03_PKDCode {
+Table ORG03_PKDCode [headercolor: #6a1b9a] {
   PKDCodeKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
   PKDSymbol VARCHAR2(7) [not null, note: 'Symbol, np. 52.10.B']
   PKDName VARCHAR2(250) [not null, note: 'Nazwa działalności']
@@ -26,7 +26,7 @@ Table ORG03_PKDCode {
   Note: 'Rodzaj działalności z klasyfikacji PKD. Szacunek: do 2000 wierszy. Warunek: REGEXP_LIKE(PKDSymbol, \'^[0-9]{2}\\.[0-9]{2}\\.[A-Z]$\').'
 }
 
-Table ORG03_EmployerIdentifier {
+Table ORG03_EmployerIdentifier [headercolor: #6a1b9a] {
   EmployerIdentifierKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerKey NUMBER(7) [not null, note: 'Firma']
   IdentifierTypeKey NUMBER(2) [not null, note: 'Rodzaj numeru']
@@ -38,7 +38,7 @@ Table ORG03_EmployerIdentifier {
   Note: 'Numer identyfikacyjny firmy – NIP, REGON, KRS albo numer zagraniczny. Szacunek: do 15000000 wierszy.'
 }
 
-Table ORG03_Employer {
+Table ORG03_Employer [headercolor: #6a1b9a] {
   EmployerKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
   OfficialName VARCHAR2(250) [not null, note: 'Nazwa urzędowa']
   LegalFormKey NUMBER(2) [not null, note: 'Forma prawna']
@@ -48,7 +48,7 @@ Table ORG03_Employer {
   Note: 'Podmiot prawny – jeden wiersz to jedna prawdziwa firma. Dla niego liczymy Trust Score. Szacunek: do 5000000 wierszy.'
 }
 
-Table ORG03_EmployerPKD {
+Table ORG03_EmployerPKD [headercolor: #6a1b9a] {
   EmployerPKDKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerKey NUMBER(7) [not null, note: 'Firma']
   PKDCodeKey NUMBER(4) [not null, note: 'Kod PKD']
@@ -59,14 +59,14 @@ Table ORG03_EmployerPKD {
   Note: 'Rodzaj działalności firmy – przypisanie w czasie firmy do kodu PKD. Szacunek: do 20000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerKey, PKDCodeKey. Unikalne, gdy IsCurrent = 1 AND IsMainActivity = 1: EmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsCurrent = 1 OR ValidTo IS NOT NULL.'
 }
 
-Table ORG03_IdentifierType {
+Table ORG03_IdentifierType [headercolor: #6a1b9a] {
   IdentifierTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   IdentifierTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju numeru']
   ValueFormat VARCHAR2(60) [not null, note: 'Jak wygląda poprawny numer']
   Note: 'Rodzaj numeru identyfikacyjnego. Szacunek: do 20 wierszy.'
 }
 
-Table ORG03_RegistryCheck {
+Table ORG03_RegistryCheck [headercolor: #6a1b9a] {
   RegistryCheckKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerKey NUMBER(7) [not null, note: 'Firma']
   PublicRegistryKey NUMBER(2) [not null, note: 'Rejestr']
@@ -77,13 +77,13 @@ Table ORG03_RegistryCheck {
   Note: 'Jedno sprawdzenie firmy w jednym rejestrze. Nowe sprawdzenie to nowy wiersz. Szacunek: do 300000000 wierszy.'
 }
 
-Table ORG03_EmployerStatus {
+Table ORG03_EmployerStatus [headercolor: #6a1b9a] {
   EmployerStatusKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerStatusName VARCHAR2(40) [not null, unique, note: 'Nazwa statusu']
   Note: 'Status firmy w rejestrze. Szacunek: do 20 wierszy.'
 }
 
-Table ORG03_PublicRegistry {
+Table ORG03_PublicRegistry [headercolor: #6a1b9a] {
   PublicRegistryKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   PublicRegistryName VARCHAR2(60) [not null, unique, note: 'Nazwa rejestru']
   IdentifierTypeKey NUMBER(2) [not null, note: 'Po jakim numerze pytamy rejestr']
@@ -91,13 +91,13 @@ Table ORG03_PublicRegistry {
   Note: 'Rejestr państwowy, w którym sprawdzamy firmy. Szacunek: do 20 wierszy.'
 }
 
-Table ORG03_MatchMethod {
+Table ORG03_MatchMethod [headercolor: #6a1b9a] {
   MatchMethodKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   MatchMethodName VARCHAR2(40) [not null, unique, note: 'Nazwa sposobu dopasowania']
   Note: 'Sposób, w jaki dopasowaliśmy konto do firmy. Szacunek: do 20 wierszy.'
 }
 
-Table ORG03_LinkEvidence {
+Table ORG03_LinkEvidence [headercolor: #6a1b9a] {
   LinkEvidenceKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
   AccountEmployerLinkKey NUMBER(8) [not null, note: 'Powiązanie']
   EvidenceTypeKey NUMBER(2) [not null, note: 'Rodzaj dowodu']
@@ -105,7 +105,7 @@ Table ORG03_LinkEvidence {
   Note: 'Dowód, na którym opiera się powiązanie. Szacunek: do 30000000 wierszy.'
 }
 
-Table ORG03_AccountEmployerLink {
+Table ORG03_AccountEmployerLink [headercolor: #6a1b9a] {
   AccountEmployerLinkKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
   EmployerAccountKey NUMBER(7) [not null, note: 'Konto']
   EmployerKey NUMBER(7) [not null, note: 'Firma']
@@ -117,7 +117,7 @@ Table ORG03_AccountEmployerLink {
   Note: 'Powiązanie konta na platformie z firmą z rejestru – przypisanie w czasie; aktywne jest najwyżej jedno na konto. Szacunek: do 10000000 wierszy. Unikalne, gdy IsActive = 1: EmployerAccountKey. Warunek: MatchConfidence BETWEEN 0 AND 1. Warunek: UnlinkedAt IS NULL OR UnlinkedAt >= LinkedAt. Warunek: IsActive = 1 OR UnlinkedAt IS NOT NULL.'
 }
 
-Table ORG03_AgencyClient {
+Table ORG03_AgencyClient [headercolor: #6a1b9a] {
   AgencyClientKey NUMBER(6) [pk, not null, note: 'Klucz główny – numer wiersza']
   AgencyEmployerKey NUMBER(7) [not null, note: 'Agencja rekrutacyjna']
   ClientEmployerKey NUMBER(7) [not null, note: 'Firma, dla której agencja rekrutuje']
@@ -130,13 +130,13 @@ Table ORG03_AgencyClient {
   Note: 'Agencja rekrutacyjna i firma, dla której rekrutuje – dwa klucze do tej samej tabeli, przypisanie w czasie. Szacunek: do 500000 wierszy. Unikalne, gdy IsActive = 1: AgencyEmployerKey, ClientEmployerKey. Warunek: AgencyEmployerKey <> ClientEmployerKey. Warunek: ValidTo IS NULL OR ValidTo >= ValidFrom. Warunek: IsActive = 1 OR ValidTo IS NOT NULL.'
 }
 
-Table ORG03_EvidenceType {
+Table ORG03_EvidenceType [headercolor: #6a1b9a] {
   EvidenceTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   EvidenceTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju dowodu']
   Note: 'Rodzaj dowodu powiązania. Szacunek: do 20 wierszy.'
 }
 
-Table ORG03_LinkChange {
+Table ORG03_LinkChange [headercolor: #6a1b9a] {
   LinkChangeKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
   AccountEmployerLinkKey NUMBER(8) [not null, note: 'Powiązanie']
   LinkChangeTypeKey NUMBER(2) [not null, note: 'Co zmieniono']
@@ -146,28 +146,28 @@ Table ORG03_LinkChange {
   Note: 'Zmiana powiązania – historia połączeń i rozłączeń, z autorem. Szacunek: do 30000000 wierszy.'
 }
 
-Table ORG03_LinkChangeType {
+Table ORG03_LinkChangeType [headercolor: #6a1b9a] {
   LinkChangeTypeKey NUMBER(2) [pk, not null, note: 'Klucz główny – numer wiersza']
   LinkChangeTypeName VARCHAR2(40) [not null, unique, note: 'Nazwa rodzaju zmiany']
   Note: 'Rodzaj zmiany powiązania. Szacunek: do 20 wierszy.'
 }
 
-Table ORG01_Country {
+Table ORG01_Country [headercolor: #9aa3b0] {
   CountryKey NUMBER(3) [pk, not null]
   Note: 'Tabela z organizmu 1 – tu pokazany tylko klucz.'
 }
 
-Table ORG02_EmployerAccount {
+Table ORG02_EmployerAccount [headercolor: #9aa3b0] {
   EmployerAccountKey NUMBER(7) [pk, not null]
   Note: 'Tabela z organizmu 2 – tu pokazany tylko klucz.'
 }
 
-Table ORG06_AppUser {
+Table ORG06_AppUser [headercolor: #9aa3b0] {
   AppUserKey NUMBER(8) [pk, not null]
   Note: 'Tabela z organizmu 6 – tu pokazany tylko klucz.'
 }
 
-TableGroup organizm_03 {
+TableGroup organizm_03 [color: #6a1b9a, note: 'Firma z rejestrów i powiązanie kont'] {
   ORG03_LegalForm
   ORG03_PKDClassification
   ORG03_PKDCode

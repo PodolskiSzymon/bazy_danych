@@ -130,7 +130,7 @@ def program(klucz):
 
 # Ustawienia systemu: (nazwa, opis, jednostka z MeasureUnit, program, wartość startowa).
 _USTAWIENIA = [
-    ("Dni od aplikacji do przypomnienia", "Po ilu dniach bez odpowiedzi prosimy platformę o przypomnienie", 2,
+    ("Dni od aplikacji do przypomnienia", "Po ilu dniach od aplikacji wysyłamy użytkownikowi przypomnienie", 2,
      "wysylacz-przypomnien", 30),
     ("Próg pewności do publikacji wyniku", "Poniżej tej pewności pokazujemy „za mało danych”", 3,
      "publikator-trust-score", 0.6),
@@ -1273,10 +1273,12 @@ ORGANIZMY = [
                            "stanowisk, czyli rodzin ogłoszeń; ogłoszenie bez rodziny to osobne stanowisko",
                            "100 − 25 × (wartość − 1)"),
                           ("Zatrudnienia na 100 aplikacji", 2, 4, 1,
-                           "Przyjęte zgłoszenia „zatrudnienie” przez aplikacje użytkowników nakładki, razy 100",
+                           "Suma wag przyjętych zgłoszeń „zatrudnienie” (waga z oceny zgłoszenia, od 0 do 1) przez "
+                           "liczbę aplikacji użytkowników nakładki, razy 100",
                            "25 × wartość"),
                           ("Zgłoszenia ciszy na 100 aplikacji", 2, 4, 0,
-                           "Przyjęte zgłoszenia „brak odpowiedzi” przez aplikacje użytkowników nakładki, razy 100",
+                           "Suma wag przyjętych zgłoszeń „brak odpowiedzi” (waga z oceny zgłoszenia, od 0 do 1) przez "
+                           "liczbę aplikacji użytkowników nakładki, razy 100",
                            "100 − wartość"),
                           ("Odsetek ogłoszeń z widełkami", 3, 1, 1,
                            "Ogłoszenia z kwotą od–do przez wszystkie ogłoszenia firmy z ostatnich 12 miesięcy, razy 100",
@@ -1322,7 +1324,7 @@ ORGANIZMY = [
             ], (1, 0), rodzaj="historia", unikalne=[("ScoringMethodTypeKey", "MethodVersion")],
                 warunki=[po_kolei("ValidFrom", "ValidTo"), zamkniety("IsCurrent", "ValidTo")],
                 unikalne_gdy=[("IsCurrent = 1", ())],
-                wartosci=[(1, "1.0", "2026-12-01", None, 1)]),
+                wartosci=[(1, "1.0", "2026-11-01", None, 1)]),
             tabela("ScoringWeight", 50000, "Waga sygnału w danej metodzie – tabela łącząca z wartością.", [
                 fk("ScoringMethod", "Metoda"),
                 fk("SignalType", "Sygnał"),
@@ -1762,7 +1764,7 @@ ORGANIZMY = [
                    warunki=[po_kolei("StartedAt", "FinishedAt"), "ProcessedCount >= 0 AND ErrorCount >= 0"]),
             slownik("TaskType", 50, "Rodzaj zlecenia między programami.",
                     ["Sprawdź firmę w rejestrach", "Porównaj ogłoszenie z poprzednimi", "Przelicz sygnały firmy",
-                     "Poproś platformę o przypomnienie", "Zbierz dane osoby (RODO)", "Usuń dane osoby (RODO)",
+                     "Wyślij przypomnienie użytkownikowi", "Zbierz dane osoby (RODO)", "Usuń dane osoby (RODO)",
                      "Przygotuj teczkę sprawy"], (3, 2), opis_nazwy="Nazwa rodzaju zlecenia"),
             slownik("TaskStatus", 9, "Stan zlecenia.", ["Czeka", "W toku", "Wykonane", "Błąd"], (2, 3), dlugosc=20,
                     opis_nazwy="Nazwa stanu"),
