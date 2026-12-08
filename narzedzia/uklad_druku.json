@@ -1,11 +1,11 @@
 {
  "6": {
   "p": {
-   "CandidatePseudonym": 1,
-   "Application": 1,
+   "CandidatePseudonym": 0,
+   "Application": 0,
    "Consent": 0,
-   "ApplicationStatusChange": 1,
-   "ApplicationStatus": 1,
+   "ApplicationStatusChange": 0,
+   "ApplicationStatus": 0,
    "ConsentTextVersion": 0,
    "ConsentType": 0,
    "ReportOutcome": 1,
@@ -19,29 +19,81 @@
    [
     [
      [
-      "do:Consent:CandidatePseudonymKey",
-      "Consent",
-      "ConsentTextVersion",
-      "ConsentType"
+      "od:Reminder:ApplicationKey"
+     ],
+     [
+      "ext:Application:DataDelivery"
+     ],
+     [
+      "ApplicationStatus"
+     ]
+    ],
+    [
+     [
+      "Application"
+     ],
+     [
+      "ApplicationStatusChange"
+     ]
+    ],
+    [
+     [
+      "ext:Application:JobPosting"
+     ]
+    ],
+    [
+     [
+      "od:RecruitmentReport:CandidatePseudonymKey"
+     ],
+     [
+      "CandidatePseudonym"
+     ],
+     [
+      "ext:CandidatePseudonym:SourcePlatform"
+     ]
+    ],
+    [
+     [
+      "ConsentType",
+      "ConsentTextVersion"
+     ],
+     [
+      "Consent"
      ]
     ]
    ],
    [
     [
      [
-      "ApplicationStatusChange",
-      "Application",
-      "CandidatePseudonym",
-      "od:Consent:CandidatePseudonymKey",
-      "ReportOutcome",
       "RecruitmentStage"
+     ]
+    ],
+    [
+     [
+      "ext:RecruitmentReport:JobPosting"
      ],
      [
-      "ApplicationStatus",
-      "ReminderStatus",
-      "Reminder",
       "RecruitmentReport",
+      "do:RecruitmentReport:CandidatePseudonymKey"
+     ],
+     [
+      "ReportOutcome"
+     ]
+    ],
+    [
+     [
       "ReportChannel"
+     ],
+     [
+      "do:Reminder:ApplicationKey"
+     ],
+     [
+      "Reminder"
+     ]
+    ],
+    [
+     [
+      "ReminderStatus"
      ]
     ]
    ]
@@ -67,45 +119,68 @@
    [
     [
      [
-      "ReportDevice",
-      "DeviceFingerprint"
+      "ext:ReportVerdict:RecruitmentReport"
+     ]
+    ],
+    [
+     [
+      "VerdictDecision",
+      "ReportVerdict"
      ],
      [
-      "VerdictRuleSet",
-      "ReportVerdict",
-      "VerdictDecision"
+      "ext:ReportDevice:RecruitmentReport",
+      "ReportDevice",
+      "DeviceFingerprint"
+     ]
+    ],
+    [
+     [
+      "ext:ReportVerdict:SystemUser"
+     ],
+     [
+      "VerdictRuleSet"
      ]
     ]
    ],
    [
     [
      [
-      "CheckType"
+      "ext:AlertReport:RecruitmentReport"
      ]
     ],
     [
      [
+      "AlertReport"
+     ],
+     [
+      "ext:AlertStatusChange:SystemUser",
+      "AlertStatusChange"
+     ]
+    ],
+    [
+     [
+      "AbuseAlert"
+     ],
+     [
+      "ext:AbuseAlert:Employer"
+     ],
+     [
+      "AlertStatus"
+     ]
+    ],
+    [
+     [
+      "AlertType",
+      "CheckType"
+     ],
+     [
+      "ext:ReportCheck:RecruitmentReport",
       "ReportCheck"
      ]
     ],
     [
      [
-      "AlertStatusChange"
-     ],
-     [
       "CheckResult"
-     ]
-    ],
-    [
-     [
-      "AlertStatus"
-     ],
-     [
-      "AbuseAlert",
-      "AlertType"
-     ],
-     [
-      "AlertReport"
      ]
     ]
    ]
@@ -135,15 +210,15 @@
    [
     [
      [
-      "IdentifierType"
+      "PublicRegistry"
      ]
     ],
     [
      [
-      "PublicRegistry",
       "RegistryCheck"
      ],
      [
+      "IdentifierType",
       "EmployerIdentifier"
      ]
     ],
@@ -153,11 +228,14 @@
      ],
      [
       "Employer"
+     ],
+     [
+      "ext:Employer:Country",
+      "od:AccountEmployerLink:EmployerKey"
      ]
     ],
     [
      [
-      "od:AccountEmployerLink:EmployerKey",
       "LegalForm"
      ],
      [
@@ -167,9 +245,13 @@
     [
      [
       "EmployerPKD"
+     ]
+    ],
+    [
+     [
+      "PKDClassification"
      ],
      [
-      "PKDClassification",
       "PKDCode"
      ]
     ]
@@ -178,12 +260,30 @@
     [
      [
       "LinkChangeType",
-      "do:AccountEmployerLink:EmployerKey",
-      "AccountEmployerLink",
-      "MatchMethod"
+      "LinkChange"
+     ]
+    ],
+    [
+     [
+      "ext:LinkChange:SystemUser"
      ],
      [
-      "LinkChange",
+      "AccountEmployerLink"
+     ],
+     [
+      "do:AccountEmployerLink:EmployerKey"
+     ]
+    ],
+    [
+     [
+      "ext:AccountEmployerLink:EmployerAccount"
+     ],
+     [
+      "MatchMethod"
+     ]
+    ],
+    [
+     [
       "LinkEvidence",
       "EvidenceType"
      ]
@@ -214,18 +314,47 @@
    [
     [
      [
-      "WorkMode"
+      "SeniorityLevel"
      ],
      [
-      "BenefitCategory"
+      "PostingStatus"
+     ],
+     [
+      "ext:JobPosting:EmployerAccount"
+     ],
+     [
+      "ext:JobPosting:RawRecord"
      ]
     ],
     [
      [
+      "PostingSeniority",
       "PostingWorkMode"
      ],
      [
+      "JobPosting"
+     ],
+     [
+      "od:PostingSalary:JobPostingKey"
+     ]
+    ],
+    [
+     [
+      "WorkMode"
+     ],
+     [
+      "PostingLocation"
+     ],
+     [
       "PostingBenefit"
+     ]
+    ],
+    [
+     [
+      "Region"
+     ],
+     [
+      "Location"
      ],
      [
       "Benefit"
@@ -233,43 +362,28 @@
     ],
     [
      [
-      "JobPosting"
+      "ext:Region:Country"
      ],
      [
-      "SeniorityLevel",
-      "PostingSeniority"
-     ]
-    ],
-    [
-     [
-      "od:PostingSalary:JobPostingKey"
-     ]
-    ],
-    [
-     [
-      "PostingStatus"
+      "ext:Location:Country"
      ],
      [
-      "PostingLocation"
-     ],
-     [
-      "Region",
-      "Location"
+      "BenefitCategory"
      ]
     ]
    ],
    [
     [
      [
-      "ContractType"
+      "Currency"
      ],
      [
       "do:PostingSalary:JobPostingKey",
       "PostingSalary",
-      "Currency"
+      "SalaryPeriod"
      ],
      [
-      "SalaryPeriod"
+      "ContractType"
      ]
     ]
    ]
@@ -306,41 +420,25 @@
    [
     [
      [
-      "AgreementStatus"
-     ]
-    ],
-    [
-     [
-      "PartnerAgreement"
+      "PartnerAgreement",
+      "AgreementStatus",
+      "PlatformMarket"
      ],
      [
-      "PlatformType",
-      "PlatformClassification"
-     ]
-    ],
-    [
-     [
-      "PlatformDomain"
-     ],
-     [
+      "PlatformDomain",
       "SourcePlatform"
-     ],
+     ]
+    ],
+    [
      [
       "Country"
-     ]
-    ],
-    [
+     ],
      [
       "od:EndpointResponse:DataFormatKey"
      ],
      [
-      "APIType"
-     ],
-     [
-      "APIDirection"
-     ],
-     [
-      "PlatformMarket"
+      "PlatformClassification",
+      "PlatformType"
      ]
     ],
     [
@@ -348,19 +446,31 @@
       "DataFormat"
      ],
      [
-      "PlatformAPI"
+      "AuthMethod"
      ],
      [
-      "AuthMethod"
+      "EnvironmentType"
      ]
     ],
     [
      [
-      "EnvironmentType",
-      "APIEnvironment"
+      "PlatformAPI"
      ],
      [
-      "APIVersion",
+      "APIEnvironment"
+     ]
+    ],
+    [
+     [
+      "APIType"
+     ],
+     [
+      "APIDirection"
+     ],
+     [
+      "APIVersion"
+     ],
+     [
       "od:APIEndpoint:APIVersionKey"
      ]
     ]
@@ -368,36 +478,30 @@
    [
     [
      [
-      "CanonicalField"
-     ]
-    ],
-    [
-     [
+      "FieldDataType",
+      "FieldMapping",
+      "CanonicalField",
       "DataSubject"
      ],
      [
-      "FieldMapping"
+      "EndpointData",
+      "EndpointResponse"
      ]
     ],
     [
      [
-      "APIEndpoint",
+      "APIEndpoint"
+     ],
+     [
+      "do:EndpointResponse:DataFormatKey"
+     ]
+    ],
+    [
+     [
       "HTTPMethod"
      ],
      [
-      "EndpointData"
-     ]
-    ],
-    [
-     [
       "do:APIEndpoint:APIVersionKey"
-     ],
-     [
-      "EndpointResponse"
-     ],
-     [
-      "FieldDataType",
-      "do:EndpointResponse:DataFormatKey"
      ]
     ]
    ]
@@ -420,36 +524,47 @@
    [
     [
      [
-      "DeliveryMode"
-     ],
-     [
-      "DataDelivery"
-     ],
-     [
-      "DeliveryStatus"
+      "od:EmployerAccountVersion:RawRecordKey"
      ]
     ],
     [
      [
-      "DeliveryError",
-      "ErrorType"
+      "RawRecord"
      ],
      [
-      "od:EmployerAccountVersion:RawRecordKey",
-      "RawRecord"
+      "ErrorType",
+      "DeliveryError"
+     ]
+    ],
+    [
+     [
+      "DeliveryStatus"
+     ],
+     [
+      "DataDelivery",
+      "DeliveryMode"
+     ],
+     [
+      "ext:DataDelivery:APIEndpoint",
+      "ext:DataDelivery:APIEnvironment"
      ]
     ]
    ],
    [
     [
      [
+      "do:EmployerAccountVersion:RawRecordKey"
+     ]
+    ],
+    [
+     [
+      "ext:EmployerAccount:SourcePlatform",
       "EmployerAccount",
       "AccountType"
      ],
      [
-      "AccountStatus",
       "EmployerAccountVersion",
-      "do:EmployerAccountVersion:RawRecordKey"
+      "AccountStatus"
      ]
     ]
    ]
@@ -484,70 +599,96 @@
    [
     [
      [
-      "PostingEventType"
-     ],
-     [
-      "PostingResponsibility"
-     ],
-     [
-      "RequirementLevel"
-     ]
-    ],
-    [
-     [
-      "PostingEvent"
-     ],
-     [
-      "ExtractionMethod",
-      "PostingRequirement"
-     ]
-    ],
-    [
-     [
-      "EventSource"
+      "SkillSynonym",
+      "ext:PostingRequirement:JobPosting"
      ],
      [
       "Skill"
      ],
      [
-      "ProficiencyLevel",
       "SkillCategory"
      ]
     ],
     [
      [
-      "SkillSynonym"
+      "PostingRequirement"
+     ],
+     [
+      "ProficiencyLevel",
+      "ExtractionMethod",
+      "PostingResponsibility"
+     ]
+    ],
+    [
+     [
+      "RequirementLevel",
+      "EventSource",
+      "PostingEventType"
+     ],
+     [
+      "PostingEvent"
+     ],
+     [
+      "ext:PostingResponsibility:JobPosting",
+      "ext:PostingEvent:JobPosting",
+      "ext:PostingEvent:DataDelivery",
+      "ext:PostingEvent:SystemUser"
      ]
     ]
    ],
    [
     [
      [
-      "PostingVersion"
+      "ext:BoilerplatePattern:Employer"
      ],
      [
-      "BoilerplateType",
-      "BoilerplatePattern",
+      "BoilerplateType"
+     ],
+     [
       "VersionBoilerplate"
-     ]
-    ],
-    [
-     [
-      "SimilarityType",
-      "SimilarityPair"
      ],
      [
-      "SimilarityMethod",
-      "SimilarityMethodVersion"
+      "ext:PostingVersion:JobPosting"
      ]
     ],
     [
      [
-      "PostingFamily",
+      "BoilerplatePattern",
+      "FamilyMember"
+     ],
+     [
+      "PostingVersion"
+     ]
+    ],
+    [
+     [
+      "ext:FamilyMember:JobPosting"
+     ],
+     [
+      "PostingFamily"
+     ],
+     [
+      "ext:PostingFamily:Employer"
+     ]
+    ],
+    [
+     [
       "FamilyLifecycle"
      ],
      [
-      "FamilyMember"
+      "SimilarityType",
+      "SimilarityPair"
+     ]
+    ],
+    [
+     [
+      "SimilarityMethod"
+     ],
+     [
+      "SimilarityMethodVersion"
+     ],
+     [
+      "ext:SimilarityPair:JobPosting"
      ]
     ]
    ]
@@ -582,98 +723,111 @@
    [
     [
      [
-      "JobRunStatus"
-     ],
-     [
-      "JobSchedule"
-     ],
-     [
-      "od:SystemAlert:SystemProgramKey"
-     ]
-    ],
-    [
-     [
-      "od:SystemAlert:JobRunKey",
-      "JobRun",
-      "TaskQueueItem"
-     ],
-     [
-      "od:AuditEntry:SystemProgramKey",
-      "SystemProgram",
       "od:PromptVersion:SystemProgramKey"
-     ]
-    ],
-    [
-     [
-      "TaskType"
-     ],
-     [
-      "TaskStatus"
      ],
      [
       "AIBudget"
      ],
      [
+      "od:AuditEntry:SystemProgramKey"
+     ],
+     [
+      "TaskStatus"
+     ]
+    ],
+    [
+     [
+      "ext:AIBudget:Currency",
+      "od:SystemAlert:SystemProgramKey"
+     ],
+     [
       "od:SystemParameter:SystemProgramKey"
+     ],
+     [
+      "TaskType"
+     ]
+    ],
+    [
+     [
+      "SystemProgram",
+      "JobSchedule"
+     ],
+     [
+      "TaskQueueItem",
+      "JobRun",
+      "od:SystemAlert:JobRunKey"
+     ]
+    ],
+    [
+     [
+      "JobRunStatus"
      ]
     ]
    ],
    [
     [
-     [
-      "SystemAlertType"
-     ],
-     [
-      "SystemAlert",
-      "do:SystemAlert:SystemProgramKey"
-     ],
-     [
-      "do:SystemAlert:JobRunKey"
-     ]
-    ],
-    [
-     [
-      "SystemParameter"
-     ],
-     [
-      "ParameterValue"
-     ]
-    ],
-    [
-     [
-      "do:PromptVersion:SystemProgramKey"
-     ]
-    ],
-    [
-     [
-      "do:SystemParameter:SystemProgramKey",
-      "AIUsageLog",
-      "AIModel"
-     ],
-     [
-      "PromptVersion",
-      "AIResponseCache"
-     ]
-    ],
-    [
-     [
-      "AIProvider"
-     ],
      [
       "AIModelPrice"
      ]
+    ],
+    [
+     [
+      "ext:AIModelPrice:Currency",
+      "AIProvider"
+     ],
+     [
+      "do:SystemAlert:SystemProgramKey",
+      "do:SystemAlert:JobRunKey",
+      "ext:SystemAlert:SystemUser"
+     ],
+     [
+      "SystemAlert"
+     ]
+    ],
+    [
+     [
+      "ext:AIUsageLog:Currency"
+     ],
+     [
+      "AIModel"
+     ],
+     [
+      "SystemAlertType"
+     ]
+    ],
+    [
+     [
+      "AIUsageLog",
+      "do:SystemParameter:SystemProgramKey",
+      "SystemParameter",
+      "ext:SystemParameter:MeasureUnit",
+      "ext:ParameterValue:SystemUser"
+     ],
+     [
+      "AIResponseCache",
+      "PromptVersion",
+      "do:PromptVersion:SystemProgramKey",
+      "ParameterValue"
+     ]
     ]
    ],
    [
     [
      [
-      "UserSession",
-      "AuditedObjectType"
+      "ext:UserSession:SystemUser",
+      "UserSession"
+     ]
+    ],
+    [
+     [
+      "do:AuditEntry:SystemProgramKey"
      ],
      [
-      "AuditActionType",
       "AuditEntry",
-      "do:AuditEntry:SystemProgramKey"
+      "AuditActionType"
+     ],
+     [
+      "AuditedObjectType"
      ]
     ]
    ]
@@ -704,66 +858,80 @@
    [
     [
      [
-      "BadgeViewDaily",
       "BadgeLevel"
+     ],
+     [
+      "BadgeViewDaily",
+      "od:TrustScore:SignalSnapshotKey"
+     ],
+     [
+      "ext:BadgeViewDaily:JobPosting"
      ]
     ],
     [
      [
-      "do:SignalValue:SignalTypeKey",
-      "SignalValue"
+      "ext:SignalSnapshot:Employer"
      ],
      [
       "SignalSnapshot"
      ],
      [
-      "od:TrustScore:SignalSnapshotKey"
+      "SignalValue",
+      "do:SignalValue:SignalTypeKey"
      ]
     ]
    ],
    [
     [
      [
+      "ext:PublicReportVersion:SystemUser"
+     ],
+     [
+      "PublicReportType"
+     ],
+     [
+      "ext:PublicReport:PKDCode"
+     ],
+     [
+      "ext:PublicReport:Region"
+     ]
+    ],
+    [
+     [
       "PublicReportVersion",
-      "ReportFigure"
+      "MeasureUnit",
+      "SignalGroup",
+      "od:SignalValue:SignalTypeKey",
+      "ScoringWeight",
+      "ScoringMethod"
      ],
      [
       "PublicReport",
-      "PublicReportType",
-      "MeasureUnit"
-     ]
-    ],
-    [
-     [
-      "od:SignalValue:SignalTypeKey"
-     ],
-     [
-      "SignalType"
-     ],
-     [
-      "SignalGroup"
-     ]
-    ],
-    [
-     [
+      "ReportFigure",
+      "SignalType",
       "ScoreReason"
-     ],
-     [
-      "ScoringWeight",
-      "ScoringMethod"
      ]
     ],
     [
      [
-      "TrustScore",
-      "PublishedScore"
+      "ScoringMethodType"
      ],
      [
-      "do:TrustScore:SignalSnapshotKey",
+      "TrustScore"
+     ],
+     [
+      "do:TrustScore:SignalSnapshotKey"
+     ]
+    ],
+    [
+     [
       "PublicationStatus"
      ],
      [
-      "ScoringMethodType"
+      "PublishedScore"
+     ],
+     [
+      "ext:PublishedScore:Employer"
      ]
     ]
    ]
@@ -797,34 +965,41 @@
     [
      [
       "AppealAttachment"
-     ],
-     [
-      "EmployerRepresentative"
      ]
     ],
     [
      [
+      "ext:Appeal:PublishedScore",
+      "ext:EmployerRepresentative:Employer"
+     ],
+     [
       "Appeal"
      ],
      [
-      "AppealReason"
-     ],
-     [
+      "AppealReason",
       "od:PrivacyRequestStatusChange:SystemUserKey"
      ]
     ],
     [
      [
-      "CaseAssignment",
-      "od:UserRole:SystemUserKey"
+      "EmployerRepresentative",
+      "od:UserRole:SystemUserKey",
+      "ModeratorDecision"
+     ],
+     [
+      "SystemUser",
+      "CaseAssignment"
      ]
     ],
     [
      [
+      "DecisionType"
+     ],
+     [
       "ModerationCase"
      ],
      [
-      "SystemUser"
+      "ext:ModerationCase:AbuseAlert"
      ]
     ],
     [
@@ -832,41 +1007,42 @@
       "CaseFile"
      ],
      [
-      "ModeratorDecision"
-     ]
-    ],
-    [
+      "ext:ModerationCase:PublishedScore"
+     ],
      [
-      "DecisionType"
+      "ext:ModerationCase:RecruitmentReport"
      ]
     ]
    ],
    [
     [
      [
-      "PrivacyActionType"
-     ],
-     [
-      "DataCategory"
+      "ext:PrivacyAction:TaskQueueItem"
      ]
     ],
     [
      [
-      "PrivacyAction",
-      "PrivacyRequestStatus"
+      "PrivacyAction"
      ],
      [
-      "PrivacyRequestScope",
+      "DataCategory",
+      "PrivacyRequestScope"
+     ]
+    ],
+    [
+     [
+      "PrivacyActionType"
+     ],
+     [
+      "ext:PrivacyRequest:CandidatePseudonym"
+     ],
+     [
       "PrivacyRequest"
      ]
     ],
     [
      [
-      "do:PrivacyRequestStatusChange:SystemUserKey"
-     ],
-     [
-      "PrivacyRequestStatusChange",
-      "do:UserRole:SystemUserKey"
+      "PrivacyRequestStatusChange"
      ],
      [
       "PrivacyRequestType"
@@ -874,12 +1050,19 @@
     ],
     [
      [
-      "UserRole"
+      "do:PrivacyRequestStatusChange:SystemUserKey",
+      "do:UserRole:SystemUserKey"
+     ],
+     [
+      "PrivacyRequestStatus"
+     ],
+     [
+      "Role"
      ]
     ],
     [
      [
-      "Role"
+      "UserRole"
      ]
     ]
    ]
