@@ -16,26 +16,18 @@
    [
     [
      [
-      "DataDelivery"
-     ],
-     [
-      "DeliveryMode"
-     ]
-    ],
-    [
-     [
       "DeliveryStatus"
-     ],
-     [
-      "RawRecord"
      ]
     ],
     [
      [
-      "DeliveryError"
+      "DataDelivery",
+      "DeliveryMode"
      ],
      [
-      "ErrorType"
+      "ErrorType",
+      "DeliveryError",
+      "RawRecord"
      ]
     ]
    ],
@@ -46,6 +38,168 @@
       "EmployerAccount",
       "EmployerAccountVersion",
       "AccountStatus"
+     ]
+    ]
+   ]
+  ]
+ },
+ "4": {
+  "p": {
+   "PostingStatus": 0,
+   "SeniorityLevel": 0,
+   "JobPosting": 0,
+   "PostingSeniority": 0,
+   "WorkMode": 0,
+   "PostingWorkMode": 0,
+   "PostingLocation": 0,
+   "Location": 0,
+   "Region": 0,
+   "Currency": 1,
+   "ContractType": 1,
+   "SalaryPeriod": 1,
+   "PostingSalary": 1,
+   "PostingBenefit": 0,
+   "Benefit": 0,
+   "BenefitCategory": 0
+  },
+  "rows": [
+   [
+    [
+     [
+      "Benefit",
+      "PostingBenefit"
+     ],
+     [
+      "BenefitCategory"
+     ]
+    ],
+    [
+     [
+      "JobPosting"
+     ],
+     [
+      "SeniorityLevel",
+      "PostingSeniority"
+     ]
+    ],
+    [
+     [
+      "PostingWorkMode"
+     ],
+     [
+      "PostingStatus"
+     ],
+     [
+      "PostingLocation"
+     ]
+    ],
+    [
+     [
+      "WorkMode"
+     ],
+     [
+      "Region"
+     ],
+     [
+      "Location"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "SalaryPeriod"
+     ],
+     [
+      "PostingSalary",
+      "Currency"
+     ],
+     [
+      "ContractType"
+     ]
+    ]
+   ]
+  ]
+ },
+ "3": {
+  "p": {
+   "LegalForm": 0,
+   "PKDClassification": 0,
+   "PKDCode": 0,
+   "EmployerIdentifier": 0,
+   "Employer": 0,
+   "EmployerPKD": 0,
+   "IdentifierType": 0,
+   "RegistryCheck": 0,
+   "EmployerStatus": 0,
+   "PublicRegistry": 0,
+   "MatchMethod": 1,
+   "LinkEvidence": 1,
+   "AccountEmployerLink": 1,
+   "AgencyClient": 0,
+   "EvidenceType": 1,
+   "LinkChange": 1,
+   "LinkChangeType": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "PKDCode"
+     ],
+     [
+      "PKDClassification"
+     ]
+    ],
+    [
+     [
+      "EmployerPKD"
+     ],
+     [
+      "LegalForm"
+     ]
+    ],
+    [
+     [
+      "AgencyClient",
+      "EmployerStatus"
+     ],
+     [
+      "Employer"
+     ]
+    ],
+    [
+     [
+      "RegistryCheck"
+     ],
+     [
+      "EmployerIdentifier"
+     ]
+    ],
+    [
+     [
+      "PublicRegistry"
+     ],
+     [
+      "IdentifierType"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "LinkChangeType",
+      "LinkChange"
+     ]
+    ],
+    [
+     [
+      "AccountEmployerLink",
+      "MatchMethod"
+     ],
+     [
+      "EvidenceType",
+      "LinkEvidence"
      ]
     ]
    ]
