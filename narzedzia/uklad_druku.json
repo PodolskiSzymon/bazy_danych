@@ -266,5 +266,281 @@
     ]
    ]
   ]
+ },
+ "7": {
+  "p": {
+   "CheckType": 1,
+   "VerdictDecision": 0,
+   "ReportCheck": 1,
+   "ReportVerdict": 0,
+   "VerdictRuleSet": 0,
+   "CheckResult": 1,
+   "ReportDevice": 0,
+   "DeviceFingerprint": 0,
+   "AlertType": 1,
+   "AlertStatus": 1,
+   "AbuseAlert": 1,
+   "AlertStatusChange": 1,
+   "AlertReport": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "VerdictRuleSet",
+      "ReportVerdict",
+      "VerdictDecision"
+     ],
+     [
+      "ReportDevice",
+      "DeviceFingerprint"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "CheckType"
+     ],
+     [
+      "CheckResult"
+     ]
+    ],
+    [
+     [
+      "ReportCheck"
+     ]
+    ],
+    [
+     [
+      "AlertType",
+      "AbuseAlert"
+     ],
+     [
+      "AlertStatusChange"
+     ]
+    ],
+    [
+     [
+      "AlertReport"
+     ],
+     [
+      "AlertStatus"
+     ]
+    ]
+   ]
+  ]
+ },
+ "1": {
+  "p": {
+   "PlatformType": 0,
+   "PlatformClassification": 0,
+   "SourcePlatform": 0,
+   "PlatformDomain": 0,
+   "PlatformMarket": 0,
+   "PartnerAgreement": 0,
+   "AgreementStatus": 0,
+   "Country": 0,
+   "APIType": 0,
+   "DataFormat": 0,
+   "AuthMethod": 0,
+   "PlatformAPI": 0,
+   "APIDirection": 0,
+   "APIVersion": 0,
+   "EnvironmentType": 0,
+   "APIEnvironment": 0,
+   "HTTPMethod": 1,
+   "DataSubject": 1,
+   "APIEndpoint": 1,
+   "EndpointResponse": 1,
+   "FieldDataType": 1,
+   "EndpointData": 1,
+   "CanonicalField": 1,
+   "FieldMapping": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "PlatformMarket"
+     ],
+     [
+      "Country"
+     ],
+     [
+      "PlatformClassification"
+     ]
+    ],
+    [
+     [
+      "PlatformDomain"
+     ],
+     [
+      "SourcePlatform"
+     ],
+     [
+      "PlatformType"
+     ]
+    ],
+    [
+     [
+      "PartnerAgreement"
+     ],
+     [
+      "APIType"
+     ]
+    ],
+    [
+     [
+      "AgreementStatus",
+      "DataFormat"
+     ],
+     [
+      "PlatformAPI"
+     ]
+    ],
+    [
+     [
+      "AuthMethod"
+     ],
+     [
+      "APIDirection"
+     ],
+     [
+      "APIVersion"
+     ]
+    ],
+    [
+     [
+      "APIEnvironment"
+     ],
+     [
+      "EnvironmentType"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "FieldDataType",
+      "EndpointData"
+     ],
+     [
+      "FieldMapping",
+      "CanonicalField",
+      "DataSubject"
+     ]
+    ],
+    [
+     [
+      "EndpointResponse"
+     ],
+     [
+      "APIEndpoint",
+      "HTTPMethod"
+     ]
+    ]
+   ]
+  ]
+ },
+ "5": {
+  "p": {
+   "RequirementLevel": 0,
+   "PostingResponsibility": 0,
+   "ProficiencyLevel": 0,
+   "PostingRequirement": 0,
+   "ExtractionMethod": 0,
+   "SkillCategory": 0,
+   "Skill": 0,
+   "SkillSynonym": 0,
+   "EventSource": 0,
+   "PostingEventType": 0,
+   "PostingEvent": 0,
+   "PostingVersion": 1,
+   "BoilerplatePattern": 1,
+   "VersionBoilerplate": 1,
+   "BoilerplateType": 1,
+   "SimilarityType": 1,
+   "SimilarityMethod": 1,
+   "SimilarityMethodVersion": 1,
+   "SimilarityPair": 1,
+   "FamilyMember": 1,
+   "PostingFamily": 1,
+   "FamilyLifecycle": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "SkillCategory"
+     ],
+     [
+      "SkillSynonym"
+     ]
+    ],
+    [
+     [
+      "ProficiencyLevel"
+     ],
+     [
+      "Skill"
+     ],
+     [
+      "RequirementLevel"
+     ]
+    ],
+    [
+     [
+      "EventSource",
+      "PostingEvent"
+     ],
+     [
+      "PostingRequirement"
+     ]
+    ],
+    [
+     [
+      "PostingEventType"
+     ],
+     [
+      "PostingResponsibility"
+     ],
+     [
+      "ExtractionMethod"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "FamilyLifecycle",
+      "PostingFamily",
+      "FamilyMember"
+     ],
+     [
+      "PostingVersion",
+      "VersionBoilerplate"
+     ]
+    ],
+    [
+     [
+      "BoilerplatePattern"
+     ]
+    ],
+    [
+     [
+      "BoilerplateType"
+     ],
+     [
+      "SimilarityPair",
+      "SimilarityMethodVersion",
+      "SimilarityMethod"
+     ],
+     [
+      "SimilarityType"
+     ]
+    ]
+   ]
+  ]
  }
 }
