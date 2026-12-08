@@ -372,24 +372,42 @@ def pozycje(rows, size):
     return pos, over
 
 
+def kotwice(A, B, i):
+    """Końce linii między ramkami A i B (x, y, w, h). Gdy ramki leżą jedna nad drugą (albo obok siebie),
+    linia jest pionowa (pozioma) przez ich wspólny fragment; inaczej łączy środki. i – numer linii w parze."""
+    off = i * 2.6
+    ox0, ox1 = max(A[0], B[0]) + 2, min(A[0] + A[2], B[0] + B[2]) - 2
+    if ox1 - ox0 > 4 + off:
+        x = (ox0 + ox1) / 2 + off
+        if A[1] + A[3] <= B[1]:
+            return (x, A[1] + A[3]), (x, B[1])
+        if B[1] + B[3] <= A[1]:
+            return (x, A[1]), (x, B[1] + B[3])
+    oy0, oy1 = max(A[1], B[1]) + 2, min(A[1] + A[3], B[1] + B[3]) - 2
+    if oy1 - oy0 > 4 + off:
+        y = (oy0 + oy1) / 2 + off
+        if A[0] + A[2] <= B[0]:
+            return (A[0] + A[2], y), (B[0], y)
+        if B[0] + B[2] <= A[0]:
+            return (A[0], y), (B[0] + B[2], y)
+    acx, acy = A[0] + A[2] / 2, A[1] + A[3] / 2
+    bcx, bcy = B[0] + B[2] / 2, B[1] + B[3] / 2
+    dx, dy = bcx - acx, bcy - acy
+    ln = math.hypot(dx, dy) or 1
+    ux, uy = dx / ln, dy / ln
+    acx, acy, bcx, bcy = acx - uy * off, acy + ux * off, bcx - uy * off, bcy + ux * off
+    return clip(acx, acy, A[2], A[3], ux, uy), clip(bcx, bcy, B[2], B[3], -ux, -uy)
+
+
 def koszt_ukladu(rows, size, edges):
     pos, over = pozycje(rows, size)
     hits = length = 0.0
     segs = []
     seen = {}
     for a, b in edges:
-        A, B = pos[a], pos[b]
         k = tuple(sorted((a, b)))
         i = seen[k] = seen.get(k, -1) + 1
-        acx, acy = A[0] + A[2] / 2, A[1] + A[3] / 2
-        bcx, bcy = B[0] + B[2] / 2, B[1] + B[3] / 2
-        dx, dy = bcx - acx, bcy - acy
-        ln = math.hypot(dx, dy) or 1
-        ux, uy = dx / ln, dy / ln
-        off = i * 2.6
-        acx, acy, bcx, bcy = acx - uy * off, acy + ux * off, bcx - uy * off, bcy + ux * off
-        p = clip(acx, acy, A[2], A[3], ux, uy)
-        q = clip(bcx, bcy, B[2], B[3], -ux, -uy)
+        p, q = kotwice(pos[a], pos[b], i)
         length += math.hypot(q[0] - p[0], q[1] - p[1])
         for n, box in pos.items():
             if n != a and n != b and seg_hits(p, q, box, PAD):

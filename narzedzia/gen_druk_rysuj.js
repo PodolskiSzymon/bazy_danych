@@ -31,11 +31,23 @@ const { chromium } = require('playwright');
       for (const [c, r, nul] of JSON.parse(page.dataset.edges)) {
         const a = boxes[c], bb = boxes[r];
         const k = [c, r].sort().join('|'); const i = seen[k] = (seen[k] ?? -1) + 1;
-        let acx = a.x + a.w / 2, acy = a.y + a.h / 2, bcx = bb.x + bb.w / 2, bcy = bb.y + bb.h / 2;
-        const dx = bcx - acx, dy = bcy - acy, ln = Math.hypot(dx, dy), ux = dx / ln, uy = dy / ln, nx = -uy, ny = ux;
-        const off = i * 2.6 * MM;
-        acx += nx * off; acy += ny * off; bcx += nx * off; bcy += ny * off;
-        const p = clip(acx, acy, a, ux, uy), q = clip(bcx, bcy, bb, -ux, -uy);
+        const off = i * 2.6 * MM, M2 = 2 * MM;
+        let p, q;
+        const ox0 = Math.max(a.x, bb.x) + M2, ox1 = Math.min(a.x + a.w, bb.x + bb.w) - M2;
+        const oy0 = Math.max(a.y, bb.y) + M2, oy1 = Math.min(a.y + a.h, bb.y + bb.h) - M2;
+        if (ox1 - ox0 > 4 * MM + off && (a.y + a.h <= bb.y || bb.y + bb.h <= a.y)) {
+          const x = (ox0 + ox1) / 2 + off;
+          if (a.y + a.h <= bb.y) { p = [x, a.y + a.h]; q = [x, bb.y]; } else { p = [x, a.y]; q = [x, bb.y + bb.h]; }
+        } else if (oy1 - oy0 > 4 * MM + off && (a.x + a.w <= bb.x || bb.x + bb.w <= a.x)) {
+          const y = (oy0 + oy1) / 2 + off;
+          if (a.x + a.w <= bb.x) { p = [a.x + a.w, y]; q = [bb.x, y]; } else { p = [a.x, y]; q = [bb.x + bb.w, y]; }
+        } else {
+          let acx = a.x + a.w / 2, acy = a.y + a.h / 2, bcx = bb.x + bb.w / 2, bcy = bb.y + bb.h / 2;
+          const dx = bcx - acx, dy = bcy - acy, ln = Math.hypot(dx, dy), ux = dx / ln, uy = dy / ln;
+          acx -= uy * off; acy += ux * off; bcx -= uy * off; bcy += ux * off;
+          p = clip(acx, acy, a, ux, uy); q = clip(bcx, bcy, bb, -ux, -uy);
+        }
+        const ln2 = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / ln2, uy = (q[1] - p[1]) / ln2, nx = -uy, ny = ux;
         for (const [n, box] of Object.entries(boxes))
           if (n !== c && n !== r && hits(p, q, box, 0.8 * MM)) out.push(`strona ${pi + 1}: linia ${c} -> ${r} przez ${n}`);
         add(`M${p[0]} ${p[1]}L${q[0]} ${q[1]}`, 0.7, nul);
