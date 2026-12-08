@@ -628,5 +628,89 @@
     ]
    ]
   ]
+ },
+ "8": {
+  "p": {
+   "SignalGroup": 1,
+   "SignalSnapshot": 0,
+   "SignalValue": 0,
+   "SignalType": 1,
+   "MeasureUnit": 1,
+   "ScoringMethodType": 1,
+   "ScoringMethod": 1,
+   "ScoringWeight": 1,
+   "TrustScore": 1,
+   "ScoreReason": 1,
+   "PublishedScore": 1,
+   "PublicationStatus": 1,
+   "BadgeLevel": 0,
+   "BadgeViewDaily": 0,
+   "PublicReportType": 1,
+   "PublicReport": 1,
+   "PublicReportVersion": 1,
+   "ReportFigure": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "SignalSnapshot",
+      "SignalValue"
+     ]
+    ],
+    [
+     [
+      "BadgeLevel",
+      "BadgeViewDaily"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "PublicReportVersion"
+     ],
+     [
+      "PublicReport",
+      "PublicReportType"
+     ]
+    ],
+    [
+     [
+      "SignalGroup"
+     ],
+     [
+      "ReportFigure"
+     ]
+    ],
+    [
+     [
+      "SignalType",
+      "ScoringWeight"
+     ],
+     [
+      "MeasureUnit",
+      "ScoreReason"
+     ]
+    ],
+    [
+     [
+      "ScoringMethod",
+      "ScoringMethodType"
+     ],
+     [
+      "TrustScore"
+     ]
+    ],
+    [
+     [
+      "PublicationStatus"
+     ],
+     [
+      "PublishedScore"
+     ]
+    ]
+   ]
+  ]
  }
 }
