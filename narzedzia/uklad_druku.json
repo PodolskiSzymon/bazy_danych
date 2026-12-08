@@ -204,5 +204,67 @@
     ]
    ]
   ]
+ },
+ "6": {
+  "p": {
+   "CandidatePseudonym": 1,
+   "Application": 1,
+   "Consent": 1,
+   "ApplicationStatusChange": 0,
+   "ApplicationStatus": 0,
+   "ConsentTextVersion": 1,
+   "ConsentType": 1,
+   "ReportOutcome": 1,
+   "RecruitmentReport": 1,
+   "Reminder": 1,
+   "RecruitmentStage": 1,
+   "ReportChannel": 1,
+   "ReminderStatus": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "ApplicationStatus",
+      "ApplicationStatusChange"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "ConsentTextVersion"
+     ],
+     [
+      "ConsentType",
+      "ReportOutcome"
+     ],
+     [
+      "RecruitmentStage"
+     ]
+    ],
+    [
+     [
+      "Consent",
+      "CandidatePseudonym",
+      "Application"
+     ],
+     [
+      "RecruitmentReport"
+     ]
+    ],
+    [
+     [
+      "ReminderStatus"
+     ],
+     [
+      "Reminder"
+     ],
+     [
+      "ReportChannel"
+     ]
+    ]
+   ]
+  ]
  }
 }

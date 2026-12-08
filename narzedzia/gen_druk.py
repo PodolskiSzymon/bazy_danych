@@ -590,6 +590,9 @@ def main():
         if o["id"] in wanted or key not in plany:
             sz0 = zmierz(org)
             (bad, cut), p, sz, strony = zaplanuj(org, sz0)
+            if bad >= 1000:  # na 2 stronach się nie mieści bez kolizji – 3 strony (2 kartki)
+                print(f"  organizm {o['id']}: 2 strony za mało – układam na 3", flush=True)
+                (bad, cut), p, sz, strony = zaplanuj(org, sz0, stron=3)
             plany[key] = {"p": p, "rows": [st[2][1] for st in strony]}
             import fcntl
             with open(plan_path + ".lock", "w") as lk:
