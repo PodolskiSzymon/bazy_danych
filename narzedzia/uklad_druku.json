@@ -770,66 +770,80 @@
    [
     [
      [
-      "BadgeViewDaily",
       "BadgeLevel"
+     ],
+     [
+      "BadgeViewDaily",
+      "od:TrustScore:SignalSnapshotKey"
+     ],
+     [
+      "ext:BadgeViewDaily:JobPosting"
      ]
     ],
     [
      [
-      "do:SignalValue:SignalTypeKey",
-      "SignalValue"
+      "ext:SignalSnapshot:Employer"
      ],
      [
       "SignalSnapshot"
      ],
      [
-      "od:TrustScore:SignalSnapshotKey"
+      "SignalValue",
+      "do:SignalValue:SignalTypeKey"
      ]
     ]
    ],
    [
     [
      [
+      "ext:PublicReportVersion:SystemUser"
+     ],
+     [
+      "PublicReportType"
+     ],
+     [
+      "ext:PublicReport:PKDCode"
+     ],
+     [
+      "ext:PublicReport:Region"
+     ]
+    ],
+    [
+     [
       "PublicReportVersion",
-      "ReportFigure"
+      "MeasureUnit",
+      "SignalGroup",
+      "od:SignalValue:SignalTypeKey",
+      "ScoringWeight",
+      "ScoringMethod"
      ],
      [
       "PublicReport",
-      "PublicReportType",
-      "MeasureUnit"
-     ]
-    ],
-    [
-     [
-      "od:SignalValue:SignalTypeKey"
-     ],
-     [
-      "SignalType"
-     ],
-     [
-      "SignalGroup"
-     ]
-    ],
-    [
-     [
+      "ReportFigure",
+      "SignalType",
       "ScoreReason"
-     ],
-     [
-      "ScoringWeight",
-      "ScoringMethod"
      ]
     ],
     [
      [
-      "TrustScore",
-      "PublishedScore"
+      "ScoringMethodType"
      ],
      [
-      "do:TrustScore:SignalSnapshotKey",
+      "TrustScore"
+     ],
+     [
+      "do:TrustScore:SignalSnapshotKey"
+     ]
+    ],
+    [
+     [
       "PublicationStatus"
      ],
      [
-      "ScoringMethodType"
+      "PublishedScore"
+     ],
+     [
+      "ext:PublishedScore:Employer"
      ]
     ]
    ]
