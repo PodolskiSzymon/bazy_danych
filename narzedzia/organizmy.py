@@ -1784,9 +1784,9 @@ ORGANIZMY = [
                     ["Logowanie", "Odczyt danych osobowych", "Zmiana danych", "Usunięcie lub anonimizacja",
                      "Eksport danych", "Zmiana uprawnień"], (2, 0), opis_nazwy="Nazwa rodzaju działania"),
             slownik("AuditedObjectType", 50, "Rodzaj obiektu, którego dotyczy wpis, i tabela, w której leży.",
-                    [("Publikacja wyniku firmy", "ORG18_PublishedScore"), ("Ocena zgłoszenia", "ORG15_ReportVerdict"),
-                     ("Decyzja moderatora", "ORG20_ModeratorDecision"), ("Wniosek RODO", "ORG21_PrivacyRequest"),
-                     ("Wartość parametru", "ORG23_ParameterValue"), ("Konto użytkownika", "ORG19_SystemUser")],
+                    [("Publikacja wyniku firmy", "ORG08_PublishedScore"), ("Ocena zgłoszenia", "ORG07_ReportVerdict"),
+                     ("Decyzja moderatora", "ORG09_ModeratorDecision"), ("Wniosek RODO", "ORG09_PrivacyRequest"),
+                     ("Wartość parametru", "ORG10_ParameterValue"), ("Konto użytkownika", "ORG09_SystemUser")],
                     (1, 2), opis_nazwy="Nazwa rodzaju obiektu",
                     kolumny=[kol("ObjectTableName", "VARCHAR2(128)", "Tabela, w której leży obiekt")]),
             tabela("UserSession", 100000000, "Sesja logowania – także nieudana próba (flaga 0).", [
