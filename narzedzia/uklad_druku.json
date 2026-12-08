@@ -712,5 +712,113 @@
     ]
    ]
   ]
+ },
+ "9": {
+  "p": {
+   "Role": 1,
+   "UserRole": 1,
+   "SystemUser": 0,
+   "EmployerRepresentative": 0,
+   "AppealReason": 0,
+   "Appeal": 0,
+   "AppealAttachment": 0,
+   "ModerationCase": 0,
+   "CaseFile": 0,
+   "CaseAssignment": 0,
+   "ModeratorDecision": 0,
+   "DecisionType": 0,
+   "PrivacyRequestType": 1,
+   "PrivacyRequest": 1,
+   "PrivacyRequestStatusChange": 1,
+   "PrivacyRequestStatus": 1,
+   "DataCategory": 1,
+   "PrivacyRequestScope": 1,
+   "PrivacyAction": 1,
+   "PrivacyActionType": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "DecisionType"
+     ]
+    ],
+    [
+     [
+      "ModeratorDecision"
+     ],
+     [
+      "SystemUser"
+     ]
+    ],
+    [
+     [
+      "CaseAssignment"
+     ]
+    ],
+    [
+     [
+      "ModerationCase"
+     ],
+     [
+      "EmployerRepresentative"
+     ]
+    ],
+    [
+     [
+      "Appeal"
+     ]
+    ],
+    [
+     [
+      "CaseFile"
+     ],
+     [
+      "AppealReason",
+      "AppealAttachment"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "PrivacyActionType"
+     ]
+    ],
+    [
+     [
+      "PrivacyAction"
+     ]
+    ],
+    [
+     [
+      "PrivacyRequestScope"
+     ],
+     [
+      "PrivacyRequest"
+     ]
+    ],
+    [
+     [
+      "DataCategory"
+     ],
+     [
+      "PrivacyRequestStatusChange"
+     ],
+     [
+      "PrivacyRequestType"
+     ]
+    ],
+    [
+     [
+      "PrivacyRequestStatus"
+     ],
+     [
+      "UserRole",
+      "Role"
+     ]
+    ]
+   ]
+  ]
  }
 }
