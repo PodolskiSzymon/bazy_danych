@@ -50,5 +50,227 @@
     ]
    ]
   ]
+ },
+ "7": {
+  "p": {
+   "CheckType": 1,
+   "VerdictDecision": 0,
+   "ReportCheck": 1,
+   "ReportVerdict": 0,
+   "VerdictRuleSet": 0,
+   "CheckResult": 1,
+   "ReportDevice": 0,
+   "DeviceFingerprint": 0,
+   "AlertType": 1,
+   "AlertStatus": 1,
+   "AbuseAlert": 1,
+   "AlertStatusChange": 1,
+   "AlertReport": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "ReportDevice",
+      "DeviceFingerprint"
+     ],
+     [
+      "VerdictRuleSet",
+      "ReportVerdict",
+      "VerdictDecision"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "CheckType"
+     ]
+    ],
+    [
+     [
+      "ReportCheck"
+     ]
+    ],
+    [
+     [
+      "AlertStatusChange"
+     ],
+     [
+      "CheckResult"
+     ]
+    ],
+    [
+     [
+      "AlertStatus"
+     ],
+     [
+      "AbuseAlert",
+      "AlertType"
+     ],
+     [
+      "AlertReport"
+     ]
+    ]
+   ]
+  ]
+ },
+ "3": {
+  "p": {
+   "LegalForm": 0,
+   "PKDClassification": 0,
+   "PKDCode": 0,
+   "EmployerIdentifier": 0,
+   "Employer": 0,
+   "EmployerPKD": 0,
+   "IdentifierType": 0,
+   "RegistryCheck": 0,
+   "EmployerStatus": 0,
+   "PublicRegistry": 0,
+   "MatchMethod": 1,
+   "LinkEvidence": 1,
+   "AccountEmployerLink": 1,
+   "AgencyClient": 0,
+   "EvidenceType": 1,
+   "LinkChange": 1,
+   "LinkChangeType": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "PublicRegistry"
+     ],
+     [
+      "IdentifierType"
+     ]
+    ],
+    [
+     [
+      "RegistryCheck"
+     ],
+     [
+      "EmployerIdentifier"
+     ]
+    ],
+    [
+     [
+      "EmployerStatus",
+      "AgencyClient"
+     ],
+     [
+      "Employer"
+     ]
+    ],
+    [
+     [
+      "LegalForm"
+     ],
+     [
+      "EmployerPKD",
+      "PKDCode"
+     ]
+    ],
+    [
+     [
+      "PKDClassification"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "LinkChangeType",
+      "LinkChange"
+     ]
+    ],
+    [
+     [
+      "AccountEmployerLink",
+      "MatchMethod"
+     ],
+     [
+      "EvidenceType",
+      "LinkEvidence"
+     ]
+    ]
+   ]
+  ]
+ },
+ "4": {
+  "p": {
+   "PostingStatus": 0,
+   "SeniorityLevel": 0,
+   "JobPosting": 0,
+   "PostingSeniority": 0,
+   "WorkMode": 0,
+   "PostingWorkMode": 0,
+   "PostingLocation": 0,
+   "Location": 0,
+   "Region": 0,
+   "Currency": 1,
+   "ContractType": 1,
+   "SalaryPeriod": 1,
+   "PostingSalary": 1,
+   "PostingBenefit": 0,
+   "Benefit": 0,
+   "BenefitCategory": 0
+  },
+  "rows": [
+   [
+    [
+     [
+      "PostingLocation"
+     ],
+     [
+      "Location"
+     ],
+     [
+      "Region"
+     ]
+    ],
+    [
+     [
+      "PostingBenefit"
+     ]
+    ],
+    [
+     [
+      "JobPosting"
+     ],
+     [
+      "Benefit",
+      "BenefitCategory",
+      "SeniorityLevel"
+     ]
+    ],
+    [
+     [
+      "PostingStatus"
+     ],
+     [
+      "PostingWorkMode",
+      "WorkMode"
+     ],
+     [
+      "PostingSeniority"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "ContractType"
+     ],
+     [
+      "PostingSalary",
+      "Currency"
+     ],
+     [
+      "SalaryPeriod"
+     ]
+    ]
+   ]
+  ]
  }
 }
