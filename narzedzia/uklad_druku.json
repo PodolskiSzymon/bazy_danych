@@ -19,33 +19,29 @@
    [
     [
      [
-      "ConsentType",
+      "do:Consent:CandidatePseudonymKey",
+      "Consent",
       "ConsentTextVersion",
-      "Consent"
+      "ConsentType"
      ]
     ]
    ],
    [
     [
      [
-      "ApplicationStatus",
-      "ReminderStatus"
-     ],
-     [
-      "ApplicationStatusChange"
-     ]
-    ],
-    [
-     [
-      "Reminder",
-      "RecruitmentReport"
-     ],
-     [
+      "ApplicationStatusChange",
       "Application",
       "CandidatePseudonym",
-      "ReportChannel",
-      "RecruitmentStage",
-      "ReportOutcome"
+      "od:Consent:CandidatePseudonymKey",
+      "ReportOutcome",
+      "RecruitmentStage"
+     ],
+     [
+      "ApplicationStatus",
+      "ReminderStatus",
+      "Reminder",
+      "RecruitmentReport",
+      "ReportChannel"
      ]
     ]
    ]
@@ -139,14 +135,12 @@
    [
     [
      [
-      "PublicRegistry"
-     ],
-     [
       "IdentifierType"
      ]
     ],
     [
      [
+      "PublicRegistry",
       "RegistryCheck"
      ],
      [
@@ -155,8 +149,7 @@
     ],
     [
      [
-      "EmployerStatus",
-      "AgencyClient"
+      "EmployerStatus"
      ],
      [
       "Employer"
@@ -164,16 +157,20 @@
     ],
     [
      [
+      "od:AccountEmployerLink:EmployerKey",
       "LegalForm"
      ],
      [
-      "EmployerPKD",
-      "PKDCode"
+      "AgencyClient"
      ]
     ],
     [
      [
-      "PKDClassification"
+      "EmployerPKD"
+     ],
+     [
+      "PKDClassification",
+      "PKDCode"
      ]
     ]
    ],
@@ -181,17 +178,14 @@
     [
      [
       "LinkChangeType",
-      "LinkChange"
-     ]
-    ],
-    [
-     [
+      "do:AccountEmployerLink:EmployerKey",
       "AccountEmployerLink",
       "MatchMethod"
      ],
      [
-      "EvidenceType",
-      "LinkEvidence"
+      "LinkChange",
+      "LinkEvidence",
+      "EvidenceType"
      ]
     ]
    ]
@@ -220,18 +214,21 @@
    [
     [
      [
-      "PostingLocation"
+      "WorkMode"
      ],
      [
-      "Location"
-     ],
-     [
-      "Region"
+      "BenefitCategory"
      ]
     ],
     [
      [
+      "PostingWorkMode"
+     ],
+     [
       "PostingBenefit"
+     ],
+     [
+      "Benefit"
      ]
     ],
     [
@@ -239,9 +236,13 @@
       "JobPosting"
      ],
      [
-      "Benefit",
-      "BenefitCategory",
-      "SeniorityLevel"
+      "SeniorityLevel",
+      "PostingSeniority"
+     ]
+    ],
+    [
+     [
+      "od:PostingSalary:JobPostingKey"
      ]
     ],
     [
@@ -249,11 +250,11 @@
       "PostingStatus"
      ],
      [
-      "PostingWorkMode",
-      "WorkMode"
+      "PostingLocation"
      ],
      [
-      "PostingSeniority"
+      "Region",
+      "Location"
      ]
     ]
    ],
@@ -263,6 +264,7 @@
       "ContractType"
      ],
      [
+      "do:PostingSalary:JobPostingKey",
       "PostingSalary",
       "Currency"
      ],
@@ -304,41 +306,7 @@
    [
     [
      [
-      "APIEnvironment"
-     ],
-     [
-      "EnvironmentType"
-     ]
-    ],
-    [
-     [
-      "APIType"
-     ],
-     [
-      "APIVersion"
-     ]
-    ],
-    [
-     [
-      "PlatformAPI",
-      "AuthMethod",
-      "Country"
-     ],
-     [
-      "DataFormat",
-      "APIDirection",
-      "PlatformDomain"
-     ]
-    ],
-    [
-     [
-      "PlatformMarket"
-     ],
-     [
-      "SourcePlatform"
-     ],
-     [
-      "PlatformType"
+      "AgreementStatus"
      ]
     ],
     [
@@ -346,38 +314,90 @@
       "PartnerAgreement"
      ],
      [
-      "PlatformClassification",
-      "AgreementStatus"
+      "PlatformType",
+      "PlatformClassification"
+     ]
+    ],
+    [
+     [
+      "PlatformDomain"
+     ],
+     [
+      "SourcePlatform"
+     ],
+     [
+      "Country"
+     ]
+    ],
+    [
+     [
+      "od:EndpointResponse:DataFormatKey"
+     ],
+     [
+      "APIType"
+     ],
+     [
+      "APIDirection"
+     ],
+     [
+      "PlatformMarket"
+     ]
+    ],
+    [
+     [
+      "DataFormat"
+     ],
+     [
+      "PlatformAPI"
+     ],
+     [
+      "AuthMethod"
+     ]
+    ],
+    [
+     [
+      "EnvironmentType",
+      "APIEnvironment"
+     ],
+     [
+      "APIVersion",
+      "od:APIEndpoint:APIVersionKey"
      ]
     ]
    ],
    [
     [
      [
-      "HTTPMethod"
+      "CanonicalField"
      ]
     ],
     [
      [
-      "EndpointResponse"
-     ],
-     [
-      "APIEndpoint",
       "DataSubject"
-     ]
-    ],
-    [
-     [
-      "EndpointData"
      ],
      [
-      "CanonicalField",
       "FieldMapping"
      ]
     ],
     [
      [
-      "FieldDataType"
+      "APIEndpoint",
+      "HTTPMethod"
+     ],
+     [
+      "EndpointData"
+     ]
+    ],
+    [
+     [
+      "do:APIEndpoint:APIVersionKey"
+     ],
+     [
+      "EndpointResponse"
+     ],
+     [
+      "FieldDataType",
+      "do:EndpointResponse:DataFormatKey"
      ]
     ]
    ]
@@ -400,28 +420,36 @@
    [
     [
      [
-      "ErrorType"
+      "DeliveryMode"
+     ],
+     [
+      "DataDelivery"
+     ],
+     [
+      "DeliveryStatus"
      ]
     ],
     [
      [
       "DeliveryError",
-      "RawRecord"
+      "ErrorType"
      ],
      [
-      "DeliveryStatus",
-      "DataDelivery",
-      "DeliveryMode"
+      "od:EmployerAccountVersion:RawRecordKey",
+      "RawRecord"
      ]
     ]
    ],
    [
     [
      [
-      "AccountType",
       "EmployerAccount",
+      "AccountType"
+     ],
+     [
+      "AccountStatus",
       "EmployerAccountVersion",
-      "AccountStatus"
+      "do:EmployerAccountVersion:RawRecordKey"
      ]
     ]
    ]
@@ -554,76 +582,98 @@
    [
     [
      [
-      "TaskStatus"
+      "JobRunStatus"
      ],
      [
-      "TaskQueueItem"
+      "JobSchedule"
      ],
      [
-      "TaskType"
+      "od:SystemAlert:SystemProgramKey"
      ]
     ],
     [
      [
-      "JobRunStatus",
+      "od:SystemAlert:JobRunKey",
       "JobRun",
-      "JobSchedule"
+      "TaskQueueItem"
      ],
      [
+      "od:AuditEntry:SystemProgramKey",
       "SystemProgram",
+      "od:PromptVersion:SystemProgramKey"
+     ]
+    ],
+    [
+     [
+      "TaskType"
+     ],
+     [
+      "TaskStatus"
+     ],
+     [
       "AIBudget"
+     ],
+     [
+      "od:SystemParameter:SystemProgramKey"
      ]
     ]
    ],
    [
-    [
-     [
-      "ParameterValue"
-     ],
-     [
-      "SystemParameter"
-     ]
-    ],
-    [
-     [
-      "SystemAlert"
-     ]
-    ],
     [
      [
       "SystemAlertType"
      ],
      [
-      "PromptVersion"
+      "SystemAlert",
+      "do:SystemAlert:SystemProgramKey"
+     ],
+     [
+      "do:SystemAlert:JobRunKey"
      ]
     ],
     [
      [
-      "AIUsageLog"
+      "SystemParameter"
      ],
      [
-      "AIResponseCache",
+      "ParameterValue"
+     ]
+    ],
+    [
+     [
+      "do:PromptVersion:SystemProgramKey"
+     ]
+    ],
+    [
+     [
+      "do:SystemParameter:SystemProgramKey",
+      "AIUsageLog",
       "AIModel"
+     ],
+     [
+      "PromptVersion",
+      "AIResponseCache"
      ]
     ],
     [
-     [
-      "AIModelPrice"
-     ],
      [
       "AIProvider"
+     ],
+     [
+      "AIModelPrice"
      ]
     ]
    ],
    [
     [
      [
-      "UserSession"
+      "UserSession",
+      "AuditedObjectType"
      ],
      [
       "AuditActionType",
       "AuditEntry",
-      "AuditedObjectType"
+      "do:AuditEntry:SystemProgramKey"
      ]
     ]
    ]
@@ -654,60 +704,66 @@
    [
     [
      [
-      "SignalSnapshot",
-      "SignalValue"
+      "BadgeViewDaily",
+      "BadgeLevel"
      ]
     ],
     [
      [
-      "BadgeLevel",
-      "BadgeViewDaily"
+      "do:SignalValue:SignalTypeKey",
+      "SignalValue"
+     ],
+     [
+      "SignalSnapshot"
+     ],
+     [
+      "od:TrustScore:SignalSnapshotKey"
      ]
     ]
    ],
    [
     [
      [
-      "PublicReportVersion"
+      "PublicReportVersion",
+      "ReportFigure"
      ],
      [
       "PublicReport",
-      "PublicReportType"
+      "PublicReportType",
+      "MeasureUnit"
      ]
     ],
     [
+     [
+      "od:SignalValue:SignalTypeKey"
+     ],
+     [
+      "SignalType"
+     ],
      [
       "SignalGroup"
-     ],
-     [
-      "ReportFigure"
      ]
     ],
     [
      [
-      "SignalType",
-      "ScoringWeight"
-     ],
-     [
-      "MeasureUnit",
       "ScoreReason"
-     ]
-    ],
-    [
-     [
-      "ScoringMethod",
-      "ScoringMethodType"
      ],
      [
-      "TrustScore"
+      "ScoringWeight",
+      "ScoringMethod"
      ]
     ],
     [
      [
+      "TrustScore",
+      "PublishedScore"
+     ],
+     [
+      "do:TrustScore:SignalSnapshotKey",
       "PublicationStatus"
      ],
      [
-      "PublishedScore"
+      "ScoringMethodType"
      ]
     ]
    ]
@@ -740,25 +796,7 @@
    [
     [
      [
-      "DecisionType"
-     ]
-    ],
-    [
-     [
-      "ModeratorDecision"
-     ],
-     [
-      "SystemUser"
-     ]
-    ],
-    [
-     [
-      "CaseAssignment"
-     ]
-    ],
-    [
-     [
-      "ModerationCase"
+      "AppealAttachment"
      ],
      [
       "EmployerRepresentative"
@@ -767,6 +805,26 @@
     [
      [
       "Appeal"
+     ],
+     [
+      "AppealReason"
+     ],
+     [
+      "od:PrivacyRequestStatusChange:SystemUserKey"
+     ]
+    ],
+    [
+     [
+      "CaseAssignment",
+      "od:UserRole:SystemUserKey"
+     ]
+    ],
+    [
+     [
+      "ModerationCase"
+     ],
+     [
+      "SystemUser"
      ]
     ],
     [
@@ -774,8 +832,12 @@
       "CaseFile"
      ],
      [
-      "AppealReason",
-      "AppealAttachment"
+      "ModeratorDecision"
+     ]
+    ],
+    [
+     [
+      "DecisionType"
      ]
     ]
    ],
@@ -783,27 +845,28 @@
     [
      [
       "PrivacyActionType"
-     ]
-    ],
-    [
-     [
-      "PrivacyAction"
-     ]
-    ],
-    [
-     [
-      "PrivacyRequestScope"
      ],
      [
+      "DataCategory"
+     ]
+    ],
+    [
+     [
+      "PrivacyAction",
+      "PrivacyRequestStatus"
+     ],
+     [
+      "PrivacyRequestScope",
       "PrivacyRequest"
      ]
     ],
     [
      [
-      "DataCategory"
+      "do:PrivacyRequestStatusChange:SystemUserKey"
      ],
      [
-      "PrivacyRequestStatusChange"
+      "PrivacyRequestStatusChange",
+      "do:UserRole:SystemUserKey"
      ],
      [
       "PrivacyRequestType"
@@ -811,10 +874,11 @@
     ],
     [
      [
-      "PrivacyRequestStatus"
-     ],
+      "UserRole"
+     ]
+    ],
+    [
      [
-      "UserRole",
       "Role"
      ]
     ]

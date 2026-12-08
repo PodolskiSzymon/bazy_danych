@@ -147,13 +147,28 @@ class Organizm:
         szac = f'{t["rows_est"]:,}'.replace(",", " ")
         rodzaj = t.get("kind") or ""
         dalej = ""
-        if p is not None:
-            inne = sorted({c for c, _, r, _ in self.edges if r == n and p[c] != p[n]}, key=self.own.index)
-            if inne:
-                dalej = "← wskazują na nią z drugiej strony: " + ", ".join(self.T[c]["sql"] for c in inne)
         return (f'<div class="tb" data-t="{n}"><div class="h">{ESC(t["sql"])}<span>{ESC(rodzaj)}'
                 f'{" · " if rodzaj else ""}{len(self.rows[n])} z ok. {szac} wierszy</span><em>{ESC(dalej)}</em></div>'
                 f'<table><tr>{"".join(head)}</tr>{"".join(body)}</table></div>')
+
+    def znaczniki(self, p, s_):
+        """Ramki „→ tabela na stronie N” / „← tabela ze strony N” dla kluczy obcych między stronami.
+        Zwraca [(id, html, (od, do), klucz_może_być_pusty)]."""
+        out = []
+        for c, col, r, nul in self.edges:
+            if r not in p or p[c] == p[r]:
+                continue
+            if p[c] == s_:
+                tid = f"do:{c}:{col}"
+                html_ = (f'<div class="tb tag" data-t="{tid}"><b>→ {ESC(self.T[r]["sql"])}</b>'
+                         f'<span>na stronie {p[r] + 1} · klucz {ESC(col)}</span></div>')
+                out.append((tid, html_, (c, tid), nul))
+            elif p[r] == s_:
+                tid = f"od:{c}:{col}"
+                html_ = (f'<div class="tb tag" data-t="{tid}"><b>← {ESC(self.T[c]["sql"])}</b>'
+                         f'<span>ze strony {p[c] + 1} · klucz {ESC(col)}</span></div>')
+                out.append((tid, html_, (tid, r), nul))
+        return out
 
     def _cls(self, n, r):
         k = self.find(n, r[0])
@@ -187,6 +202,8 @@ svg.ln { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; z-ind
 .tb .h span { font-weight: normal; font-size: 4.1pt; color: #555; margin-left: 1mm }
 .tb .h em { display: block; font-style: normal; font-weight: bold; font-size: 4.2pt; color: #b33 }
 .tb .h em:empty { display: none }
+.tb.tag { border: .3mm dashed #b33; padding: .5mm 1.1mm; color: #b33; font-size: 4.4pt; line-height: 1.25 }
+.tb.tag b { display: block; font-size: 5.4pt } .tb.tag span { color: #555 }
 .tb table { border-collapse: collapse; width: 100% }
 .tb th, .tb td { border: .1mm solid #ccc; padding: .2mm .45mm; text-align: left; vertical-align: top; max-width: 30mm; overflow-wrap: anywhere }
 .tb th { background: #faf6f6; font-weight: bold; font-size: 4.1pt }
@@ -221,6 +238,9 @@ def zmierz(org, p=None, tylko=None):
     """Rozmiary (mm) tabel organizmu (z opisem kluczy do innych stron, gdy podano podział p)."""
     parts = [org.ramka(n, p=p).replace('class="tb"', f'class="tb" data-id="{n}"', 1)
              for n in org.own if tylko is None or n in tylko]
+    if p is not None:
+        for s_ in sorted(set(p.values())):
+            parts += [h.replace('class="tb tag"', f'class="tb tag" data-id="{tid}"', 1) for tid, h, _, _ in org.znaczniki(p, s_)]
     doc = (f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS} .tb{{position:static;margin:2mm}}</style>'
            f'</head><body>{"".join(parts)}</body></html>')
     path = os.path.join(TMP, f"pomiar_{org.o['id']:02d}.html")
@@ -498,8 +518,9 @@ def uloz(names, size, edges, seed=0, iters=15000, start=None):
 def uloz_strone(names, size, edges, proby=3, iters=15000):
     starty = [start_uklad(names, size, edges)] + [start_kolumny(names, size, edges, k) for k in (2, 3)]
     best = None
+    base = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--ziarno=")), 0)
     for st in starty:
-        for seed in range(proby):
+        for seed in range(base, base + proby):
             b = uloz(names, size, edges, seed=seed, iters=iters, start=[[list(c) for c in r] for r in st])
             if best is None or b[0] < best[0]:
                 best = b
@@ -509,9 +530,11 @@ def uloz_strone(names, size, edges, proby=3, iters=15000):
 
 
 def strona_dane(org, p, s_):
+    """Ramki na stronie (tabele + znaczniki kluczy do drugiej strony) i linie między nimi."""
     on = [n for n in org.own if p[n] == s_]
     edges = [(c, r) for c, _, r, _ in org.edges if c in on and r in p and p[r] == s_]
-    return on, edges
+    tags = org.znaczniki(p, s_)
+    return on + [t[0] for t in tags], edges + [t[2] for t in tags]
 
 
 def zaplanuj(org, sz0, stron=2, kandydatow=8):
@@ -555,14 +578,15 @@ def zaplanuj(org, sz0, stron=2, kandydatow=8):
 
 # ───────────── HTML, rysowanie linii i sprawdzenie w przeglądarce ─────────────
 LEGENDA = ("<b>PK</b> klucz główny · <b>FK</b> klucz obcy (kursywą: co znaczy numer) · <b>U</b> bez powtórzeń · "
-           "<b>?</b> może być puste (–) · <span style=\"color:#b33\">→ ORGnn_Tabela</span> klucz do innego organizmu "
-           "albo na drugą stronę · łapka przy tabeli „wiele”, kreska przy „jeden”, linia przerywana – klucz może być pusty")
+           "<b>?</b> może być puste (–) · <span style=\"color:#b33\">→ ORGnn_Tabela</span> w nagłówku kolumny: klucz do "
+           "innego organizmu · czerwona przerywana ramka: klucz do tabeli z drugiej strony · łapka przy tabeli „wiele”, kreska przy „jeden”, linia przerywana – klucz może być pusty")
 
 
 def strona_html(org, p, sz, s_, rows, stron):
     o = org.o
     on = [n for n in org.own if p[n] == s_]
-    pos, _ = pozycje(rows, {n: sz[n] for n in on})
+    names, _ = strona_dane(org, p, s_)
+    pos, _ = pozycje(rows, {n: sz[n] for n in names})
     korzenie = sorted({k for n in on for r in org.rows[n] for k in [org.find(n, r[0])] if k})
     kol = " ".join(f'<span class="sw k{(k - 1) % len(KOLORY)}"></span>{ESC(org.nazwa_korzenia(k))}' for k in korzenie)
     co = "platforma" if org.root == "SourcePlatform" else "firma"
@@ -571,7 +595,12 @@ def strona_html(org, p, sz, s_, rows, stron):
         x, y, w, h = pos[n]
         boxes.append(org.ramka(n, p=p).replace('class="tb"', f'class="tb" style="left:{x:.2f}mm;top:{y:.2f}mm;'
                                                               f'width:{w:.2f}mm"', 1))
+    tags = org.znaczniki(p, s_)
+    for tid, h, _, _ in tags:
+        x, y, w, _ = pos[tid]
+        boxes.append(h.replace('class="tb tag"', f'class="tb tag" style="left:{x:.2f}mm;top:{y:.2f}mm;width:{w:.2f}mm"', 1))
     edges = [[c, r, nul] for c, _, r, nul in org.edges if c in on and r in p and p[r] == s_]
+    edges += [[a, b, nul] for _, _, (a, b), nul in tags]
     return (f'<section class="page" data-edges=\'{json.dumps(edges)}\'><svg class="ln"></svg><header>'
             f'<div class="t">Organizm {o["id"]} · strona {s_ + 1} z {stron} · {ESC(o["title"])}</div>'
             f'<div class="s">{ESC(o["short"])}</div>'
@@ -621,11 +650,11 @@ def main():
     plany = json.load(open(plan_path)) if os.path.exists(plan_path) else {}
     wszystkie = []
     for o in g.ORGANIZMY:
-        if "--plan" in sys.argv and o["id"] not in wanted:
+        if ("--plan" in sys.argv or "--znaczniki" in sys.argv) and o["id"] not in wanted:
             continue
         org = Organizm(o, tables)
         key = str(o["id"])
-        if o["id"] in wanted or key not in plany:
+        if "--znaczniki" not in sys.argv and (o["id"] in wanted or key not in plany):
             sz0 = zmierz(org)
             stron = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--stron=")), 2)
             (bad, cut), p, sz, strony = zaplanuj(org, sz0, stron=stron)
@@ -641,7 +670,30 @@ def main():
                 with open(plan_path, "w") as f:
                     json.dump(zapisane, f, ensure_ascii=False, indent=1)
             os.remove(plan_path + ".lock") if os.path.exists(plan_path + ".lock") else None
-        if "--plan" in sys.argv:
+        elif "--znaczniki" in sys.argv:
+            p = plany[key]["p"]
+            sz = zmierz(org, p)
+            stron = len(plany[key]["rows"])
+            nowe = []
+            for s_ in range(stron):
+                if not org.znaczniki(p, s_):
+                    nowe.append(plany[key]["rows"][s_])
+                    continue
+                names, edges = strona_dane(org, p, s_)
+                b = uloz_strone(names, sz, edges)
+                if b[2][0] + b[2][1]:
+                    b = min(b, uloz_strone(names, sz, edges, proby=8, iters=40000), key=lambda x: x[0])
+                print(f"  organizm {o['id']} strona {s_ + 1}: {b[2]}", flush=True)
+                nowe.append(b[1])
+            plany[key]["rows"] = nowe
+            import fcntl
+            with open(plan_path + ".lock", "w") as lk:
+                fcntl.flock(lk, fcntl.LOCK_EX)
+                zapisane = json.load(open(plan_path)) if os.path.exists(plan_path) else {}
+                zapisane[key] = plany[key]
+                with open(plan_path, "w") as f:
+                    json.dump(zapisane, f, ensure_ascii=False, indent=1)
+        if "--plan" in sys.argv or "--znaczniki" in sys.argv:
             continue
         p, rows = plany[key]["p"], plany[key]["rows"]
         sz = zmierz(org, p)
@@ -653,7 +705,7 @@ def main():
         cut = sorted({f"{c}.{col} → {r}" for c, col, r, _ in org.edges if r in p and p[c] != p[r]})
         print(f"organizm {o['id']}: {len(rows)} strony, kluczy między stronami {len(cut)} {cut}",
               "OK" if not rep else rep, flush=True)
-    if "--plan" in sys.argv:
+    if "--plan" in sys.argv or "--znaczniki" in sys.argv:
         return
     rep = renderuj(dokument(wszystkie, "Organizmy 1–10 – ściągawki"), "wszystkie_organizmy_A4")
     print("wszystkie:", "OK" if not rep else rep)
