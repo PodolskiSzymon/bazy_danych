@@ -518,8 +518,9 @@ def uloz(names, size, edges, seed=0, iters=15000, start=None):
 def uloz_strone(names, size, edges, proby=3, iters=15000):
     starty = [start_uklad(names, size, edges)] + [start_kolumny(names, size, edges, k) for k in (2, 3)]
     best = None
+    base = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--ziarno=")), 0)
     for st in starty:
-        for seed in range(proby):
+        for seed in range(base, base + proby):
             b = uloz(names, size, edges, seed=seed, iters=iters, start=[[list(c) for c in r] for r in st])
             if best is None or b[0] < best[0]:
                 best = b
