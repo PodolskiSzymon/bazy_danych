@@ -1,66 +1,98 @@
 {
  "6": {
   "p": {
-   "CandidatePseudonym": 1,
+   "CandidatePseudonym": 0,
    "Application": 1,
    "Consent": 0,
    "ApplicationStatusChange": 1,
    "ApplicationStatus": 1,
    "ConsentTextVersion": 0,
    "ConsentType": 0,
-   "ReportOutcome": 1,
-   "RecruitmentReport": 1,
+   "ReportOutcome": 2,
+   "RecruitmentReport": 2,
    "Reminder": 1,
-   "RecruitmentStage": 1,
-   "ReportChannel": 1,
+   "RecruitmentStage": 2,
+   "ReportChannel": 2,
    "ReminderStatus": 1
   },
   "rows": [
    [
     [
      [
-      "ConsentType",
+      "Consent"
+     ],
+     [
       "ConsentTextVersion",
-      "Consent",
-      "do:Consent:CandidatePseudonymKey"
+      "ConsentType"
+     ]
+    ],
+    [
+     [
+      "od:Application:CandidatePseudonymKey"
+     ],
+     [
+      "CandidatePseudonym",
+      "od:RecruitmentReport:CandidatePseudonymKey"
+     ],
+     [
+      "ext:CandidatePseudonym:SourcePlatform"
      ]
     ]
    ],
    [
     [
      [
-      "ApplicationStatusChange"
-     ],
-     [
-      "ApplicationStatus",
-      "ReportChannel",
-      "ext:CandidatePseudonym:SourcePlatform"
-     ],
-     [
-      "ReportOutcome",
-      "RecruitmentStage"
+      "ApplicationStatus"
      ]
     ],
     [
      [
-      "od:Consent:CandidatePseudonymKey",
-      "CandidatePseudonym",
+      "ApplicationStatusChange"
+     ]
+    ],
+    [
+     [
+      "ext:Application:DataDelivery",
+      "do:Application:CandidatePseudonymKey"
+     ],
+     [
       "Application"
      ],
      [
-      "RecruitmentReport"
+      "ext:Application:JobPosting"
      ]
     ],
     [
      [
-      "ext:Application:DataDelivery"
-     ],
-     [
-      "ext:Application:JobPosting",
-      "ReminderStatus"
-     ],
-     [
       "Reminder"
+     ]
+    ],
+    [
+     [
+      "od:RecruitmentReport:ReminderKey"
+     ],
+     [
+      "ReminderStatus"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "do:RecruitmentReport:ReminderKey"
+     ],
+     [
+      "do:RecruitmentReport:CandidatePseudonymKey"
+     ]
+    ],
+    [
+     [
+      "ReportOutcome",
+      "RecruitmentStage",
+      "ReportChannel"
+     ],
+     [
+      "RecruitmentReport"
      ],
      [
       "ext:RecruitmentReport:JobPosting"
@@ -935,34 +967,41 @@
     [
      [
       "AppealAttachment"
-     ],
-     [
-      "EmployerRepresentative"
      ]
     ],
     [
      [
+      "ext:Appeal:PublishedScore",
+      "ext:EmployerRepresentative:Employer"
+     ],
+     [
       "Appeal"
      ],
      [
-      "AppealReason"
-     ],
-     [
+      "AppealReason",
       "od:PrivacyRequestStatusChange:SystemUserKey"
      ]
     ],
     [
      [
-      "CaseAssignment",
-      "od:UserRole:SystemUserKey"
+      "EmployerRepresentative",
+      "od:UserRole:SystemUserKey",
+      "ModeratorDecision"
+     ],
+     [
+      "SystemUser",
+      "CaseAssignment"
      ]
     ],
     [
      [
+      "DecisionType"
+     ],
+     [
       "ModerationCase"
      ],
      [
-      "SystemUser"
+      "ext:ModerationCase:AbuseAlert"
      ]
     ],
     [
@@ -970,41 +1009,42 @@
       "CaseFile"
      ],
      [
-      "ModeratorDecision"
-     ]
-    ],
-    [
+      "ext:ModerationCase:PublishedScore"
+     ],
      [
-      "DecisionType"
+      "ext:ModerationCase:RecruitmentReport"
      ]
     ]
    ],
    [
     [
      [
-      "PrivacyActionType"
-     ],
-     [
-      "DataCategory"
+      "ext:PrivacyAction:TaskQueueItem"
      ]
     ],
     [
      [
-      "PrivacyAction",
-      "PrivacyRequestStatus"
+      "PrivacyAction"
      ],
      [
-      "PrivacyRequestScope",
+      "DataCategory",
+      "PrivacyRequestScope"
+     ]
+    ],
+    [
+     [
+      "PrivacyActionType"
+     ],
+     [
+      "ext:PrivacyRequest:CandidatePseudonym"
+     ],
+     [
       "PrivacyRequest"
      ]
     ],
     [
      [
-      "do:PrivacyRequestStatusChange:SystemUserKey"
-     ],
-     [
-      "PrivacyRequestStatusChange",
-      "do:UserRole:SystemUserKey"
+      "PrivacyRequestStatusChange"
      ],
      [
       "PrivacyRequestType"
@@ -1012,12 +1052,19 @@
     ],
     [
      [
-      "UserRole"
+      "do:PrivacyRequestStatusChange:SystemUserKey",
+      "do:UserRole:SystemUserKey"
+     ],
+     [
+      "PrivacyRequestStatus"
+     ],
+     [
+      "Role"
      ]
     ],
     [
      [
-      "Role"
+      "UserRole"
      ]
     ]
    ]
