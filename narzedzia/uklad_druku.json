@@ -648,98 +648,111 @@
    [
     [
      [
-      "JobRunStatus"
-     ],
-     [
-      "JobSchedule"
-     ],
-     [
-      "od:SystemAlert:SystemProgramKey"
-     ]
-    ],
-    [
-     [
-      "od:SystemAlert:JobRunKey",
-      "JobRun",
-      "TaskQueueItem"
-     ],
-     [
-      "od:AuditEntry:SystemProgramKey",
-      "SystemProgram",
       "od:PromptVersion:SystemProgramKey"
-     ]
-    ],
-    [
-     [
-      "TaskType"
-     ],
-     [
-      "TaskStatus"
      ],
      [
       "AIBudget"
      ],
      [
+      "od:AuditEntry:SystemProgramKey"
+     ],
+     [
+      "TaskStatus"
+     ]
+    ],
+    [
+     [
+      "ext:AIBudget:Currency",
+      "od:SystemAlert:SystemProgramKey"
+     ],
+     [
       "od:SystemParameter:SystemProgramKey"
+     ],
+     [
+      "TaskType"
+     ]
+    ],
+    [
+     [
+      "SystemProgram",
+      "JobSchedule"
+     ],
+     [
+      "TaskQueueItem",
+      "JobRun",
+      "od:SystemAlert:JobRunKey"
+     ]
+    ],
+    [
+     [
+      "JobRunStatus"
      ]
     ]
    ],
    [
     [
-     [
-      "SystemAlertType"
-     ],
-     [
-      "SystemAlert",
-      "do:SystemAlert:SystemProgramKey"
-     ],
-     [
-      "do:SystemAlert:JobRunKey"
-     ]
-    ],
-    [
-     [
-      "SystemParameter"
-     ],
-     [
-      "ParameterValue"
-     ]
-    ],
-    [
-     [
-      "do:PromptVersion:SystemProgramKey"
-     ]
-    ],
-    [
-     [
-      "do:SystemParameter:SystemProgramKey",
-      "AIUsageLog",
-      "AIModel"
-     ],
-     [
-      "PromptVersion",
-      "AIResponseCache"
-     ]
-    ],
-    [
-     [
-      "AIProvider"
-     ],
      [
       "AIModelPrice"
      ]
+    ],
+    [
+     [
+      "ext:AIModelPrice:Currency",
+      "AIProvider"
+     ],
+     [
+      "do:SystemAlert:SystemProgramKey",
+      "do:SystemAlert:JobRunKey",
+      "ext:SystemAlert:SystemUser"
+     ],
+     [
+      "SystemAlert"
+     ]
+    ],
+    [
+     [
+      "ext:AIUsageLog:Currency"
+     ],
+     [
+      "AIModel"
+     ],
+     [
+      "SystemAlertType"
+     ]
+    ],
+    [
+     [
+      "AIUsageLog",
+      "do:SystemParameter:SystemProgramKey",
+      "SystemParameter",
+      "ext:SystemParameter:MeasureUnit",
+      "ext:ParameterValue:SystemUser"
+     ],
+     [
+      "AIResponseCache",
+      "PromptVersion",
+      "do:PromptVersion:SystemProgramKey",
+      "ParameterValue"
+     ]
     ]
    ],
    [
     [
      [
-      "UserSession",
-      "AuditedObjectType"
+      "ext:UserSession:SystemUser",
+      "UserSession"
+     ]
+    ],
+    [
+     [
+      "do:AuditEntry:SystemProgramKey"
      ],
      [
-      "AuditActionType",
       "AuditEntry",
-      "do:AuditEntry:SystemProgramKey"
+      "AuditActionType"
+     ],
+     [
+      "AuditedObjectType"
      ]
     ]
    ]
