@@ -19,29 +19,51 @@
    [
     [
      [
-      "do:Consent:CandidatePseudonymKey",
-      "Consent",
+      "ConsentType",
       "ConsentTextVersion",
-      "ConsentType"
+      "Consent",
+      "do:Consent:CandidatePseudonymKey"
      ]
     ]
    ],
    [
     [
      [
-      "ApplicationStatusChange",
-      "Application",
-      "CandidatePseudonym",
-      "od:Consent:CandidatePseudonymKey",
-      "ReportOutcome",
-      "RecruitmentStage"
+      "ApplicationStatusChange"
      ],
      [
       "ApplicationStatus",
-      "ReminderStatus",
-      "Reminder",
-      "RecruitmentReport",
-      "ReportChannel"
+      "ReportChannel",
+      "ext:CandidatePseudonym:SourcePlatform"
+     ],
+     [
+      "ReportOutcome",
+      "RecruitmentStage"
+     ]
+    ],
+    [
+     [
+      "od:Consent:CandidatePseudonymKey",
+      "CandidatePseudonym",
+      "Application"
+     ],
+     [
+      "RecruitmentReport"
+     ]
+    ],
+    [
+     [
+      "ext:Application:DataDelivery"
+     ],
+     [
+      "ext:Application:JobPosting",
+      "ReminderStatus"
+     ],
+     [
+      "Reminder"
+     ],
+     [
+      "ext:RecruitmentReport:JobPosting"
      ]
     ]
    ]
@@ -67,45 +89,68 @@
    [
     [
      [
-      "ReportDevice",
-      "DeviceFingerprint"
+      "ext:ReportVerdict:RecruitmentReport"
+     ]
+    ],
+    [
+     [
+      "VerdictDecision",
+      "ReportVerdict"
      ],
      [
-      "VerdictRuleSet",
-      "ReportVerdict",
-      "VerdictDecision"
+      "ext:ReportDevice:RecruitmentReport",
+      "ReportDevice",
+      "DeviceFingerprint"
+     ]
+    ],
+    [
+     [
+      "ext:ReportVerdict:SystemUser"
+     ],
+     [
+      "VerdictRuleSet"
      ]
     ]
    ],
    [
     [
      [
-      "CheckType"
+      "ext:AlertReport:RecruitmentReport"
      ]
     ],
     [
      [
+      "AlertReport"
+     ],
+     [
+      "ext:AlertStatusChange:SystemUser",
+      "AlertStatusChange"
+     ]
+    ],
+    [
+     [
+      "AbuseAlert"
+     ],
+     [
+      "ext:AbuseAlert:Employer"
+     ],
+     [
+      "AlertStatus"
+     ]
+    ],
+    [
+     [
+      "AlertType",
+      "CheckType"
+     ],
+     [
+      "ext:ReportCheck:RecruitmentReport",
       "ReportCheck"
      ]
     ],
     [
      [
-      "AlertStatusChange"
-     ],
-     [
       "CheckResult"
-     ]
-    ],
-    [
-     [
-      "AlertStatus"
-     ],
-     [
-      "AbuseAlert",
-      "AlertType"
-     ],
-     [
-      "AlertReport"
      ]
     ]
    ]
