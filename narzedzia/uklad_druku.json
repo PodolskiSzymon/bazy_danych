@@ -135,15 +135,15 @@
    [
     [
      [
-      "IdentifierType"
+      "PublicRegistry"
      ]
     ],
     [
      [
-      "PublicRegistry",
       "RegistryCheck"
      ],
      [
+      "IdentifierType",
       "EmployerIdentifier"
      ]
     ],
@@ -153,11 +153,14 @@
      ],
      [
       "Employer"
+     ],
+     [
+      "ext:Employer:Country",
+      "od:AccountEmployerLink:EmployerKey"
      ]
     ],
     [
      [
-      "od:AccountEmployerLink:EmployerKey",
       "LegalForm"
      ],
      [
@@ -167,9 +170,13 @@
     [
      [
       "EmployerPKD"
+     ]
+    ],
+    [
+     [
+      "PKDClassification"
      ],
      [
-      "PKDClassification",
       "PKDCode"
      ]
     ]
@@ -178,12 +185,30 @@
     [
      [
       "LinkChangeType",
-      "do:AccountEmployerLink:EmployerKey",
-      "AccountEmployerLink",
-      "MatchMethod"
+      "LinkChange"
+     ]
+    ],
+    [
+     [
+      "ext:LinkChange:SystemUser"
      ],
      [
-      "LinkChange",
+      "AccountEmployerLink"
+     ],
+     [
+      "do:AccountEmployerLink:EmployerKey"
+     ]
+    ],
+    [
+     [
+      "ext:AccountEmployerLink:EmployerAccount"
+     ],
+     [
+      "MatchMethod"
+     ]
+    ],
+    [
+     [
       "LinkEvidence",
       "EvidenceType"
      ]
@@ -214,18 +239,47 @@
    [
     [
      [
-      "WorkMode"
+      "SeniorityLevel"
      ],
      [
-      "BenefitCategory"
+      "PostingStatus"
+     ],
+     [
+      "ext:JobPosting:EmployerAccount"
+     ],
+     [
+      "ext:JobPosting:RawRecord"
      ]
     ],
     [
      [
+      "PostingSeniority",
       "PostingWorkMode"
      ],
      [
+      "JobPosting"
+     ],
+     [
+      "od:PostingSalary:JobPostingKey"
+     ]
+    ],
+    [
+     [
+      "WorkMode"
+     ],
+     [
+      "PostingLocation"
+     ],
+     [
       "PostingBenefit"
+     ]
+    ],
+    [
+     [
+      "Region"
+     ],
+     [
+      "Location"
      ],
      [
       "Benefit"
@@ -233,43 +287,28 @@
     ],
     [
      [
-      "JobPosting"
+      "ext:Region:Country"
      ],
      [
-      "SeniorityLevel",
-      "PostingSeniority"
-     ]
-    ],
-    [
-     [
-      "od:PostingSalary:JobPostingKey"
-     ]
-    ],
-    [
-     [
-      "PostingStatus"
+      "ext:Location:Country"
      ],
      [
-      "PostingLocation"
-     ],
-     [
-      "Region",
-      "Location"
+      "BenefitCategory"
      ]
     ]
    ],
    [
     [
      [
-      "ContractType"
+      "Currency"
      ],
      [
       "do:PostingSalary:JobPostingKey",
       "PostingSalary",
-      "Currency"
+      "SalaryPeriod"
      ],
      [
-      "SalaryPeriod"
+      "ContractType"
      ]
     ]
    ]
@@ -306,41 +345,25 @@
    [
     [
      [
-      "AgreementStatus"
-     ]
-    ],
-    [
-     [
-      "PartnerAgreement"
+      "PartnerAgreement",
+      "AgreementStatus",
+      "PlatformMarket"
      ],
      [
-      "PlatformType",
-      "PlatformClassification"
-     ]
-    ],
-    [
-     [
-      "PlatformDomain"
-     ],
-     [
+      "PlatformDomain",
       "SourcePlatform"
-     ],
+     ]
+    ],
+    [
      [
       "Country"
-     ]
-    ],
-    [
+     ],
      [
       "od:EndpointResponse:DataFormatKey"
      ],
      [
-      "APIType"
-     ],
-     [
-      "APIDirection"
-     ],
-     [
-      "PlatformMarket"
+      "PlatformClassification",
+      "PlatformType"
      ]
     ],
     [
@@ -348,19 +371,31 @@
       "DataFormat"
      ],
      [
-      "PlatformAPI"
+      "AuthMethod"
      ],
      [
-      "AuthMethod"
+      "EnvironmentType"
      ]
     ],
     [
      [
-      "EnvironmentType",
-      "APIEnvironment"
+      "PlatformAPI"
      ],
      [
-      "APIVersion",
+      "APIEnvironment"
+     ]
+    ],
+    [
+     [
+      "APIType"
+     ],
+     [
+      "APIDirection"
+     ],
+     [
+      "APIVersion"
+     ],
+     [
       "od:APIEndpoint:APIVersionKey"
      ]
     ]
@@ -368,36 +403,30 @@
    [
     [
      [
-      "CanonicalField"
-     ]
-    ],
-    [
-     [
+      "FieldDataType",
+      "FieldMapping",
+      "CanonicalField",
       "DataSubject"
      ],
      [
-      "FieldMapping"
+      "EndpointData",
+      "EndpointResponse"
      ]
     ],
     [
      [
-      "APIEndpoint",
+      "APIEndpoint"
+     ],
+     [
+      "do:EndpointResponse:DataFormatKey"
+     ]
+    ],
+    [
+     [
       "HTTPMethod"
      ],
      [
-      "EndpointData"
-     ]
-    ],
-    [
-     [
       "do:APIEndpoint:APIVersionKey"
-     ],
-     [
-      "EndpointResponse"
-     ],
-     [
-      "FieldDataType",
-      "do:EndpointResponse:DataFormatKey"
      ]
     ]
    ]
@@ -495,70 +524,96 @@
    [
     [
      [
-      "PostingEventType"
-     ],
-     [
-      "PostingResponsibility"
-     ],
-     [
-      "RequirementLevel"
-     ]
-    ],
-    [
-     [
-      "PostingEvent"
-     ],
-     [
-      "ExtractionMethod",
-      "PostingRequirement"
-     ]
-    ],
-    [
-     [
-      "EventSource"
+      "SkillSynonym",
+      "ext:PostingRequirement:JobPosting"
      ],
      [
       "Skill"
      ],
      [
-      "ProficiencyLevel",
       "SkillCategory"
      ]
     ],
     [
      [
-      "SkillSynonym"
+      "PostingRequirement"
+     ],
+     [
+      "ProficiencyLevel",
+      "ExtractionMethod",
+      "PostingResponsibility"
+     ]
+    ],
+    [
+     [
+      "RequirementLevel",
+      "EventSource",
+      "PostingEventType"
+     ],
+     [
+      "PostingEvent"
+     ],
+     [
+      "ext:PostingResponsibility:JobPosting",
+      "ext:PostingEvent:JobPosting",
+      "ext:PostingEvent:DataDelivery",
+      "ext:PostingEvent:SystemUser"
      ]
     ]
    ],
    [
     [
      [
-      "PostingVersion"
+      "ext:BoilerplatePattern:Employer"
      ],
      [
-      "BoilerplateType",
-      "BoilerplatePattern",
+      "BoilerplateType"
+     ],
+     [
       "VersionBoilerplate"
-     ]
-    ],
-    [
-     [
-      "SimilarityType",
-      "SimilarityPair"
      ],
      [
-      "SimilarityMethod",
-      "SimilarityMethodVersion"
+      "ext:PostingVersion:JobPosting"
      ]
     ],
     [
      [
-      "PostingFamily",
+      "BoilerplatePattern",
+      "FamilyMember"
+     ],
+     [
+      "PostingVersion"
+     ]
+    ],
+    [
+     [
+      "ext:FamilyMember:JobPosting"
+     ],
+     [
+      "PostingFamily"
+     ],
+     [
+      "ext:PostingFamily:Employer"
+     ]
+    ],
+    [
+     [
       "FamilyLifecycle"
      ],
      [
-      "FamilyMember"
+      "SimilarityType",
+      "SimilarityPair"
+     ]
+    ],
+    [
+     [
+      "SimilarityMethod"
+     ],
+     [
+      "SimilarityMethodVersion"
+     ],
+     [
+      "ext:SimilarityPair:JobPosting"
      ]
     ]
    ]

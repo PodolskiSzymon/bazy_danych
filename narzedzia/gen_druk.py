@@ -232,6 +232,7 @@ header { position: absolute; left: 5mm; top: 4mm; right: 5mm; border-bottom: .3m
 header .t { font-size: 9pt; font-weight: bold } header .s { font-size: 6pt; color: #444; margin-top: .4mm }
 header .lg { font-size: 4.8pt; color: #333; margin-top: .5mm; line-height: 1.45 }
 .sw { display: inline-block; width: 3mm; height: 2mm; border: .1mm solid #777; vertical-align: middle; margin: 0 .6mm 0 1.6mm }
+footer { position: absolute; left: 5mm; right: 5mm; top: 292.6mm; font-size: 4.6pt; color: #333; white-space: nowrap; overflow: hidden }
 .og { display: inline-block; color: #fff; font-weight: bold; padding: 0 .8mm; margin-left: .8mm; border-radius: .4mm }
 svg.ln { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; z-index: 0 }
 .tb { position: absolute; z-index: 1; background: #fff; border: .25mm solid #b33; font-size: 4.3pt; line-height: 1.16;
@@ -627,9 +628,9 @@ def zaplanuj(org, sz0, stron=2, kandydatow=8):
 
 
 # ───────────── HTML, rysowanie linii i sprawdzenie w przeglądarce ─────────────
-LEGENDA = ("<b>PK</b> klucz główny · <b>FK</b> klucz obcy (kursywą: co znaczy numer) · <b>U</b> bez powtórzeń · "
-           "<b>?</b> może być puste (–) · ramka z pełnym nagłówkiem w innym kolorze: tabela z innego organizmu "
-           "(kolumna z kluczem do niej ma nagłówek w tym samym kolorze) · przerywana ramka: tabela z drugiej strony · łapka przy tabeli „wiele”, kreska przy „jeden”, linia przerywana – klucz może być pusty")
+LEGENDA = ("<b>PK</b> klucz główny · <b>FK</b> klucz obcy (kursywą: co znaczy) · <b>U</b> bez powtórzeń · <b>?</b> może "
+           "być puste · ramka w kolorze innego organizmu = tabela z tamtego organizmu · przerywana ramka = tabela z drugiej "
+           "strony · łapka = „wiele”, kreska = „jeden”, linia przerywana = klucz może być pusty")
 
 
 def strona_html(org, p, sz, s_, rows, stron):
@@ -656,14 +657,14 @@ def strona_html(org, p, sz, s_, rows, stron):
     edges = [[c, r, nul, k] for c, _, r, nul in org.edges if c in on and r in p and p[r] == s_]
     edges += [[a, b, nul, k] for _, _, (a, b), nul in tags]
     edges += [[a, b, nul, kol_] for _, _, (a, b), nul, kol_ in ext]
+    stopka = ("Kolory organizmów: " + "".join(
+        f'<span class="og" style="background:{ORG_KOLOR[x["id"]]}">{x["id"]}</span> {ESC(x["title"].split(":")[0].split(",")[0])}'
+        for x in g.ORGANIZMY))
     return (f'<section class="page" data-edges=\'{json.dumps(edges)}\'><svg class="ln"></svg><header>'
             f'<div class="t">Organizm {o["id"]} · strona {s_ + 1} z {stron} · {ESC(o["title"])}</div>'
             f'<div class="s">{ESC(o["short"])}</div>'
             f'<div class="lg">{LEGENDA}{" · kolor wiersza – " + co + ", której dotyczy: " + kol if kol else ""}</div>'
-            f'<div class="lg">Kolor organizmu (nagłówek tabeli, linie): '
-            + "".join(f'<span class="og" style="background:{ORG_KOLOR[x["id"]]}">{x["id"]}</span> {ESC(x["title"].split(":")[0].split(",")[0])}'
-                      for x in g.ORGANIZMY) + '</div>'
-            f'</header>{"".join(boxes)}</section>')
+            f'</header>{"".join(boxes)}<footer>{stopka}</footer></section>')
 
 
 DRAW_JS = open(os.path.join(HERE, "gen_druk_rysuj.js"), encoding="utf-8").read() if os.path.exists(

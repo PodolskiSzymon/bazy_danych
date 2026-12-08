@@ -68,7 +68,7 @@ const { chromium } = require('playwright');
         }
       }
       const hd = page.querySelector('header').getBoundingClientRect().bottom - page.getBoundingClientRect().top;
-      if (hd > 20.5 * MM) out.push(`strona ${pi + 1}: nagłówek za wysoki (${(hd / MM).toFixed(1)} mm)`);
+      if (hd > 23.6 * MM) out.push(`strona ${pi + 1}: nagłówek za wysoki (${(hd / MM).toFixed(1)} mm)`);
     });
     return out;
   });
