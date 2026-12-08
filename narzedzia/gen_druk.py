@@ -46,7 +46,7 @@ PAGE_W, PAGE_H = 210, 297
 X0, X1 = 5, 205          # obszar na tabele
 Y0, Y1 = 24, 292
 GAP_X, GAP_Y = 5, 7      # najmniejsze odstępy między tabelami
-MAX_W = 118              # najszersza tabela (mm)
+MAX_W = 97               # najszersza tabela (mm) – dwie mieszczą się obok siebie
 PAD = 1.2                # linia nie może przejść bliżej niż tyle od obcej tabeli
 
 KOLORY = ["#dbe8fb", "#fde4c8", "#d9f2df", "#f6d9ec", "#e6defa", "#fff3b8", "#d4f0f3", "#f3e0d2"]
@@ -180,7 +180,7 @@ header .lg { font-size: 4.8pt; color: #333; margin-top: .5mm; line-height: 1.45 
 .sw { display: inline-block; width: 3mm; height: 2mm; border: .1mm solid #999; vertical-align: middle; margin: 0 .6mm 0 1.6mm }
 svg.ln { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; z-index: 0 }
 .tb { position: absolute; z-index: 1; background: #fff; border: .25mm solid #b33; font-size: 4.3pt; line-height: 1.16;
-      width: max-content; max-width: 118mm }
+      width: max-content; max-width: 97mm }
 .tb.stub { border: .25mm dashed #888; background: #f6f6f6 }
 .tb.stub .h { background: #e9e9e9; border-bottom-color: #888 }
 .tb .h { background: #f3d9d9; font-weight: bold; font-size: 5.6pt; padding: .35mm .7mm; border-bottom: .25mm solid #b33; white-space: nowrap }
@@ -188,7 +188,7 @@ svg.ln { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; z-ind
 .tb .h em { display: block; font-style: normal; font-weight: bold; font-size: 4.2pt; color: #b33 }
 .tb .h em:empty { display: none }
 .tb table { border-collapse: collapse; width: 100% }
-.tb th, .tb td { border: .1mm solid #ccc; padding: .2mm .45mm; text-align: left; vertical-align: top; max-width: 34mm; overflow-wrap: anywhere }
+.tb th, .tb td { border: .1mm solid #ccc; padding: .2mm .45mm; text-align: left; vertical-align: top; max-width: 30mm; overflow-wrap: anywhere }
 .tb th { background: #faf6f6; font-weight: bold; font-size: 4.1pt }
 .tb th b { color: #b33; margin-right: .4mm }
 .tb th span { display: block; font-weight: normal; color: #777; font-size: 3.7pt }
@@ -272,6 +272,38 @@ def podzialy(org, sz, stron):
             key = tuple(q[n] for n in own)
             cut, fill = fill_cut(q)
             found[key] = (cut, max(fill) / cap, q)
+    # podziały przez „mosty”: usunięcie połączenia jednej pary tabel rozcina organizm na dwie części
+    if stron == 2:
+        pary = {tuple(sorted((c, r))) for c, _, r, _ in org.edges if r in area}
+        for u, v in pary:
+            sasiedzi = {n: set() for n in own}
+            for c, _, r, _ in org.edges:
+                if r in area and tuple(sorted((c, r))) != (u, v):
+                    sasiedzi[c].add(r)
+                    sasiedzi[r].add(c)
+            comp, stos = {u}, [u]
+            while stos:
+                for m in sasiedzi[stos.pop()]:
+                    if m not in comp:
+                        comp.add(m)
+                        stos.append(m)
+            if v in comp:
+                continue
+            rest = set(own) - comp
+            # reszta musi być spójna z v (inaczej to więcej niż dwie części)
+            r2, stos = {v}, [v]
+            while stos:
+                for m in sasiedzi[stos.pop()]:
+                    if m not in r2:
+                        r2.add(m)
+                        stos.append(m)
+            if r2 != rest:
+                continue
+            first = comp if min(own.index(n) for n in comp) < min(own.index(n) for n in rest) else rest
+            q = {n: 0 if n in first else 1 for n in own}
+            cut, fill = fill_cut(q)
+            if max(fill) / cap < 0.95:
+                found[tuple(q[n] for n in own)] = (cut, max(fill) / cap, q)
     return [v[2] for v in sorted(found.values(), key=lambda v: (v[0], v[1]))]
 
 
@@ -470,13 +502,15 @@ def zaplanuj(org, sz0, stron=2, kandydatow=8):
         for s_ in range(stron):
             on, edges = strona_dane(org, p, s_)
             strony.append((on, edges, uloz_strone(on, sz, edges)))
-        bad = sum(st[2][2][0] * 100 + st[2][2][1] * 10 + st[2][2][2] for st in strony)
         cut = sum(1 for c, _, r, _ in org.edges if r in p and p[c] != p[r])
+        # kolizje (wystaje, linia przez tabelę) wykluczają układ; skrzyżowanie dwóch linii kosztuje mniej niż klucz więcej
+        kolizje = sum(st[2][2][0] + st[2][2][1] for st in strony)
+        bad = (1000 + kolizje * 100 if kolizje else 0) + cut * 2 + sum(st[2][2][2] for st in strony)
         print(f"  organizm {org.o['id']}: {cut} kluczy między stronami → (wystaje mm, linie przez tabele, "
               f"skrzyżowania linii) {[st[2][2] for st in strony]}", flush=True)
         if best is None or (bad, cut) < best[0]:
             best = ((bad, cut), p, sz, strony)
-        if bad == 0:
+        if not kolizje and sum(st[2][2][2] for st in strony) == 0:
             break
     return best
 
