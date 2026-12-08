@@ -539,10 +539,10 @@ INSERT INTO ORG10_AuditActionType (AuditActionTypeKey, AuditActionTypeName) VALU
 INSERT INTO ORG10_AuditActionType (AuditActionTypeKey, AuditActionTypeName) VALUES (4, 'Usunięcie lub anonimizacja');
 INSERT INTO ORG10_AuditActionType (AuditActionTypeKey, AuditActionTypeName) VALUES (5, 'Eksport danych');
 INSERT INTO ORG10_AuditActionType (AuditActionTypeKey, AuditActionTypeName) VALUES (6, 'Zmiana uprawnień');
-INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (1, 'Publikacja wyniku firmy', 'ORG18_PublishedScore');
-INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (2, 'Ocena zgłoszenia', 'ORG15_ReportVerdict');
-INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (3, 'Decyzja moderatora', 'ORG20_ModeratorDecision');
-INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (4, 'Wniosek RODO', 'ORG21_PrivacyRequest');
-INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (5, 'Wartość parametru', 'ORG23_ParameterValue');
-INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (6, 'Konto użytkownika', 'ORG19_SystemUser');
+INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (1, 'Publikacja wyniku firmy', 'ORG08_PublishedScore');
+INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (2, 'Ocena zgłoszenia', 'ORG07_ReportVerdict');
+INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (3, 'Decyzja moderatora', 'ORG09_ModeratorDecision');
+INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (4, 'Wniosek RODO', 'ORG09_PrivacyRequest');
+INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (5, 'Wartość parametru', 'ORG10_ParameterValue');
+INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (6, 'Konto użytkownika', 'ORG09_SystemUser');
 COMMIT;

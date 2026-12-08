@@ -604,6 +604,13 @@ def check_desc(tables, warnings):
         words([d["skrot"]] + [x for pair in d["decyzje"] for x in pair] + d["luki"], f"organizm {o['id']}")
     check_examples(tables, warnings, known)
     check_flow(tables, warnings, known)
+    # nazwy tabel z przedrostkiem w danych startowych (np. słownik AuditedObjectType) muszą pasować do numeru organizmu
+    for t in tables.values():
+        for r in t["rows"] or []:
+            for v in r if isinstance(r, tuple) else (r,):
+                for m in re.finditer(r"\bORG(\d\d)_(\w+)", str(v)):
+                    if m.group(2) not in tables or tables[m.group(2)]["sql"] != m.group(0):
+                        warnings.append(f"{t['name']}: wartość {m.group(0)} nie pasuje do nazwy tabeli w bazie")
 
 
 # ───────────── przykład na danych przy każdej tabeli (przyklady.py) ─────────────

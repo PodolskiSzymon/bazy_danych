@@ -1,0 +1,67 @@
+// Rysuje linie kluczy obcych na stronach ściągawek, sprawdza kolizje i zapisuje PDF (używa go narzedzia/gen_druk.py).
+// node gen_druk_rysuj.js plik.html plik.pdf [prefiks_png]
+const { chromium } = require('playwright');
+(async () => {
+  const [src, pdf, png] = process.argv.slice(2);
+  const b = await chromium.launch();
+  const pg = await b.newPage({ deviceScaleFactor: 2 });
+  await pg.goto('file://' + src);
+  const rep = await pg.evaluate(() => {
+    const MM = 96 / 25.4, out = [];
+    const rect = (el, page) => { const r = el.getBoundingClientRect(), q = page.getBoundingClientRect();
+      return { x: r.left - q.left, y: r.top - q.top, w: r.width, h: r.height }; };
+    const clip = (cx, cy, b, dx, dy) => { const tx = dx ? (b.w / 2) / Math.abs(dx) : 1e9, ty = dy ? (b.h / 2) / Math.abs(dy) : 1e9;
+      const t = Math.min(tx, ty); return [cx + dx * t, cy + dy * t]; };
+    const hits = (p, q, b, pad) => {
+      const x0 = b.x - pad, y0 = b.y - pad, x1 = b.x + b.w + pad, y1 = b.y + b.h + pad;
+      let t0 = 0, t1 = 1; const dx = q[0] - p[0], dy = q[1] - p[1];
+      for (const [pp, qq] of [[-dx, p[0] - x0], [dx, x1 - p[0]], [-dy, p[1] - y0], [dy, y1 - p[1]]]) {
+        if (pp === 0) { if (qq < 0) return false; }
+        else { const r = qq / pp; if (pp < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r); if (t0 > t1) return false; }
+      }
+      return true;
+    };
+    document.querySelectorAll('.page').forEach((page, pi) => {
+      const svg = page.querySelector('svg.ln'), ns = 'http://www.w3.org/2000/svg';
+      const add = (d, sw, dash) => { const e = document.createElementNS(ns, 'path'); e.setAttribute('d', d);
+        e.setAttribute('stroke', '#b33'); e.setAttribute('stroke-width', sw); e.setAttribute('fill', 'none');
+        if (dash) e.setAttribute('stroke-dasharray', '3 2'); svg.appendChild(e); };
+      const boxes = {}; page.querySelectorAll('.tb').forEach(el => boxes[el.dataset.t] = rect(el, page));
+      const seen = {};
+      for (const [c, r, nul] of JSON.parse(page.dataset.edges)) {
+        const a = boxes[c], bb = boxes[r];
+        const k = [c, r].sort().join('|'); const i = seen[k] = (seen[k] ?? -1) + 1;
+        let acx = a.x + a.w / 2, acy = a.y + a.h / 2, bcx = bb.x + bb.w / 2, bcy = bb.y + bb.h / 2;
+        const dx = bcx - acx, dy = bcy - acy, ln = Math.hypot(dx, dy), ux = dx / ln, uy = dy / ln, nx = -uy, ny = ux;
+        const off = i * 2.6 * MM;
+        acx += nx * off; acy += ny * off; bcx += nx * off; bcy += ny * off;
+        const p = clip(acx, acy, a, ux, uy), q = clip(bcx, bcy, bb, -ux, -uy);
+        for (const [n, box] of Object.entries(boxes))
+          if (n !== c && n !== r && hits(p, q, box, 0.8 * MM)) out.push(`strona ${pi + 1}: linia ${c} -> ${r} przez ${n}`);
+        add(`M${p[0]} ${p[1]}L${q[0]} ${q[1]}`, 0.7, nul);
+        const f = [p[0] + ux * 8, p[1] + uy * 8];   // kurza łapka przy tabeli z wieloma wierszami
+        add(`M${f[0]} ${f[1]}L${p[0] + nx * 4.5} ${p[1] + ny * 4.5}M${f[0]} ${f[1]}L${p[0]} ${p[1]}` +
+            `M${f[0]} ${f[1]}L${p[0] - nx * 4.5} ${p[1] - ny * 4.5}`, 1.1, false);
+        const t = [q[0] - ux * 5.5, q[1] - uy * 5.5];  // kreska przy tabeli z jednym wierszem
+        add(`M${t[0] + nx * 4.5} ${t[1] + ny * 4.5}L${t[0] - nx * 4.5} ${t[1] - ny * 4.5}`, 1.1, false);
+      }
+      const els = Object.entries(boxes);
+      for (let i = 0; i < els.length; i++) {
+        const [n, r] = els[i];
+        if (r.y + r.h > 293 * MM || r.x + r.w > 206 * MM || r.y < 19.5 * MM) out.push(`strona ${pi + 1}: ${n} poza obszarem`);
+        for (let j = i + 1; j < els.length; j++) {
+          const [m, s] = els[j];
+          if (r.x < s.x + s.w + MM && s.x < r.x + r.w + MM && r.y < s.y + s.h + MM && s.y < r.y + r.h + MM)
+            out.push(`strona ${pi + 1}: ${n} nachodzi na ${m}`);
+        }
+      }
+      const hd = page.querySelector('header').getBoundingClientRect().bottom - page.getBoundingClientRect().top;
+      if (hd > 20.5 * MM) out.push(`strona ${pi + 1}: nagłówek za wysoki (${(hd / MM).toFixed(1)} mm)`);
+    });
+    return out;
+  });
+  console.log(JSON.stringify(rep));
+  await pg.pdf({ path: pdf, format: 'A4', printBackground: true, margin: { top: 0, bottom: 0, left: 0, right: 0 } });
+  if (png) { const ps = await pg.$$('.page'); for (let i = 0; i < ps.length; i++) await ps[i].screenshot({ path: `${png}_${i + 1}.png` }); }
+  await b.close();
+})();
