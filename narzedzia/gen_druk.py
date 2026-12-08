@@ -492,12 +492,12 @@ def uloz(names, size, edges, seed=0, iters=15000, start=None):
     return best
 
 
-def uloz_strone(names, size, edges, proby=3):
+def uloz_strone(names, size, edges, proby=3, iters=15000):
     starty = [start_uklad(names, size, edges)] + [start_kolumny(names, size, edges, k) for k in (2, 3)]
     best = None
     for st in starty:
         for seed in range(proby):
-            b = uloz(names, size, edges, seed=seed, start=[[list(c) for c in r] for r in st])
+            b = uloz(names, size, edges, seed=seed, iters=iters, start=[[list(c) for c in r] for r in st])
             if best is None or b[0] < best[0]:
                 best = b
             if best[2] == (0, 0, 0):
@@ -530,6 +530,23 @@ def zaplanuj(org, sz0, stron=2, kandydatow=8):
             best = ((bad, cut), p, sz, strony)
         if not kolizje and sum(st[2][2][2] for st in strony) == 0:
             break
+    if best[0][0] >= 1000:
+        # mało brakuje? dokładniejsze szukanie dla najlepszego podziału, zanim przejdziemy na więcej stron
+        p, sz = best[1], best[2]
+        strony = []
+        for s_ in range(stron):
+            on, edges = strona_dane(org, p, s_)
+            st = best[3][s_]
+            if st[2][2][0] + st[2][2][1] == 0:
+                strony.append(st)
+            else:
+                strony.append((on, edges, uloz_strone(on, sz, edges, proby=8, iters=40000)))
+        kolizje = sum(st[2][2][0] + st[2][2][1] for st in strony)
+        cut = best[0][1]
+        bad = (1000 + kolizje * 100 if kolizje else 0) + cut * 2 + sum(st[2][2][2] for st in strony)
+        print(f"  organizm {org.o['id']}: dokładniej → {[st[2][2] for st in strony]}", flush=True)
+        if bad < best[0][0]:
+            best = ((bad, cut), p, sz, strony)
     return best
 
 

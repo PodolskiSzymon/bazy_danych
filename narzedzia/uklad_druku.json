@@ -272,5 +272,257 @@
     ]
    ]
   ]
+ },
+ "1": {
+  "p": {
+   "PlatformType": 0,
+   "PlatformClassification": 0,
+   "SourcePlatform": 0,
+   "PlatformDomain": 0,
+   "PlatformMarket": 0,
+   "PartnerAgreement": 0,
+   "AgreementStatus": 0,
+   "Country": 0,
+   "APIType": 0,
+   "DataFormat": 0,
+   "AuthMethod": 0,
+   "PlatformAPI": 0,
+   "APIDirection": 0,
+   "APIVersion": 0,
+   "EnvironmentType": 0,
+   "APIEnvironment": 0,
+   "HTTPMethod": 1,
+   "DataSubject": 1,
+   "APIEndpoint": 1,
+   "EndpointResponse": 1,
+   "FieldDataType": 1,
+   "EndpointData": 1,
+   "CanonicalField": 1,
+   "FieldMapping": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "APIEnvironment"
+     ],
+     [
+      "EnvironmentType"
+     ]
+    ],
+    [
+     [
+      "APIType"
+     ],
+     [
+      "APIVersion"
+     ]
+    ],
+    [
+     [
+      "PlatformAPI",
+      "AuthMethod",
+      "Country"
+     ],
+     [
+      "DataFormat",
+      "APIDirection",
+      "PlatformDomain"
+     ]
+    ],
+    [
+     [
+      "PlatformMarket"
+     ],
+     [
+      "SourcePlatform"
+     ],
+     [
+      "PlatformType"
+     ]
+    ],
+    [
+     [
+      "PartnerAgreement"
+     ],
+     [
+      "PlatformClassification",
+      "AgreementStatus"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "HTTPMethod"
+     ]
+    ],
+    [
+     [
+      "EndpointResponse"
+     ],
+     [
+      "APIEndpoint",
+      "DataSubject"
+     ]
+    ],
+    [
+     [
+      "EndpointData"
+     ],
+     [
+      "CanonicalField",
+      "FieldMapping"
+     ]
+    ],
+    [
+     [
+      "FieldDataType"
+     ]
+    ]
+   ]
+  ]
+ },
+ "2": {
+  "p": {
+   "DeliveryMode": 0,
+   "DeliveryStatus": 0,
+   "DataDelivery": 0,
+   "RawRecord": 0,
+   "DeliveryError": 0,
+   "ErrorType": 0,
+   "AccountType": 1,
+   "AccountStatus": 1,
+   "EmployerAccount": 1,
+   "EmployerAccountVersion": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "ErrorType"
+     ]
+    ],
+    [
+     [
+      "DeliveryError",
+      "RawRecord"
+     ],
+     [
+      "DeliveryStatus",
+      "DataDelivery",
+      "DeliveryMode"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "AccountType",
+      "EmployerAccount",
+      "EmployerAccountVersion",
+      "AccountStatus"
+     ]
+    ]
+   ]
+  ]
+ },
+ "5": {
+  "p": {
+   "RequirementLevel": 0,
+   "PostingResponsibility": 0,
+   "ProficiencyLevel": 0,
+   "PostingRequirement": 0,
+   "ExtractionMethod": 0,
+   "SkillCategory": 0,
+   "Skill": 0,
+   "SkillSynonym": 0,
+   "EventSource": 0,
+   "PostingEventType": 0,
+   "PostingEvent": 0,
+   "PostingVersion": 1,
+   "BoilerplatePattern": 1,
+   "VersionBoilerplate": 1,
+   "BoilerplateType": 1,
+   "SimilarityType": 1,
+   "SimilarityMethod": 1,
+   "SimilarityMethodVersion": 1,
+   "SimilarityPair": 1,
+   "FamilyMember": 1,
+   "PostingFamily": 1,
+   "FamilyLifecycle": 1
+  },
+  "rows": [
+   [
+    [
+     [
+      "PostingEventType"
+     ],
+     [
+      "PostingResponsibility"
+     ],
+     [
+      "RequirementLevel"
+     ]
+    ],
+    [
+     [
+      "PostingEvent"
+     ],
+     [
+      "ExtractionMethod",
+      "PostingRequirement"
+     ]
+    ],
+    [
+     [
+      "EventSource"
+     ],
+     [
+      "Skill"
+     ],
+     [
+      "ProficiencyLevel",
+      "SkillCategory"
+     ]
+    ],
+    [
+     [
+      "SkillSynonym"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "PostingVersion"
+     ],
+     [
+      "BoilerplateType",
+      "BoilerplatePattern",
+      "VersionBoilerplate"
+     ]
+    ],
+    [
+     [
+      "SimilarityType",
+      "SimilarityPair"
+     ],
+     [
+      "SimilarityMethod",
+      "SimilarityMethodVersion"
+     ]
+    ],
+    [
+     [
+      "PostingFamily",
+      "FamilyLifecycle"
+     ],
+     [
+      "FamilyMember"
+     ]
+    ]
+   ]
+  ]
  }
 }
