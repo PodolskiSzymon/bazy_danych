@@ -359,14 +359,17 @@ def pozycje(rows, size):
         free_h = W - sum(ws)
         over += max(0.0, GAP_X * (len(r) - 1) - free_h)
         gap_h = free_h / (len(r) + 1)
-        x = X0 + max(gap_h, 0)
+        if gap_h >= GAP_X or len(r) == 1:
+            x, between = X0 + max(gap_h, 0), gap_h
+        else:                     # ciasno: bez marginesów po bokach, cały zapas między ramkami
+            x, between = X0, free_h / (len(r) - 1)
         for col, (w, _) in zip(r, cw):
             yy = y
             for n in col:
                 bw, bh = size[n]
                 pos[n] = (x + (w - bw) / 2, yy, bw, bh)
                 yy += bh + GAP_STOS
-            x += w + max(gap_h, GAP_X if len(r) > 1 else 0)
+            x += w + between
         y += h + gap_v
     over += max(0.0, y - gap_v - Y1)
     return pos, over
@@ -624,7 +627,8 @@ def main():
         key = str(o["id"])
         if o["id"] in wanted or key not in plany:
             sz0 = zmierz(org)
-            (bad, cut), p, sz, strony = zaplanuj(org, sz0)
+            stron = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--stron=")), 2)
+            (bad, cut), p, sz, strony = zaplanuj(org, sz0, stron=stron)
             if bad >= 1000:  # na 2 stronach się nie mieści bez kolizji – 3 strony (2 kartki)
                 print(f"  organizm {o['id']}: 2 strony za mało – układam na 3", flush=True)
                 (bad, cut), p, sz, strony = zaplanuj(org, sz0, stron=3)

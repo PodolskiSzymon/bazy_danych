@@ -524,5 +524,109 @@
     ]
    ]
   ]
+ },
+ "10": {
+  "p": {
+   "SystemProgram": 0,
+   "SystemParameter": 1,
+   "ParameterValue": 1,
+   "JobSchedule": 0,
+   "JobRunStatus": 0,
+   "JobRun": 0,
+   "TaskType": 0,
+   "TaskStatus": 0,
+   "TaskQueueItem": 0,
+   "SystemAlertType": 1,
+   "SystemAlert": 1,
+   "AIProvider": 1,
+   "AIModel": 1,
+   "AIModelPrice": 1,
+   "PromptVersion": 1,
+   "AIResponseCache": 1,
+   "AIUsageLog": 1,
+   "AIBudget": 0,
+   "AuditActionType": 2,
+   "AuditedObjectType": 2,
+   "UserSession": 2,
+   "AuditEntry": 2
+  },
+  "rows": [
+   [
+    [
+     [
+      "TaskStatus"
+     ],
+     [
+      "TaskQueueItem"
+     ],
+     [
+      "TaskType"
+     ]
+    ],
+    [
+     [
+      "JobRunStatus",
+      "JobRun",
+      "JobSchedule"
+     ],
+     [
+      "SystemProgram",
+      "AIBudget"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "ParameterValue"
+     ],
+     [
+      "SystemParameter"
+     ]
+    ],
+    [
+     [
+      "SystemAlert"
+     ]
+    ],
+    [
+     [
+      "SystemAlertType"
+     ],
+     [
+      "PromptVersion"
+     ]
+    ],
+    [
+     [
+      "AIUsageLog"
+     ],
+     [
+      "AIResponseCache",
+      "AIModel"
+     ]
+    ],
+    [
+     [
+      "AIModelPrice"
+     ],
+     [
+      "AIProvider"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "UserSession"
+     ],
+     [
+      "AuditActionType",
+      "AuditEntry",
+      "AuditedObjectType"
+     ]
+    ]
+   ]
+  ]
  }
 }
