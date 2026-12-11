@@ -221,7 +221,7 @@ ORDER BY c.TrustScoreValue DESC NULLS LAST, c.DisplayName;
 | Firma | Trust Score | Odznaka | Pewność | Status w rejestrze | Platformy | Aplikacje | Odpowiedzi % | Cisza | Zatrudnienia |
 |---|---|---|---|---|---|---|---|---|---|
 | DataNest S.A. | 88 | Wysokie zaufanie | 0,76 | Aktywna | 2 | 380 | 76,3 | 46 | 11 |
-| Przykład Logistyka sp. z o.o. | 41 | Średnie zaufanie | 0,7 | W likwidacji | 1 | 410 | 50 | 139 | 2 |
+| Przykład Logistyka sp. z o.o. | 41 | Średnie zaufanie | 0,70 | W likwidacji | 1 | 410 | 50 | 139 | 2 |
 | Gmina Przykładowo | — | Za mało danych | — | Aktywna | 1 | 0 | — | 0 | 0 |
 | Kadry Przykład sp. z o.o. | — | Za mało danych | 0,32 | Aktywna | 2 | 100 | 85 | 12 | 2 |
 | Nordlicht Logistik GmbH | — | Za mało danych | — | Aktywna | 1 | 0 | — | 0 | 0 |
@@ -247,7 +247,8 @@ ORDER BY c.TrustScoreValue DESC NULLS LAST, c.DisplayName;
 | 5 | Odsetek ogłoszeń z widełkami | Ogłoszenia z kwotą od–do przez wszystkie ogłoszenia firmy z ostatnich 12 miesięcy, razy 100 | `wartość` | 0,1 |
 | 6 | Wiek firmy w rejestrze | Dni od wpisu do rejestru do dnia liczenia | `wartość / 3650 × 100` | 0,1 |
 
-Przykład: Przykład Logistyka, 1 grudnia 2026 – wynik 41, pewność 0,7:
+Przykład: Przykład Logistyka, 1 grudnia 2026 – wynik 41, pewność
+0,70:
 
 | Sygnał | Wartość | Na podstawie | Punkty | Waga | Punkty × waga |
 |---|---|---|---|---|---|
@@ -278,7 +279,7 @@ ORDER BY ts.TrustScoreKey;
 
 | TS | Firma | Metoda | Zapisany wynik | Policzony w SQL | Sygnały | Pewność |
 |---|---|---|---|---|---|---|
-| 1 | Przykład Logistyka sp. z o.o. | 1 | 41 | 41 | 6 | 0,7 |
+| 1 | Przykład Logistyka sp. z o.o. | 1 | 41 | 41 | 6 | 0,70 |
 | 2 | Kadry Przykład sp. z o.o. | 1 | 78 | 78 | 5 | 0,32 |
 | 3 | DataNest S.A. | 1 | 88 | 88 | 6 | 0,76 |
 | 4 | Piekarnia Kłos s.c. | 1 | 100 | 100 | 4 | 0,14 |

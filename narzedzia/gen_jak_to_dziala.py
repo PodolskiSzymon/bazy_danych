@@ -529,11 +529,12 @@ def co_o_firmie_html():
     numery = ", ".join(f'{ESC(nazwa("IdentifierType", r["IdentifierTypeKey"]))} {ESC(r["IdentifierValue"])}'
                        for r in ident)
     forma = nazwa("LegalForm", e["LegalFormKey"])
+    forma = forma[:1].lower() + forma[1:]
     return (f'<p>Tabela firm to {chip("Employer")}. Jeden wiersz to jedna prawdziwa firma (podmiot z rejestru), bez '
             f'względu na to, ile ma kont na platformach. Wokół niej są tabele z tym, co o firmie wiemy:</p>'
             f'<ul class="tight">{lista}</ul>'
             f'<p>Przykład: <b>{ESC(e["OfficialName"])}</b> – {ESC(forma)}, status w rejestrze '
-            f'„{ESC(nazwa("EmployerStatus", e["EmployerStatusKey"]))}”, wpis z {ESC(e["RegistrationDate"])}; numery: '
+            f'„{ESC(nazwa("EmployerStatus", e["EmployerStatusKey"]))}”, wpis z {ESC(data_pl(e["RegistrationDate"]))}; numery: '
             f'{numery}.</p>')
 
 
@@ -1313,7 +1314,7 @@ table.matrix td { white-space: nowrap; }
   white-space: nowrap; margin: 1px 0; }
 .chip:hover { background: var(--soft); }
 /* karta nakładki */
-.mocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 18px; margin: 12px 0; }
+.mocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 18px; margin: 12px 0; }
 .ov { border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
   box-shadow: 0 6px 24px rgba(20, 30, 50, .10); overflow: hidden; font-size: 14px; }
 .ov sup { color: var(--accent); font-weight: 700; margin-left: 2px; }
@@ -1346,7 +1347,8 @@ pre.sql { background: var(--code-bg); border: 1px solid var(--line); border-radi
 pre.sql code { background: none; padding: 0; font-size: inherit; }
 .res-h { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
 /* Trust Score */
-.steps5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 10px 0 6px; }
+.steps5 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 10px;
+  margin: 10px 0 6px; }
 .steps5 > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--soft); }
 .steps5 > div > b:first-child { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
   background: var(--accent); color: #fff; font-family: var(--font-display); }
@@ -1373,8 +1375,9 @@ ol.steps { padding-left: 22px; }
 ol.steps > li { margin: 12px 0 16px; }
 ol.steps > li > p { margin: 0 0 6px; }
 .links { margin: 0 0 6px; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
-.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
-.cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; margin: 10px 0; }
+.rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 10px; }
+.cards2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 10px;
+  margin: 10px 0; }
 .row-card { border: 1px solid var(--line); border-top: 4px solid var(--org); border-radius: 8px; background: var(--surface);
   font-size: 12.5px; overflow: hidden; }
 .rc-h { padding: 6px 9px; background: var(--soft); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
@@ -1391,6 +1394,7 @@ ol.steps > li > p { margin: 0 0 6px; }
 .kv.fk .v { font-family: var(--font-mono); font-size: 12px; }
 footer { color: var(--muted); font-size: 13px; padding: 20px 16px 40px; text-align: center; }
 @media (max-width: 640px) {
+  .topbar { position: static; }
   .sec { padding: 14px 14px 18px; border-radius: 10px; }
   .kv { grid-template-columns: 1fr; gap: 0; }
 }
@@ -1632,10 +1636,8 @@ def markdown():
     sygn = md_tabela(["Nr", "Sygnał", "Jak liczymy", "Punkty", "Waga"],
                      [[k, st[k]["SignalTypeName"], st[k]["SignalDescription"], f"`{st[k]['PointsFormula']}`",
                        liczba(ts.WAGI[k])] for k in sorted(st)])
-    wyniki = md_tabela(["TS", "Firma", "Metoda", "Wynik", "Pewność", "Aplikacje", "Ogłoszenia", "Sygnały"],
-                       [[r[0], r[1], r[2], r[3], liczba(r[6]), "", "", r[5]] for r in sprawdz_wynik()])
     wyniki = md_tabela(["TS", "Firma", "Metoda", "Zapisany wynik", "Policzony w SQL", "Sygnały", "Pewność"],
-                       [[r[0], r[1], r[2], r[3], r[4], r[5], liczba(r[6])] for r in sprawdz_wynik()])
+                       [[r[0], r[1], r[2], r[3], r[4], r[5], liczba(r[6], 2)] for r in sprawdz_wynik()])
     scen = []
     for i, s in enumerate(SCENARIUSZE, 1):
         scen.append(f"### 4.{i}. {s['tytul']}\n\n{re.sub(r'<[^>]+>', '', s['wstep'])}\n")
@@ -1647,7 +1649,7 @@ def markdown():
         scen.append("")
     karty = md_tabela(["Firma", "Trust Score", "Odznaka", "Pewność", "Status w rejestrze", "Platformy",
                        "Aplikacje", "Odpowiedzi %", "Cisza", "Zatrudnienia"],
-                      [[w[0], w[1] if w[1] is not None else "—", w[2], liczba(w[3]), w[4], w[5], w[6],
+                      [[w[0], w[1] if w[1] is not None else "—", w[2], liczba(w[3], 2), w[4], w[5], w[6],
                         liczba(w[7]), w[8], w[9]] for w in wynik_karty()])
     plat = md_tabela(["Firma", "Konta na platformach"], wynik_platformy())
     return f"""# Jak działa baza – od strony użytkownika nakładki
@@ -1694,7 +1696,8 @@ Karta firmy to jeden wiersz tabeli zbiorczej `ORG08_EmployerScoreCard` (przelicz
 
 {sygn}
 
-Przykład: Przykład Logistyka, 1 grudnia 2026 – wynik {wynik_}, pewność {liczba(wiersz("TrustScore", 1)["ScoreConfidence"])}:
+Przykład: Przykład Logistyka, 1 grudnia 2026 – wynik {wynik_}, pewność
+{liczba(wiersz("TrustScore", 1)["ScoreConfidence"], 2)}:
 
 {przyklad}
 

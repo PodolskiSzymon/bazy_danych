@@ -113,42 +113,41 @@
    [
     [
      [
+      "ext:ReportVerdict:AppUser",
+      "ReportVerdict",
       "ext:ReportVerdict:RecruitmentReport"
-     ]
-    ],
-    [
-     [
-      "VerdictDecision",
-      "ReportVerdict"
      ],
      [
-      "ext:ReportDevice:RecruitmentReport",
+      "DeviceFingerprint",
       "ReportDevice",
-      "DeviceFingerprint"
+      "ext:ReportDevice:RecruitmentReport",
+      "VerdictRuleSet"
      ]
     ],
     [
      [
-      "ext:ReportVerdict:SystemUser"
-     ],
-     [
-      "VerdictRuleSet"
+      "VerdictDecision"
      ]
     ]
    ],
    [
     [
      [
-      "ext:AlertReport:RecruitmentReport"
+      "ext:ReportCheck:RecruitmentReport"
+     ],
+     [
+      "ReportCheck"
+     ],
+     [
+      "CheckResult"
      ]
     ],
     [
      [
-      "AlertReport"
+      "ext:AbuseAlert:Employer"
      ],
      [
-      "ext:AlertStatusChange:SystemUser",
-      "AlertStatusChange"
+      "CheckType"
      ]
     ],
     [
@@ -156,25 +155,26 @@
       "AbuseAlert"
      ],
      [
-      "ext:AbuseAlert:Employer"
+      "AlertType"
+     ],
+     [
+      "ext:AlertStatusChange:AppUser"
+     ]
+    ],
+    [
+     [
+      "AlertReport"
+     ],
+     [
+      "AlertStatusChange"
+     ]
+    ],
+    [
+     [
+      "ext:AlertReport:RecruitmentReport"
      ],
      [
       "AlertStatus"
-     ]
-    ],
-    [
-     [
-      "AlertType",
-      "CheckType"
-     ],
-     [
-      "ext:ReportCheck:RecruitmentReport",
-      "ReportCheck"
-     ]
-    ],
-    [
-     [
-      "CheckResult"
      ]
     ]
    ]
@@ -253,27 +253,29 @@
    [
     [
      [
-      "LinkChangeType",
+      "LinkChangeType"
+     ],
+     [
+      "ext:LinkChange:AppUser",
       "LinkChange"
      ]
     ],
     [
-     [
-      "ext:LinkChange:SystemUser"
-     ],
-     [
-      "AccountEmployerLink"
-     ],
      [
       "do:AccountEmployerLink:EmployerKey"
      ]
     ],
     [
      [
-      "ext:AccountEmployerLink:EmployerAccount"
-     ],
+      "AccountEmployerLink"
+     ]
+    ],
+    [
      [
       "MatchMethod"
+     ],
+     [
+      "ext:AccountEmployerLink:EmployerAccount"
      ]
     ],
     [
@@ -472,30 +474,32 @@
    [
     [
      [
-      "FieldDataType",
+      "FieldDataType"
+     ]
+    ],
+    [
+     [
+      "EndpointData"
+     ],
+     [
       "FieldMapping",
-      "CanonicalField",
+      "CanonicalField"
+     ]
+    ],
+    [
+     [
       "DataSubject"
-     ],
-     [
-      "EndpointData",
-      "EndpointResponse"
      ]
     ],
     [
      [
-      "APIEndpoint"
-     ],
-     [
-      "do:EndpointResponse:DataFormatKey"
-     ]
-    ],
-    [
-     [
+      "EndpointResponse",
+      "do:EndpointResponse:DataFormatKey",
       "HTTPMethod"
      ],
      [
-      "do:APIEndpoint:APIVersionKey"
+      "do:APIEndpoint:APIVersionKey",
+      "APIEndpoint"
      ]
     ]
    ]
@@ -547,17 +551,22 @@
    [
     [
      [
-      "do:EmployerAccountVersion:RawRecordKey"
+      "ext:EmployerAccount:Employer"
+     ],
+     [
+      "EmployerAccount"
+     ],
+     [
+      "ext:EmployerAccount:SourcePlatform",
+      "AccountType"
      ]
     ],
     [
      [
-      "ext:EmployerAccount:SourcePlatform",
-      "EmployerAccount",
-      "AccountType"
+      "EmployerAccountVersion",
+      "do:EmployerAccountVersion:RawRecordKey"
      ],
      [
-      "EmployerAccountVersion",
       "AccountStatus"
      ]
     ]
@@ -593,65 +602,75 @@
    [
     [
      [
-      "SkillSynonym",
-      "ext:PostingRequirement:JobPosting"
-     ],
-     [
-      "Skill"
+      "SkillSynonym"
      ],
      [
       "SkillCategory"
-     ]
-    ],
-    [
-     [
-      "PostingRequirement"
      ],
      [
-      "ProficiencyLevel",
-      "ExtractionMethod",
-      "PostingResponsibility"
+      "ProficiencyLevel"
      ]
     ],
     [
      [
+      "Skill",
+      "ext:PostingRequirement:JobPosting",
       "RequirementLevel",
-      "EventSource",
+      "PostingEvent",
+      "ext:PostingEvent:DataDelivery"
+     ],
+     [
+      "PostingRequirement",
+      "ExtractionMethod",
+      "PostingResponsibility",
+      "EventSource"
+     ]
+    ],
+    [
+     [
+      "ext:PostingEvent:JobPosting"
+     ],
+     [
+      "ext:PostingEvent:AppUser"
+     ],
+     [
       "PostingEventType"
      ],
      [
-      "PostingEvent"
-     ],
-     [
-      "ext:PostingResponsibility:JobPosting",
-      "ext:PostingEvent:JobPosting",
-      "ext:PostingEvent:DataDelivery",
-      "ext:PostingEvent:SystemUser"
+      "ext:PostingResponsibility:JobPosting"
      ]
     ]
    ],
    [
     [
      [
-      "ext:BoilerplatePattern:Employer"
+      "ext:SimilarityPair:JobPosting"
+     ],
+     [
+      "SimilarityMethodVersion"
+     ],
+     [
+      "SimilarityMethod"
+     ]
+    ],
+    [
+     [
+      "SimilarityPair"
+     ],
+     [
+      "ext:BoilerplatePattern:Employer",
+      "BoilerplatePattern"
+     ]
+    ],
+    [
+     [
+      "SimilarityType"
      ],
      [
       "BoilerplateType"
      ],
      [
       "VersionBoilerplate"
-     ],
-     [
-      "ext:PostingVersion:JobPosting"
-     ]
-    ],
-    [
-     [
-      "BoilerplatePattern",
-      "FamilyMember"
-     ],
-     [
-      "PostingVersion"
      ]
     ],
     [
@@ -659,30 +678,24 @@
       "ext:FamilyMember:JobPosting"
      ],
      [
+      "ext:PostingVersion:JobPosting"
+     ]
+    ],
+    [
+     [
+      "FamilyMember",
       "PostingFamily"
      ],
      [
-      "ext:PostingFamily:Employer"
+      "PostingVersion"
      ]
     ],
     [
+     [
+      "ext:PostingFamily:Employer"
+     ],
      [
       "FamilyLifecycle"
-     ],
-     [
-      "SimilarityType",
-      "SimilarityPair"
-     ]
-    ],
-    [
-     [
-      "SimilarityMethod"
-     ],
-     [
-      "SimilarityMethodVersion"
-     ],
-     [
-      "ext:SimilarityPair:JobPosting"
      ]
     ]
    ]
@@ -699,129 +712,145 @@
    "TaskType": 0,
    "TaskStatus": 0,
    "TaskQueueItem": 0,
-   "SystemAlertType": 1,
-   "SystemAlert": 1,
-   "AIProvider": 1,
-   "AIModel": 1,
-   "AIModelPrice": 1,
-   "PromptVersion": 1,
-   "AIResponseCache": 1,
-   "AIUsageLog": 1,
+   "SystemAlertType": 2,
+   "SystemAlert": 2,
+   "AIProvider": 2,
+   "AIModel": 2,
+   "AIModelPrice": 2,
+   "PromptVersion": 2,
+   "AIResponseCache": 2,
+   "AIUsageLog": 2,
    "AIBudget": 0,
-   "AuditActionType": 2,
-   "AuditedObjectType": 2,
-   "UserSession": 2,
-   "AuditEntry": 2
+   "AuditActionType": 1,
+   "AuditedObjectType": 1,
+   "AuditEntry": 1
   },
   "rows": [
    [
     [
      [
-      "od:PromptVersion:SystemProgramKey"
-     ],
-     [
-      "AIBudget"
-     ],
-     [
-      "od:AuditEntry:SystemProgramKey"
-     ],
-     [
-      "TaskStatus"
-     ]
-    ],
-    [
-     [
-      "ext:AIBudget:Currency",
-      "od:SystemAlert:SystemProgramKey"
-     ],
-     [
-      "od:SystemParameter:SystemProgramKey"
-     ],
-     [
-      "TaskType"
-     ]
-    ],
-    [
-     [
-      "SystemProgram",
-      "JobSchedule"
-     ],
-     [
-      "TaskQueueItem",
-      "JobRun",
       "od:SystemAlert:JobRunKey"
      ]
     ],
     [
      [
-      "JobRunStatus"
+      "TaskQueueItem",
+      "SystemProgram"
+     ],
+     [
+      "TaskType",
+      "TaskStatus",
+      "JobRunStatus",
+      "JobRun",
+      "JobSchedule",
+      "AIBudget"
+     ]
+    ],
+    [
+     [
+      "od:SystemAlert:SystemProgramKey"
+     ],
+     [
+      "od:PromptVersion:SystemProgramKey"
+     ],
+     [
+      "od:SystemParameter:SystemProgramKey"
+     ],
+     [
+      "od:AuditEntry:SystemProgramKey"
+     ],
+     [
+      "ext:AIBudget:Currency"
      ]
     ]
    ],
    [
     [
      [
-      "AIModelPrice"
+      "ext:SystemParameter:MeasureUnit"
+     ],
+     [
+      "do:SystemParameter:SystemProgramKey"
      ]
     ],
     [
      [
-      "ext:AIModelPrice:Currency",
-      "AIProvider"
-     ],
-     [
-      "do:SystemAlert:SystemProgramKey",
-      "do:SystemAlert:JobRunKey",
-      "ext:SystemAlert:SystemUser"
-     ],
-     [
-      "SystemAlert"
-     ]
-    ],
-    [
-     [
-      "ext:AIUsageLog:Currency"
-     ],
-     [
-      "AIModel"
-     ],
-     [
-      "SystemAlertType"
-     ]
-    ],
-    [
-     [
-      "AIUsageLog",
-      "do:SystemParameter:SystemProgramKey",
       "SystemParameter",
-      "ext:SystemParameter:MeasureUnit",
-      "ext:ParameterValue:SystemUser"
-     ],
-     [
-      "AIResponseCache",
-      "PromptVersion",
-      "do:PromptVersion:SystemProgramKey",
       "ParameterValue"
      ]
-    ]
-   ],
-   [
+    ],
     [
      [
-      "ext:UserSession:SystemUser",
-      "UserSession"
+      "ext:ParameterValue:AppUser"
+     ],
+     [
+      "do:AuditEntry:SystemProgramKey"
      ]
     ],
     [
      [
-      "do:AuditEntry:SystemProgramKey"
+      "ext:AuditEntry:UserSession"
      ],
      [
       "AuditEntry",
-      "AuditActionType"
+      "AuditedObjectType"
      ],
      [
-      "AuditedObjectType"
+      "AuditActionType"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "SystemAlertType"
+     ],
+     [
+      "SystemAlert"
+     ],
+     [
+      "do:SystemAlert:SystemProgramKey"
+     ]
+    ],
+    [
+     [
+      "ext:SystemAlert:AppUser"
+     ],
+     [
+      "do:PromptVersion:SystemProgramKey"
+     ],
+     [
+      "do:SystemAlert:JobRunKey"
+     ]
+    ],
+    [
+     [
+      "PromptVersion"
+     ]
+    ],
+    [
+     [
+      "AIResponseCache"
+     ],
+     [
+      "AIUsageLog"
+     ]
+    ],
+    [
+     [
+      "AIProvider"
+     ],
+     [
+      "AIModel",
+      "AIModelPrice"
+     ],
+     [
+      "ext:AIUsageLog:Currency"
+     ]
+    ],
+    [
+     [
+      "ext:AIModelPrice:Currency"
      ]
     ]
    ]
@@ -839,10 +868,12 @@
    "ScoringWeight": 1,
    "TrustScore": 1,
    "ScoreReason": 1,
-   "PublishedScore": 1,
-   "PublicationStatus": 1,
-   "BadgeLevel": 0,
-   "BadgeViewDaily": 0,
+   "PublishedScore": 2,
+   "PublicationStatus": 2,
+   "EmployerScoreCard": 2,
+   "PostingCard": 2,
+   "BadgeLevel": 2,
+   "BadgeViewDaily": 2,
    "PublicReportType": 1,
    "PublicReport": 1,
    "PublicReportVersion": 1,
@@ -852,39 +883,23 @@
    [
     [
      [
-      "BadgeLevel"
-     ],
-     [
-      "BadgeViewDaily",
-      "od:TrustScore:SignalSnapshotKey"
-     ],
-     [
-      "ext:BadgeViewDaily:JobPosting"
-     ]
-    ],
-    [
-     [
+      "od:TrustScore:SignalSnapshotKey",
+      "SignalSnapshot",
       "ext:SignalSnapshot:Employer"
      ],
      [
-      "SignalSnapshot"
-     ],
-     [
-      "SignalValue",
-      "do:SignalValue:SignalTypeKey"
+      "do:SignalValue:SignalTypeKey",
+      "SignalValue"
      ]
     ]
    ],
    [
     [
      [
-      "ext:PublicReportVersion:SystemUser"
-     ],
-     [
       "PublicReportType"
      ],
      [
-      "ext:PublicReport:PKDCode"
+      "PublicReport"
      ],
      [
       "ext:PublicReport:Region"
@@ -893,17 +908,24 @@
     [
      [
       "PublicReportVersion",
-      "MeasureUnit",
-      "SignalGroup",
-      "od:SignalValue:SignalTypeKey",
-      "ScoringWeight",
-      "ScoringMethod"
+      "ext:PublicReportVersion:AppUser",
+      "od:SignalValue:SignalTypeKey"
      ],
      [
-      "PublicReport",
+      "ext:PublicReport:PKDCode",
       "ReportFigure",
+      "SignalGroup"
+     ]
+    ],
+    [
+     [
       "SignalType",
-      "ScoreReason"
+      "ScoringWeight"
+     ],
+     [
+      "MeasureUnit",
+      "ScoreReason",
+      "TrustScore"
      ]
     ],
     [
@@ -911,21 +933,64 @@
       "ScoringMethodType"
      ],
      [
-      "TrustScore"
+      "ScoringMethod"
      ],
      [
       "do:TrustScore:SignalSnapshotKey"
+     ],
+     [
+      "od:PublishedScore:TrustScoreKey"
+     ]
+    ]
+   ],
+   [
+    [
+     [
+      "PublicationStatus"
      ]
     ],
     [
      [
-      "PublicationStatus"
+      "BadgeViewDaily"
      ],
      [
       "PublishedScore"
+     ]
+    ],
+    [
+     [
+      "ext:BadgeViewDaily:JobPosting",
+      "ext:PostingCard:PostingFamily"
      ],
      [
-      "ext:PublishedScore:Employer"
+      "BadgeLevel"
+     ],
+     [
+      "do:PublishedScore:TrustScoreKey"
+     ],
+     [
+      "ext:PublishedScore:Employer",
+      "ext:EmployerScoreCard:EmployerStatus"
+     ]
+    ],
+    [
+     [
+      "PostingCard"
+     ],
+     [
+      "EmployerScoreCard",
+      "ext:EmployerScoreCard:Employer"
+     ]
+    ],
+    [
+     [
+      "ext:PostingCard:SourcePlatform"
+     ],
+     [
+      "ext:PostingCard:JobPosting"
+     ],
+     [
+      "ext:PostingCard:Employer"
      ]
     ]
    ]
@@ -935,7 +1000,6 @@
   "p": {
    "Role": 1,
    "UserRole": 1,
-   "SystemUser": 0,
    "EmployerRepresentative": 0,
    "AppealReason": 0,
    "Appeal": 0,
@@ -958,68 +1022,97 @@
    [
     [
      [
-      "AppealAttachment"
+      "ext:EmployerRepresentative:Employer"
+     ],
+     [
+      "ext:EmployerRepresentative:AppUser",
+      "EmployerRepresentative"
      ]
     ],
     [
      [
       "ext:Appeal:PublishedScore",
-      "ext:EmployerRepresentative:Employer"
+      "ext:ModeratorDecision:AppUser"
      ],
      [
       "Appeal"
      ],
      [
-      "AppealReason",
-      "od:PrivacyRequestStatusChange:SystemUserKey"
+      "AppealReason"
      ]
     ],
     [
      [
-      "EmployerRepresentative",
-      "od:UserRole:SystemUserKey",
-      "ModeratorDecision"
+      "ModeratorDecision",
+      "DecisionType"
      ],
      [
-      "SystemUser",
+      "AppealAttachment",
       "CaseAssignment"
      ]
     ],
     [
      [
-      "DecisionType"
-     ],
-     [
-      "ModerationCase"
-     ],
-     [
       "ext:ModerationCase:AbuseAlert"
+     ],
+     [
+      "ModerationCase",
+      "ext:ModerationCase:PublishedScore"
+     ],
+     [
+      "ext:CaseAssignment:AppUser"
      ]
     ],
     [
      [
-      "CaseFile"
-     ],
-     [
-      "ext:ModerationCase:PublishedScore"
-     ],
-     [
       "ext:ModerationCase:RecruitmentReport"
+     ],
+     [
+      "CaseFile"
      ]
     ]
    ],
    [
     [
      [
-      "ext:PrivacyAction:TaskQueueItem"
+      "ext:UserRole:AppUser"
      ]
     ],
     [
      [
-      "PrivacyAction"
+      "UserRole"
      ],
      [
-      "DataCategory",
+      "Role"
+     ]
+    ],
+    [
+     [
+      "PrivacyRequestStatus"
+     ],
+     [
+      "PrivacyRequestType"
+     ],
+     [
+      "ext:PrivacyRequest:AppUser"
+     ]
+    ],
+    [
+     [
+      "PrivacyRequestStatusChange"
+     ],
+     [
+      "PrivacyRequest"
+     ]
+    ],
+    [
+     [
+      "ext:PrivacyRequestStatusChange:AppUser"
+     ],
+     [
+      "DataCategory"
+     ],
+     [
       "PrivacyRequestScope"
      ]
     ],
@@ -1028,35 +1121,10 @@
       "PrivacyActionType"
      ],
      [
-      "ext:PrivacyRequest:CandidatePseudonym"
+      "PrivacyAction"
      ],
      [
-      "PrivacyRequest"
-     ]
-    ],
-    [
-     [
-      "PrivacyRequestStatusChange"
-     ],
-     [
-      "PrivacyRequestType"
-     ]
-    ],
-    [
-     [
-      "do:PrivacyRequestStatusChange:SystemUserKey",
-      "do:UserRole:SystemUserKey"
-     ],
-     [
-      "PrivacyRequestStatus"
-     ],
-     [
-      "Role"
-     ]
-    ],
-    [
-     [
-      "UserRole"
+      "ext:PrivacyAction:TaskQueueItem"
      ]
     ]
    ]
