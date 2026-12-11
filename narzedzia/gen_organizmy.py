@@ -1353,7 +1353,7 @@ def main():
                 + "\n".join(sql_organism(o, tables, seeds=False) for o in ORGANIZMY) + "\n" + sql_links(tables))
     os.makedirs(DBML_DIR, exist_ok=True)
     for old in os.listdir(DBML_DIR):
-        if old.endswith(".dbml"):
+        if old.endswith(".dbml") and old != "00_widok_glowny.dbml":  # ten plik pisze gen_jak_to_dziala.py
             os.remove(os.path.join(DBML_DIR, old))
     for o in ORGANIZMY:
         with open(os.path.join(DBML_DIR, f"{o['id']:02d}_{slug(o['title'])}.dbml"), "w", encoding="utf-8") as f:

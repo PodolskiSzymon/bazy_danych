@@ -166,7 +166,10 @@ class Organizm:
         rodzaj = t.get("kind") or ""
         dalej = ""
         k = ORG_KOLOR[self.o["id"]]
-        return (f'<div class="tb" data-t="{n}" style="{{POS}}border-color:{k};--tint:{jasny(k)}"><div class="h" style="background:{k}">'
+        # tabela zbiorcza (karta firmy, karta ogłoszenia) ma wiele kolumn – może zająć całą szerokość kartki
+        szeroka = "max-width:196mm;" if rodzaj == "zbiorcza" else ""
+        return (f'<div class="tb" data-t="{n}" style="{{POS}}{szeroka}border-color:{k};--tint:{jasny(k)}">'
+                f'<div class="h" style="background:{k}">'
                 f'{ESC(t["sql"])}<span>{ESC(rodzaj)}'
                 f'{" · " if rodzaj else ""}{len(self.rows[n])} z ok. {szac} wierszy</span><em>{ESC(dalej)}</em></div>'
                 f'<table><tr>{"".join(head)}</tr>{"".join(body)}</table></div>')

@@ -1,0 +1,247 @@
+// Widok główny Ghost-Job Scanner – najważniejsze tabele. Wklej na https://dbdiagram.io.
+// Kolor nagłówka = organizm. Pełny model: wszystkie_organizmy.dbml. Wygenerowane przez narzedzia/gen_jak_to_dziala.py.
+
+Table ORG06_AppUser [headercolor: #2e7d32] {
+  AppUserKey NUMBER(8) [pk, not null, note: 'Klucz główny – numer wiersza']
+  FirstName VARCHAR2(60) [not null, note: 'Imię']
+  LastName VARCHAR2(80) [not null, note: 'Nazwisko']
+  Email VARCHAR2(200) [not null, unique, note: 'Adres e-mail – login i adres, na który wysyłamy przypomnienia']
+  PhoneNumber VARCHAR2(20) [note: 'Telefon (podaje, kto chce)']
+  PasswordHash VARCHAR2(100) [note: 'Skrót hasła (np. bcrypt) – nigdy samo hasło; puste przy logowaniu kontem Google']
+  CreatedAt TIMESTAMP [not null, note: 'Kiedy założono konto']
+  IsActive NUMBER(1) [not null, note: '1 = konto aktywne, 0 = wyłączone']
+  DeactivatedAt TIMESTAMP [note: 'Kiedy wyłączono (puste = aktywne)']
+  Note: 'Konto osoby, która loguje się do nakładki albo do panelu: użytkownik szukający pracy, pracownik Ghost-Job Scanner albo przedstawiciel firmy. Szacunek: do 20000000 wierszy. Warunek: DeactivatedAt IS NULL OR DeactivatedAt >= CreatedAt. Warunek: IsActive = 1 OR DeactivatedAt IS NOT NULL. Warunek: REGEXP_LIKE(Email, \'^[^@ ]+@[^@ ]+[.][^@ ]+$\').'
+}
+
+Table ORG06_UserSession [headercolor: #2e7d32] {
+  UserSessionKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AppUserKey NUMBER(8) [not null, note: 'Kto się logował']
+  StartedAt TIMESTAMP [not null, note: 'Początek']
+  EndedAt TIMESTAMP [note: 'Koniec (puste = trwa)']
+  IsSuccessful NUMBER(1) [not null, note: '1 = zalogowano, 0 = nieudana próba']
+  ClientHash VARCHAR2(64) [not null, note: 'Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy']
+  Note: 'Sesja logowania do nakładki albo panelu – także nieudana próba (flaga 0). Szacunek: do 100000000 wierszy. Warunek: EndedAt IS NULL OR EndedAt >= StartedAt.'
+}
+
+Table ORG06_Consent [headercolor: #2e7d32] {
+  ConsentKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AppUserKey NUMBER(8) [not null, note: 'Użytkownik']
+  ConsentTextVersionKey NUMBER(3) [not null, note: 'Treść zgody, którą widział – klucz do ORG06_ConsentTextVersion (poza tym widokiem)']
+  IsGranted NUMBER(1) [not null, note: '1 = zgoda udzielona, 0 = wycofana']
+  DecidedAt TIMESTAMP [not null, note: 'Kiedy']
+  Note: 'Decyzja użytkownika o zgodzie – udzielenie albo wycofanie to nowy wiersz. Szacunek: do 300000000 wierszy.'
+}
+
+Table ORG06_Application [headercolor: #2e7d32] {
+  ApplicationKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  AppUserKey NUMBER(8) [not null, note: 'Kto aplikował']
+  JobPostingKey NUMBER(9) [not null, note: 'Na które ogłoszenie']
+  ApplicationSourceKey NUMBER(1) [not null, note: 'Skąd wiemy o aplikacji – klucz do ORG06_ApplicationSource (poza tym widokiem)']
+  AppliedAt TIMESTAMP [not null, note: 'Kiedy wysłał CV']
+  PlatformConfirmedAt TIMESTAMP [note: 'Kiedy platforma potwierdziła aplikację (puste = niepotwierdzona)']
+  DataDeliveryKey NUMBER(10) [note: 'Dostawa, w której przyszło potwierdzenie od platformy – klucz do ORG02_DataDelivery (poza tym widokiem)']
+  indexes {
+    (AppUserKey, JobPostingKey) [unique, name: 'ORG06_Application_UN']
+  }
+  Note: 'Aplikacja użytkownika na ogłoszenie – wysłane CV. Szacunek: do 1000000000 wierszy. Warunek: PlatformConfirmedAt IS NULL OR PlatformConfirmedAt >= AppliedAt.'
+}
+
+Table ORG06_Reminder [headercolor: #2e7d32] {
+  ReminderKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ApplicationKey NUMBER(10) [not null, note: 'Aplikacja, o którą pytamy']
+  ReminderNumber NUMBER(1) [not null, note: 'Które to przypomnienie (1, 2…)']
+  ReminderChannelKey NUMBER(1) [not null, note: 'Jak wysłano – klucz do ORG06_ReminderChannel (poza tym widokiem)']
+  ReminderStatusKey NUMBER(2) [not null, note: 'Co się stało z przypomnieniem – klucz do ORG06_ReminderStatus (poza tym widokiem)']
+  PlannedAt TIMESTAMP [not null, note: 'Kiedy wysłać: dzień aplikacji + liczba dni z ustawień (teraz 30), godzina 10:00']
+  SentAt TIMESTAMP [note: 'Kiedy wysłano (puste = jeszcze czeka)']
+  AnsweredAt TIMESTAMP [note: 'Kiedy użytkownik odpowiedział (puste = jeszcze nie)']
+  indexes {
+    (ApplicationKey, ReminderNumber) [unique, name: 'ORG06_Reminder_UN']
+  }
+  Note: 'Przypomnienie, które wysyłamy użytkownikowi: „Czy firma odpowiedziała?”. Szacunek: do 1000000000 wierszy. Warunek: ReminderNumber >= 1. Warunek: SentAt IS NULL OR SentAt >= PlannedAt. Warunek: AnsweredAt IS NULL OR AnsweredAt >= SentAt. Warunek: AnsweredAt IS NULL OR SentAt IS NOT NULL.'
+}
+
+Table ORG06_RecruitmentReport [headercolor: #2e7d32] {
+  RecruitmentReportKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  ApplicationKey NUMBER(10) [not null, note: 'Której aplikacji dotyczy (kto i na jakie ogłoszenie)']
+  ReportOutcomeKey NUMBER(2) [not null, note: 'Wynik – klucz do ORG06_ReportOutcome (poza tym widokiem)']
+  RecruitmentStageKey NUMBER(2) [not null, note: 'Na którym etapie się skończyło – klucz do ORG06_RecruitmentStage (poza tym widokiem)']
+  ReportChannelKey NUMBER(1) [not null, note: 'Jak zgłoszono – klucz do ORG06_ReportChannel (poza tym widokiem)']
+  ReminderKey NUMBER(10) [note: 'Przypomnienie, po którym przyszło zgłoszenie']
+  ReportedAt TIMESTAMP [not null, note: 'Kiedy zgłoszono']
+  DaysSinceApplication NUMBER(4) [not null, note: 'Ile dni minęło od aplikacji – liczone przy zapisie']
+  Note: 'Zgłoszenie wyniku rekrutacji: co stało się po aplikacji – tylko dopisujemy, nie poprawiamy. Szacunek: do 500000000 wierszy. Warunek: DaysSinceApplication >= 0.'
+}
+
+Table ORG04_JobPosting [headercolor: #c62828] {
+  JobPostingKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerAccountKey NUMBER(7) [not null, note: 'Konto, które opublikowało ogłoszenie']
+  ExternalPostingId VARCHAR2(50) [not null, note: 'Numer ogłoszenia w serwisie']
+  PostingTitle VARCHAR2(200) [not null, note: 'Tytuł (aktualny)']
+  PostingStatusKey NUMBER(2) [not null, note: 'Stan ogłoszenia – klucz do ORG04_PostingStatus (poza tym widokiem)']
+  VacancyCount NUMBER(3) [note: 'Ilu osób szuka']
+  PublishedDate DATE [not null, note: 'Data pierwszej publikacji']
+  ExpiryDate DATE [note: 'Planowana data końca']
+  RawRecordKey NUMBER(12) [note: 'Rekord, z którego powstało ogłoszenie – klucz do ORG02_RawRecord (poza tym widokiem)']
+  indexes {
+    (EmployerAccountKey, ExternalPostingId) [unique, name: 'ORG04_JobPosting_UN']
+  }
+  Note: 'Ogłoszenie o pracę opublikowane przez konto na platformie. Szacunek: do 100000000 wierszy. Warunek: ExpiryDate IS NULL OR ExpiryDate >= PublishedDate. Warunek: VacancyCount > 0.'
+}
+
+Table ORG02_EmployerAccount [headercolor: #00897b] {
+  EmployerAccountKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma']
+  EmployerKey NUMBER(7) [note: 'Firma, do której należy konto – aktualne powiązanie (dowody i historia: AccountEmployerLink); puste, dopóki nie ustalimy firmy']
+  ExternalAccountId VARCHAR2(50) [not null, note: 'Numer konta w serwisie']
+  AccountTypeKey NUMBER(2) [not null, note: 'Kto prowadzi konto – klucz do ORG02_AccountType (poza tym widokiem)']
+  FirstSeenAt TIMESTAMP [not null, note: 'Kiedy pierwszy raz dostaliśmy to konto']
+  indexes {
+    (SourcePlatformKey, ExternalAccountId) [unique, name: 'ORG02_EmployerAccount_UN']
+  }
+  Note: 'Konto firmy na jednej platformie – łączy firmę z platformą. Szacunek: do 5000000 wierszy.'
+}
+
+Table ORG03_Employer [headercolor: #6a1b9a] {
+  EmployerKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  OfficialName VARCHAR2(250) [not null, note: 'Nazwa urzędowa']
+  LegalFormKey NUMBER(2) [not null, note: 'Forma prawna – klucz do ORG03_LegalForm (poza tym widokiem)']
+  CountryKey NUMBER(3) [not null, note: 'Kraj rejestracji – klucz do ORG01_Country (poza tym widokiem)']
+  EmployerStatusKey NUMBER(2) [not null, note: 'Aktualny status – klucz do ORG03_EmployerStatus (poza tym widokiem)']
+  RegistrationDate DATE [note: 'Data wpisu do rejestru']
+  Note: 'Podmiot prawny – jeden wiersz to jedna prawdziwa firma. Dla niego liczymy Trust Score. Szacunek: do 5000000 wierszy.'
+}
+
+Table ORG01_SourcePlatform [headercolor: #1565c0] {
+  SourcePlatformKey NUMBER(4) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SourcePlatformName VARCHAR2(50) [not null, unique, note: 'Nazwa platformy, np. pracuj.pl']
+  MainHomePage VARCHAR2(100) [not null, note: 'Adres strony głównej']
+  AddedDate DATE [not null, note: 'Kiedy dodaliśmy platformę jako źródło']
+  Note: 'Platforma, z której pochodzą dane, np. pracuj.pl albo OLX – ta sama tabela co na schemacie z zajęć. Szacunek: do 5000 wierszy.'
+}
+
+Table ORG08_PostingCard [headercolor: #8d6e00] {
+  PostingCardKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  JobPostingKey NUMBER(9) [not null, unique, note: 'Ogłoszenie']
+  EmployerKey NUMBER(7) [note: 'Firma, do której należy ogłoszenie (przez konto)']
+  SourcePlatformKey NUMBER(4) [not null, note: 'Platforma, na której jest ogłoszenie']
+  PostingFamilyKey NUMBER(8) [note: 'Rodzina ogłoszeń – to samo stanowisko – klucz do ORG05_PostingFamily (poza tym widokiem)']
+  PublicationCount NUMBER(4) [not null, note: 'Ile razy publikowano to stanowisko']
+  FirstPublishedDate DATE [not null, note: 'Pierwsza publikacja stanowiska']
+  DaysVisible NUMBER(5) [not null, note: 'Ile dni łącznie stanowisko było widoczne']
+  HasSalaryRange NUMBER(1) [not null, note: '1 = ogłoszenie podaje widełki']
+  TrackedApplicationCount NUMBER(7) [not null, note: 'Aplikacje użytkowników nakładki na to ogłoszenie']
+  ResponseCount NUMBER(7) [not null, note: 'Ile z nich dostało odpowiedź firmy']
+  SilenceCount NUMBER(7) [not null, note: 'Ile zgłosiło brak odpowiedzi']
+  BadgeLevelKey NUMBER(1) [not null, note: 'Odznaka pokazywana przy ogłoszeniu']
+  CardUpdatedAt TIMESTAMP [not null, note: 'Kiedy przeliczono kartę']
+  Note: 'Karta ogłoszenia – jeden wiersz na ogłoszenie z tym, co nakładka pokazuje przy ofercie. Tabela zbiorcza: program przelicza ją co noc. Szacunek: do 100000000 wierszy. Warunek: PublicationCount >= 1. Warunek: DaysVisible >= 0. Warunek: ResponseCount <= TrackedApplicationCount. Warunek: SilenceCount <= TrackedApplicationCount.'
+}
+
+Table ORG08_EmployerScoreCard [headercolor: #8d6e00] {
+  EmployerScoreCardKey NUMBER(7) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, unique, note: 'Firma']
+  DisplayName VARCHAR2(250) [not null, note: 'Nazwa pokazywana w nakładce (z rejestru)']
+  NIP VARCHAR2(10) [note: 'NIP firmy (z EmployerIdentifier)']
+  RegistryStatusKey NUMBER(2) [not null, note: 'Status firmy w rejestrze, np. w likwidacji – klucz do ORG03_EmployerStatus (poza tym widokiem)']
+  PublishedScoreKey NUMBER(9) [note: 'Aktualna publikacja wyniku (puste = jeszcze nie liczono)']
+  TrustScoreValue NUMBER(3) [note: 'Trust Score pokazywany użytkownikom (puste = za mało danych)']
+  ScoreConfidence NUMBER(3,2) [note: 'Pewność wyniku od 0 do 1']
+  BadgeLevelKey NUMBER(1) [not null, note: 'Odznaka pokazywana przy ofertach firmy']
+  PlatformCount NUMBER(3) [not null, note: 'Na ilu platformach firma ma konta']
+  ActivePostingCount NUMBER(6) [not null, note: 'Aktywne ogłoszenia teraz']
+  PostingCount12M NUMBER(7) [not null, note: 'Ogłoszenia z ostatnich 12 miesięcy']
+  RepostPercent NUMBER(5,2) [not null, note: 'Odsetek ogłoszeń będących powtórkami']
+  SalaryRangePercent NUMBER(5,2) [not null, note: 'Odsetek ogłoszeń z widełkami']
+  TrackedApplicationCount NUMBER(8) [not null, note: 'Aplikacje użytkowników nakładki do tej firmy']
+  ResponseCount NUMBER(8) [not null, note: 'Ile z nich dostało odpowiedź firmy']
+  ResponseRatePercent NUMBER(5,2) [note: 'Odsetek aplikacji z odpowiedzią (puste = brak aplikacji)']
+  MedianDaysToResponse NUMBER(4) [note: 'Mediana dni od aplikacji do odpowiedzi']
+  SilenceCount NUMBER(8) [not null, note: 'Zgłoszenia „brak odpowiedzi (cisza)”']
+  RejectionCount NUMBER(8) [not null, note: 'Zgłoszenia odmowy (automatycznej i po rozmowie)']
+  HireCount NUMBER(8) [not null, note: 'Zgłoszenia „zatrudnienie”']
+  LastReportAt TIMESTAMP [note: 'Ostatnie przyjęte zgłoszenie']
+  CardUpdatedAt TIMESTAMP [not null, note: 'Kiedy przeliczono kartę']
+  Note: 'Karta firmy – jeden wiersz na firmę ze wszystkim, co nakładka pokazuje użytkownikowi. Tabela zbiorcza: program przelicza ją co noc z tabel szczegółowych. Szacunek: do 5000000 wierszy. Warunek: TrustScoreValue BETWEEN 0 AND 100. Warunek: ScoreConfidence BETWEEN 0 AND 1. Warunek: RepostPercent BETWEEN 0 AND 100 AND SalaryRangePercent BETWEEN 0 AND 100. Warunek: ResponseRatePercent BETWEEN 0 AND 100. Warunek: ResponseCount <= TrackedApplicationCount. Warunek: PlatformCount >= 0 AND ActivePostingCount >= 0 AND PostingCount12M >= 0. Warunek: SilenceCount >= 0 AND RejectionCount >= 0 AND HireCount >= 0.'
+}
+
+Table ORG08_BadgeLevel [headercolor: #8d6e00] {
+  BadgeLevelKey NUMBER(1) [pk, not null, note: 'Klucz główny – numer wiersza']
+  BadgeLevelName VARCHAR2(40) [not null, unique, note: 'Nazwa poziomu']
+  MinScore NUMBER(3) [note: 'Najniższy wynik dla tego poziomu']
+  MaxScore NUMBER(3) [note: 'Najwyższy wynik dla tego poziomu']
+  Note: 'Poziom odznaki zaufania – przedział wyniku, który mu odpowiada. Szacunek: do 9 wierszy. Warunek: MinScore <= MaxScore. Warunek: (MinScore IS NULL AND MaxScore IS NULL) OR (MinScore IS NOT NULL AND MaxScore IS NOT NULL).'
+}
+
+Table ORG08_PublishedScore [headercolor: #8d6e00] {
+  PublishedScoreKey NUMBER(9) [pk, not null, note: 'Klucz główny – numer wiersza']
+  EmployerKey NUMBER(7) [not null, note: 'Której firmy dotyczy']
+  TrustScoreKey NUMBER(10) [not null, note: 'Który wynik pokazujemy']
+  PublicationStatusKey NUMBER(2) [not null, note: 'Stan publikacji – klucz do ORG08_PublicationStatus (poza tym widokiem)']
+  PublishedFrom TIMESTAMP [not null, note: 'Od kiedy']
+  PublishedTo TIMESTAMP [note: 'Do kiedy (puste = widoczny teraz)']
+  IsCurrent NUMBER(1) [not null, note: '1 = publikacja aktualna']
+  Note: 'Wynik pokazany publicznie – osobno od wyniku roboczego; dla firmy aktualna jest jedna publikacja. Szacunek: do 100000000 wierszy. Unikalne, gdy IsCurrent = 1: EmployerKey. Warunek: PublishedTo IS NULL OR PublishedTo >= PublishedFrom. Warunek: IsCurrent = 1 OR PublishedTo IS NOT NULL.'
+}
+
+Table ORG08_TrustScore [headercolor: #8d6e00] {
+  TrustScoreKey NUMBER(10) [pk, not null, note: 'Klucz główny – numer wiersza']
+  SignalSnapshotKey NUMBER(10) [not null, note: 'Na jakich danych liczono – klucz do ORG08_SignalSnapshot (poza tym widokiem)']
+  ScoringMethodKey NUMBER(3) [not null, note: 'Jaką metodą – klucz do ORG08_ScoringMethod (poza tym widokiem)']
+  ScoreValue NUMBER(3) [not null, note: 'Wynik od 0 do 100 – suma: punkty sygnału × waga']
+  ScoreConfidence NUMBER(3,2) [not null, note: 'Pewność od 0 do 1 – z liczby aplikacji, ogłoszeń i sygnałów']
+  ApplicationCountUsed NUMBER(8) [not null, note: 'Z ilu aplikacji użytkowników liczono']
+  PostingCountUsed NUMBER(7) [not null, note: 'Z ilu ogłoszeń liczono']
+  SignalCountUsed NUMBER(2) [not null, note: 'Ile sygnałów miało wartość']
+  CalculatedAt TIMESTAMP [not null, note: 'Kiedy policzono']
+  Note: 'Wynik roboczy – każde przeliczenie to nowy wiersz. Szacunek: do 2000000000 wierszy. Warunek: ScoreValue BETWEEN 0 AND 100. Warunek: ScoreConfidence BETWEEN 0 AND 1. Warunek: ApplicationCountUsed >= 0 AND PostingCountUsed >= 0. Warunek: SignalCountUsed BETWEEN 0 AND 99.'
+}
+
+TableGroup uzytkownik_nakladki [color: #2e7d32, note: 'Użytkownik nakładki: konto, zgody, logowania, aplikacje, przypomnienia, zgłoszenia'] {
+  ORG06_AppUser
+  ORG06_UserSession
+  ORG06_Consent
+  ORG06_Application
+  ORG06_Reminder
+  ORG06_RecruitmentReport
+}
+
+TableGroup ogloszenie_firma_platforma [color: #6a1b9a, note: 'Ogłoszenie, firma i platforma – firma łączy się z platformą przez konto firmy'] {
+  ORG04_JobPosting
+  ORG02_EmployerAccount
+  ORG03_Employer
+  ORG01_SourcePlatform
+}
+
+TableGroup co_widzi_uzytkownik [color: #8d6e00, note: 'Co widzi użytkownik: karty (tabele zbiorcze), odznaka i Trust Score'] {
+  ORG08_PostingCard
+  ORG08_EmployerScoreCard
+  ORG08_BadgeLevel
+  ORG08_PublishedScore
+  ORG08_TrustScore
+}
+
+Note schowane_tabele {
+  'Widok główny: 15 z 178 tabel – to, co dotyczy użytkownika nakładki, firmy i platformy. Firma (ORG03_Employer) łączy się z platformą (ORG01_SourcePlatform) przez konto firmy na platformie (ORG02_EmployerAccount). Schowane, z pełnym opisem w wszystkie_organizmy.dbml i na stronie web/organizmy.html: Organizm 1 – technika połączenia z platformą (23 tabel); Organizm 8 – liczenie Trust Score (9 tabel); Organizm 2 – odbiór danych (9 tabel); Organizm 3 – firma w rejestrach (16 tabel); Organizmy 4–5 – szczegóły ogłoszenia (37 tabel); Organizm 6 – słowniki i historia (10 tabel); Organizm 7 – sprawdzanie zgłoszeń (13 tabel); Organizm 8 – publikacja i raporty (6 tabel); Organizm 9 – role, moderacja, RODO (19 tabel); Organizm 10 – zaplecze (21 tabel).'
+}
+
+Ref: ORG06_UserSession.AppUserKey > ORG06_AppUser.AppUserKey
+Ref: ORG06_Consent.AppUserKey > ORG06_AppUser.AppUserKey
+Ref: ORG06_Application.AppUserKey > ORG06_AppUser.AppUserKey
+Ref: ORG06_Application.JobPostingKey > ORG04_JobPosting.JobPostingKey
+Ref: ORG06_Reminder.ApplicationKey > ORG06_Application.ApplicationKey
+Ref: ORG06_RecruitmentReport.ApplicationKey > ORG06_Application.ApplicationKey
+Ref: ORG06_RecruitmentReport.ReminderKey > ORG06_Reminder.ReminderKey
+Ref: ORG04_JobPosting.EmployerAccountKey > ORG02_EmployerAccount.EmployerAccountKey
+Ref: ORG02_EmployerAccount.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG02_EmployerAccount.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG08_PostingCard.JobPostingKey > ORG04_JobPosting.JobPostingKey
+Ref: ORG08_PostingCard.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG08_PostingCard.SourcePlatformKey > ORG01_SourcePlatform.SourcePlatformKey
+Ref: ORG08_PostingCard.BadgeLevelKey > ORG08_BadgeLevel.BadgeLevelKey
+Ref: ORG08_EmployerScoreCard.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG08_EmployerScoreCard.PublishedScoreKey > ORG08_PublishedScore.PublishedScoreKey
+Ref: ORG08_EmployerScoreCard.BadgeLevelKey > ORG08_BadgeLevel.BadgeLevelKey
+Ref: ORG08_PublishedScore.EmployerKey > ORG03_Employer.EmployerKey
+Ref: ORG08_PublishedScore.TrustScoreKey > ORG08_TrustScore.TrustScoreKey
