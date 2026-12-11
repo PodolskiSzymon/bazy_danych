@@ -946,40 +946,43 @@
    [
     [
      [
-      "PublicationStatus"
-     ]
-    ],
-    [
-     [
-      "BadgeViewDaily"
-     ],
-     [
-      "PublishedScore"
-     ]
-    ],
-    [
-     [
-      "ext:BadgeViewDaily:JobPosting",
-      "ext:PostingCard:PostingFamily"
-     ],
-     [
-      "BadgeLevel"
-     ],
-     [
       "do:PublishedScore:TrustScoreKey"
      ],
      [
-      "ext:PublishedScore:Employer",
+      "PublishedScore"
+     ],
+     [
+      "PublicationStatus",
+      "ext:PublishedScore:Employer"
+     ]
+    ],
+    [
+     [
+      "ext:EmployerScoreCard:Employer"
+     ],
+     [
       "ext:EmployerScoreCard:EmployerStatus"
      ]
     ],
     [
      [
-      "PostingCard"
+      "EmployerScoreCard"
+     ]
+    ],
+    [
+     [
+      "BadgeLevel"
      ],
      [
-      "EmployerScoreCard",
-      "ext:EmployerScoreCard:Employer"
+      "BadgeViewDaily"
+     ],
+     [
+      "ext:BadgeViewDaily:JobPosting"
+     ]
+    ],
+    [
+     [
+      "PostingCard"
      ]
     ],
     [
@@ -988,6 +991,9 @@
      ],
      [
       "ext:PostingCard:JobPosting"
+     ],
+     [
+      "ext:PostingCard:PostingFamily"
      ],
      [
       "ext:PostingCard:Employer"
