@@ -30,7 +30,7 @@ CREATE TABLE ORG07_ReportVerdict (
     ReportWeight          NUMBER(3,2)  NOT NULL,
     DecidedAt             TIMESTAMP    NOT NULL,
     IsCurrent             NUMBER(1)    NOT NULL,
-    SystemUserKey         NUMBER(7)
+    AppUserKey            NUMBER(8)
 );
 
 CREATE TABLE ORG07_VerdictRuleSet (
@@ -86,7 +86,7 @@ CREATE TABLE ORG07_AlertStatusChange (
     AlertStatusKey        NUMBER(2)      NOT NULL,
     ChangedAt             TIMESTAMP      NOT NULL,
     ChangeComment         VARCHAR2(300),
-    SystemUserKey         NUMBER(7),
+    AppUserKey            NUMBER(8),
     IsCurrent             NUMBER(1)      NOT NULL
 );
 
@@ -120,7 +120,7 @@ COMMENT ON COLUMN ORG07_ReportVerdict.VerdictRuleSetKey IS 'Według której wers
 COMMENT ON COLUMN ORG07_ReportVerdict.ReportWeight IS 'Waga od 0 do 1';
 COMMENT ON COLUMN ORG07_ReportVerdict.DecidedAt IS 'Kiedy oceniono';
 COMMENT ON COLUMN ORG07_ReportVerdict.IsCurrent IS '1 = ocena aktualna';
-COMMENT ON COLUMN ORG07_ReportVerdict.SystemUserKey IS 'Kto ocenił (puste = program)';
+COMMENT ON COLUMN ORG07_ReportVerdict.AppUserKey IS 'Kto ocenił (puste = program)';
 
 COMMENT ON TABLE ORG07_VerdictRuleSet IS 'Wersja reguł oceny zgłoszeń – wybierana z listy; aktualna jest jedna.';
 COMMENT ON COLUMN ORG07_VerdictRuleSet.VerdictRuleSetKey IS 'Klucz główny – numer wiersza';
@@ -168,7 +168,7 @@ COMMENT ON COLUMN ORG07_AlertStatusChange.AbuseAlertKey IS 'Alert';
 COMMENT ON COLUMN ORG07_AlertStatusChange.AlertStatusKey IS 'Nowy stan';
 COMMENT ON COLUMN ORG07_AlertStatusChange.ChangedAt IS 'Kiedy';
 COMMENT ON COLUMN ORG07_AlertStatusChange.ChangeComment IS 'Uzasadnienie';
-COMMENT ON COLUMN ORG07_AlertStatusChange.SystemUserKey IS 'Kto zmienił (puste = program)';
+COMMENT ON COLUMN ORG07_AlertStatusChange.AppUserKey IS 'Kto zmienił (puste = program)';
 COMMENT ON COLUMN ORG07_AlertStatusChange.IsCurrent IS '1 = stan aktualny';
 
 COMMENT ON TABLE ORG07_AlertReport IS 'Zgłoszenie objęte alertem – tabela łącząca.';
@@ -236,8 +236,8 @@ INSERT INTO ORG07_CheckResult (CheckResultKey, CheckResultName) VALUES (4, 'Za w
 INSERT INTO ORG07_VerdictRuleSet (VerdictRuleSetKey, VersionLabel, RuleDescription, ValidFrom, ValidTo, IsCurrent) VALUES (1, '1.0', 'Cztery sprawdzenia; przyjęte, gdy wszystkie są pozytywne', DATE '2026-11-01', NULL, 1);
 INSERT INTO ORG07_AlertType (AlertTypeKey, AlertTypeName) VALUES (1, 'Fala negatywnych zgłoszeń');
 INSERT INTO ORG07_AlertType (AlertTypeKey, AlertTypeName) VALUES (2, 'Fala pozytywnych zgłoszeń od samej firmy');
-INSERT INTO ORG07_AlertType (AlertTypeKey, AlertTypeName) VALUES (3, 'Jedno urządzenie, wiele pseudonimów');
-INSERT INTO ORG07_AlertType (AlertTypeKey, AlertTypeName) VALUES (4, 'Zgłoszenia bez aplikacji');
+INSERT INTO ORG07_AlertType (AlertTypeKey, AlertTypeName) VALUES (3, 'Jedno urządzenie, wiele kont');
+INSERT INTO ORG07_AlertType (AlertTypeKey, AlertTypeName) VALUES (4, 'Zgłoszenia bez potwierdzonej aplikacji');
 INSERT INTO ORG07_AlertStatus (AlertStatusKey, AlertStatusName) VALUES (1, 'Nowy');
 INSERT INTO ORG07_AlertStatus (AlertStatusKey, AlertStatusName) VALUES (2, 'W moderacji');
 INSERT INTO ORG07_AlertStatus (AlertStatusKey, AlertStatusName) VALUES (3, 'Potwierdzone nadużycie');

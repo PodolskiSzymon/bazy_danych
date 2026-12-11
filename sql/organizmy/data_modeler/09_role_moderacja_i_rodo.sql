@@ -1,6 +1,8 @@
--- Organizm 9: Użytkownicy, moderacja i RODO
--- Konta i role, odwołania firm z decyzjami moderatorów oraz wnioski RODO kandydatów.
+-- Organizm 9: Role, moderacja i RODO
+-- Role kont i przedstawiciele firm, odwołania firm z decyzjami moderatorów oraz wnioski RODO użytkowników.
 -- Wygenerowane z narzedzia/organizmy.py (python narzedzia/build_web.py) – zmiany wprowadzaj tam.
+-- Wersja do Oracle SQL Developer Data Modeler (File → Import → DDL File): bez przykładowych wierszy
+-- i bez indeksów warunkowych (nie są potrzebne do diagramu).
 -- Klucze obce do innych organizmów są w pliku 99_polaczenia_miedzy_organizmami.sql.
 
 CREATE TABLE ORG09_Role (
@@ -10,27 +12,17 @@ CREATE TABLE ORG09_Role (
 );
 
 CREATE TABLE ORG09_UserRole (
-    UserRoleKey    NUMBER(7)  NOT NULL,
-    SystemUserKey  NUMBER(7)  NOT NULL,
-    RoleKey        NUMBER(2)  NOT NULL,
-    ValidFrom      DATE       NOT NULL,
-    ValidTo        DATE,
-    IsCurrent      NUMBER(1)  NOT NULL
-);
-
-CREATE TABLE ORG09_SystemUser (
-    SystemUserKey  NUMBER(7)      NOT NULL,
-    UserLogin      VARCHAR2(100)  NOT NULL,
-    DisplayName    VARCHAR2(100)  NOT NULL,
-    PasswordHash   VARCHAR2(100),
-    CreatedAt      TIMESTAMP      NOT NULL,
-    IsActive       NUMBER(1)      NOT NULL,
-    DeactivatedAt  TIMESTAMP
+    UserRoleKey  NUMBER(8)  NOT NULL,
+    AppUserKey   NUMBER(8)  NOT NULL,
+    RoleKey      NUMBER(2)  NOT NULL,
+    ValidFrom    DATE       NOT NULL,
+    ValidTo      DATE,
+    IsCurrent    NUMBER(1)  NOT NULL
 );
 
 CREATE TABLE ORG09_EmployerRepresentative (
     EmployerRepresentativeKey  NUMBER(7)  NOT NULL,
-    SystemUserKey              NUMBER(7)  NOT NULL,
+    AppUserKey                 NUMBER(8)  NOT NULL,
     EmployerKey                NUMBER(7)  NOT NULL,
     ValidFrom                  DATE       NOT NULL,
     ValidTo                    DATE,
@@ -83,7 +75,7 @@ CREATE TABLE ORG09_CaseFile (
 CREATE TABLE ORG09_CaseAssignment (
     CaseAssignmentKey  NUMBER(7)  NOT NULL,
     ModerationCaseKey  NUMBER(7)  NOT NULL,
-    SystemUserKey      NUMBER(7)  NOT NULL,
+    AppUserKey         NUMBER(8)  NOT NULL,
     AssignedAt         TIMESTAMP  NOT NULL,
     UnassignedAt       TIMESTAMP,
     IsCurrent          NUMBER(1)  NOT NULL
@@ -93,7 +85,7 @@ CREATE TABLE ORG09_ModeratorDecision (
     ModeratorDecisionKey  NUMBER(7)       NOT NULL,
     ModerationCaseKey     NUMBER(7)       NOT NULL,
     DecisionTypeKey       NUMBER(2)       NOT NULL,
-    SystemUserKey         NUMBER(7)       NOT NULL,
+    AppUserKey            NUMBER(8)       NOT NULL,
     Justification         VARCHAR2(2000)  NOT NULL,
     DecidedAt             TIMESTAMP       NOT NULL,
     IsCurrent             NUMBER(1)       NOT NULL
@@ -112,7 +104,7 @@ CREATE TABLE ORG09_PrivacyRequestType (
 CREATE TABLE ORG09_PrivacyRequest (
     PrivacyRequestKey      NUMBER(7)  NOT NULL,
     PrivacyRequestTypeKey  NUMBER(2)  NOT NULL,
-    CandidatePseudonymKey  NUMBER(9)  NOT NULL,
+    AppUserKey             NUMBER(8)  NOT NULL,
     ReceivedAt             TIMESTAMP  NOT NULL,
     DueDate                DATE       NOT NULL,
     ExtendedDueDate        DATE
@@ -122,7 +114,7 @@ CREATE TABLE ORG09_PrivacyRequestStatusChange (
     PrivacyRequestStatusChangeKey  NUMBER(7)  NOT NULL,
     PrivacyRequestKey              NUMBER(7)  NOT NULL,
     PrivacyRequestStatusKey        NUMBER(2)  NOT NULL,
-    SystemUserKey                  NUMBER(7),
+    AppUserKey                     NUMBER(8),
     ChangedAt                      TIMESTAMP  NOT NULL,
     IsCurrent                      NUMBER(1)  NOT NULL
 );
@@ -134,7 +126,7 @@ CREATE TABLE ORG09_PrivacyRequestStatus (
 
 CREATE TABLE ORG09_DataCategory (
     DataCategoryKey   NUMBER(2)     NOT NULL,
-    DataCategoryName  VARCHAR2(40)  NOT NULL
+    DataCategoryName  VARCHAR2(60)  NOT NULL
 );
 
 CREATE TABLE ORG09_PrivacyRequestScope (
@@ -164,24 +156,15 @@ COMMENT ON COLUMN ORG09_Role.RoleDescription IS 'Co wolno tej roli';
 
 COMMENT ON TABLE ORG09_UserRole IS 'Rola użytkownika – przypisanie w czasie; jedna osoba ma kilka ról.';
 COMMENT ON COLUMN ORG09_UserRole.UserRoleKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG09_UserRole.SystemUserKey IS 'Użytkownik';
+COMMENT ON COLUMN ORG09_UserRole.AppUserKey IS 'Użytkownik';
 COMMENT ON COLUMN ORG09_UserRole.RoleKey IS 'Rola';
 COMMENT ON COLUMN ORG09_UserRole.ValidFrom IS 'Od kiedy';
 COMMENT ON COLUMN ORG09_UserRole.ValidTo IS 'Do kiedy (puste = nadal)';
 COMMENT ON COLUMN ORG09_UserRole.IsCurrent IS '1 = rola aktualna';
 
-COMMENT ON TABLE ORG09_SystemUser IS 'Konto osoby, która loguje się do systemu – personel albo przedstawiciel firmy.';
-COMMENT ON COLUMN ORG09_SystemUser.SystemUserKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG09_SystemUser.UserLogin IS 'Login, np. służbowy adres e-mail';
-COMMENT ON COLUMN ORG09_SystemUser.DisplayName IS 'Imię i nazwisko albo nazwa wyświetlana';
-COMMENT ON COLUMN ORG09_SystemUser.PasswordHash IS 'Skrót hasła (np. bcrypt) – nigdy samo hasło; puste przy logowaniu przez zewnętrzny system';
-COMMENT ON COLUMN ORG09_SystemUser.CreatedAt IS 'Kiedy założono konto';
-COMMENT ON COLUMN ORG09_SystemUser.IsActive IS '1 = konto aktywne, 0 = wyłączone';
-COMMENT ON COLUMN ORG09_SystemUser.DeactivatedAt IS 'Kiedy wyłączono (puste = aktywne)';
-
 COMMENT ON TABLE ORG09_EmployerRepresentative IS 'Przedstawiciel firmy – przypisanie w czasie użytkownika do firmy.';
 COMMENT ON COLUMN ORG09_EmployerRepresentative.EmployerRepresentativeKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG09_EmployerRepresentative.SystemUserKey IS 'Użytkownik';
+COMMENT ON COLUMN ORG09_EmployerRepresentative.AppUserKey IS 'Użytkownik';
 COMMENT ON COLUMN ORG09_EmployerRepresentative.EmployerKey IS 'Firma, którą reprezentuje';
 COMMENT ON COLUMN ORG09_EmployerRepresentative.ValidFrom IS 'Od kiedy';
 COMMENT ON COLUMN ORG09_EmployerRepresentative.ValidTo IS 'Do kiedy (puste = nadal)';
@@ -228,7 +211,7 @@ COMMENT ON COLUMN ORG09_CaseFile.IsCurrent IS '1 = teczka aktualna';
 COMMENT ON TABLE ORG09_CaseAssignment IS 'Który moderator prowadzi sprawę – przypisanie w czasie.';
 COMMENT ON COLUMN ORG09_CaseAssignment.CaseAssignmentKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_CaseAssignment.ModerationCaseKey IS 'Sprawa';
-COMMENT ON COLUMN ORG09_CaseAssignment.SystemUserKey IS 'Moderator';
+COMMENT ON COLUMN ORG09_CaseAssignment.AppUserKey IS 'Moderator';
 COMMENT ON COLUMN ORG09_CaseAssignment.AssignedAt IS 'Od kiedy prowadzi';
 COMMENT ON COLUMN ORG09_CaseAssignment.UnassignedAt IS 'Do kiedy (puste = nadal)';
 COMMENT ON COLUMN ORG09_CaseAssignment.IsCurrent IS '1 = prowadzi teraz';
@@ -237,7 +220,7 @@ COMMENT ON TABLE ORG09_ModeratorDecision IS 'Decyzja moderatora z uzasadnieniem.
 COMMENT ON COLUMN ORG09_ModeratorDecision.ModeratorDecisionKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_ModeratorDecision.ModerationCaseKey IS 'Sprawa';
 COMMENT ON COLUMN ORG09_ModeratorDecision.DecisionTypeKey IS 'Rodzaj decyzji';
-COMMENT ON COLUMN ORG09_ModeratorDecision.SystemUserKey IS 'Moderator, który zdecydował';
+COMMENT ON COLUMN ORG09_ModeratorDecision.AppUserKey IS 'Moderator, który zdecydował';
 COMMENT ON COLUMN ORG09_ModeratorDecision.Justification IS 'Uzasadnienie – widzi je też firma';
 COMMENT ON COLUMN ORG09_ModeratorDecision.DecidedAt IS 'Kiedy zdecydowano';
 COMMENT ON COLUMN ORG09_ModeratorDecision.IsCurrent IS '1 = decyzja obowiązująca';
@@ -250,10 +233,10 @@ COMMENT ON TABLE ORG09_PrivacyRequestType IS 'Rodzaj wniosku – jedno prawo z R
 COMMENT ON COLUMN ORG09_PrivacyRequestType.PrivacyRequestTypeKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_PrivacyRequestType.PrivacyRequestTypeName IS 'Nazwa rodzaju wniosku';
 
-COMMENT ON TABLE ORG09_PrivacyRequest IS 'Wniosek RODO jednej osoby, przekazany przez platformę.';
+COMMENT ON TABLE ORG09_PrivacyRequest IS 'Wniosek RODO jednej osoby – złożony w nakładce albo e-mailem.';
 COMMENT ON COLUMN ORG09_PrivacyRequest.PrivacyRequestKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_PrivacyRequest.PrivacyRequestTypeKey IS 'Rodzaj wniosku';
-COMMENT ON COLUMN ORG09_PrivacyRequest.CandidatePseudonymKey IS 'Kto składa wniosek – znamy go tylko z pseudonimu';
+COMMENT ON COLUMN ORG09_PrivacyRequest.AppUserKey IS 'Kto składa wniosek';
 COMMENT ON COLUMN ORG09_PrivacyRequest.ReceivedAt IS 'Kiedy wniosek wpłynął';
 COMMENT ON COLUMN ORG09_PrivacyRequest.DueDate IS 'Termin odpowiedzi – miesiąc od wpływu';
 COMMENT ON COLUMN ORG09_PrivacyRequest.ExtendedDueDate IS 'Termin przedłużony (najwyżej o dwa miesiące)';
@@ -262,7 +245,7 @@ COMMENT ON TABLE ORG09_PrivacyRequestStatusChange IS 'Stan wniosku – każda zm
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.PrivacyRequestStatusChangeKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.PrivacyRequestKey IS 'Wniosek';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.PrivacyRequestStatusKey IS 'Stan';
-COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.SystemUserKey IS 'Kto zmienił stan (puste = program)';
+COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.AppUserKey IS 'Kto zmienił stan (puste = program)';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.ChangedAt IS 'Kiedy';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatusChange.IsCurrent IS '1 = stan aktualny';
 
@@ -270,7 +253,7 @@ COMMENT ON TABLE ORG09_PrivacyRequestStatus IS 'Stan wniosku.';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatus.PrivacyRequestStatusKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_PrivacyRequestStatus.PrivacyRequestStatusName IS 'Nazwa stanu';
 
-COMMENT ON TABLE ORG09_DataCategory IS 'Kategoria danych o kandydacie – na liście są tylko te, które naprawdę mamy.';
+COMMENT ON TABLE ORG09_DataCategory IS 'Kategoria danych o użytkowniku – na liście są tylko te, które naprawdę mamy.';
 COMMENT ON COLUMN ORG09_DataCategory.DataCategoryKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG09_DataCategory.DataCategoryName IS 'Nazwa kategorii';
 
@@ -297,11 +280,6 @@ ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_PK PRIMARY KEY (UserRol
 ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
 ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_CK1 CHECK (ValidTo IS NULL OR ValidTo >= ValidFrom);
 ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_CK2 CHECK (IsCurrent = 1 OR ValidTo IS NOT NULL);
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_PK PRIMARY KEY (SystemUserKey);
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_UserLogin_UN UNIQUE (UserLogin);
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_IsActive_CK CHECK (IsActive IN (0, 1));
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_CK1 CHECK (DeactivatedAt IS NULL OR DeactivatedAt >= CreatedAt);
-ALTER TABLE ORG09_SystemUser ADD CONSTRAINT ORG09_SystemUser_CK2 CHECK (IsActive = 1 OR DeactivatedAt IS NOT NULL);
 ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_PK PRIMARY KEY (EmployerRepresentativeKey);
 ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_IsCurrent_CK CHECK (IsCurrent IN (0, 1));
 ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_CK1 CHECK (ValidTo IS NULL OR ValidTo >= ValidFrom);
@@ -346,68 +324,19 @@ ALTER TABLE ORG09_PrivacyAction ADD CONSTRAINT ORG09_PrivacyAction_CK1 CHECK (Af
 ALTER TABLE ORG09_PrivacyActionType ADD CONSTRAINT ORG09_PrivacyActionType_PK PRIMARY KEY (PrivacyActionTypeKey);
 ALTER TABLE ORG09_PrivacyActionType ADD CONSTRAINT ORG09_PrivacyActionType_PrivacyActionTypeName_UN UNIQUE (PrivacyActionTypeName);
 
-ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_UserRole ADD CONSTRAINT ORG09_UserRole_Role_FK FOREIGN KEY (RoleKey) REFERENCES ORG09_Role (RoleKey);
-ALTER TABLE ORG09_EmployerRepresentative ADD CONSTRAINT ORG09_EmployerRepresentative_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_Appeal ADD CONSTRAINT ORG09_Appeal_EmployerRepresentative_FK FOREIGN KEY (EmployerRepresentativeKey) REFERENCES ORG09_EmployerRepresentative (EmployerRepresentativeKey);
 ALTER TABLE ORG09_Appeal ADD CONSTRAINT ORG09_Appeal_AppealReason_FK FOREIGN KEY (AppealReasonKey) REFERENCES ORG09_AppealReason (AppealReasonKey);
 ALTER TABLE ORG09_AppealAttachment ADD CONSTRAINT ORG09_AppealAttachment_Appeal_FK FOREIGN KEY (AppealKey) REFERENCES ORG09_Appeal (AppealKey);
 ALTER TABLE ORG09_ModerationCase ADD CONSTRAINT ORG09_ModerationCase_Appeal_FK FOREIGN KEY (AppealKey) REFERENCES ORG09_Appeal (AppealKey);
 ALTER TABLE ORG09_CaseFile ADD CONSTRAINT ORG09_CaseFile_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG09_ModerationCase (ModerationCaseKey);
 ALTER TABLE ORG09_CaseAssignment ADD CONSTRAINT ORG09_CaseAssignment_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG09_ModerationCase (ModerationCaseKey);
-ALTER TABLE ORG09_CaseAssignment ADD CONSTRAINT ORG09_CaseAssignment_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_ModeratorDecision ADD CONSTRAINT ORG09_ModeratorDecision_ModerationCase_FK FOREIGN KEY (ModerationCaseKey) REFERENCES ORG09_ModerationCase (ModerationCaseKey);
 ALTER TABLE ORG09_ModeratorDecision ADD CONSTRAINT ORG09_ModeratorDecision_DecisionType_FK FOREIGN KEY (DecisionTypeKey) REFERENCES ORG09_DecisionType (DecisionTypeKey);
-ALTER TABLE ORG09_ModeratorDecision ADD CONSTRAINT ORG09_ModeratorDecision_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_PrivacyRequest ADD CONSTRAINT ORG09_PrivacyRequest_PrivacyRequestType_FK FOREIGN KEY (PrivacyRequestTypeKey) REFERENCES ORG09_PrivacyRequestType (PrivacyRequestTypeKey);
 ALTER TABLE ORG09_PrivacyRequestStatusChange ADD CONSTRAINT ORG09_PrivacyRequestStatusChange_PrivacyRequest_FK FOREIGN KEY (PrivacyRequestKey) REFERENCES ORG09_PrivacyRequest (PrivacyRequestKey);
 ALTER TABLE ORG09_PrivacyRequestStatusChange ADD CONSTRAINT ORG09_PrivacyRequestStatusChange_PrivacyRequestStatus_FK FOREIGN KEY (PrivacyRequestStatusKey) REFERENCES ORG09_PrivacyRequestStatus (PrivacyRequestStatusKey);
-ALTER TABLE ORG09_PrivacyRequestStatusChange ADD CONSTRAINT ORG09_PrivacyRequestStatusChange_SystemUser_FK FOREIGN KEY (SystemUserKey) REFERENCES ORG09_SystemUser (SystemUserKey);
 ALTER TABLE ORG09_PrivacyRequestScope ADD CONSTRAINT ORG09_PrivacyRequestScope_PrivacyRequest_FK FOREIGN KEY (PrivacyRequestKey) REFERENCES ORG09_PrivacyRequest (PrivacyRequestKey);
 ALTER TABLE ORG09_PrivacyRequestScope ADD CONSTRAINT ORG09_PrivacyRequestScope_DataCategory_FK FOREIGN KEY (DataCategoryKey) REFERENCES ORG09_DataCategory (DataCategoryKey);
 ALTER TABLE ORG09_PrivacyAction ADD CONSTRAINT ORG09_PrivacyAction_PrivacyRequestScope_FK FOREIGN KEY (PrivacyRequestScopeKey) REFERENCES ORG09_PrivacyRequestScope (PrivacyRequestScopeKey);
 ALTER TABLE ORG09_PrivacyAction ADD CONSTRAINT ORG09_PrivacyAction_PrivacyActionType_FK FOREIGN KEY (PrivacyActionTypeKey) REFERENCES ORG09_PrivacyActionType (PrivacyActionTypeKey);
-
--- Unikalne tylko w części wierszy, np. jeden aktualny wiersz (unikalny indeks funkcyjny).
-CREATE UNIQUE INDEX ORG09_UserRole_UX ON ORG09_UserRole (CASE WHEN IsCurrent = 1 THEN SystemUserKey END, CASE WHEN IsCurrent = 1 THEN RoleKey END);
-CREATE UNIQUE INDEX ORG09_EmployerRepresentative_UX ON ORG09_EmployerRepresentative (CASE WHEN IsCurrent = 1 THEN SystemUserKey END, CASE WHEN IsCurrent = 1 THEN EmployerKey END);
-CREATE UNIQUE INDEX ORG09_CaseFile_UX ON ORG09_CaseFile (CASE WHEN IsCurrent = 1 THEN ModerationCaseKey END);
-CREATE UNIQUE INDEX ORG09_CaseAssignment_UX ON ORG09_CaseAssignment (CASE WHEN IsCurrent = 1 THEN ModerationCaseKey END);
-CREATE UNIQUE INDEX ORG09_ModeratorDecision_UX ON ORG09_ModeratorDecision (CASE WHEN IsCurrent = 1 THEN ModerationCaseKey END);
-CREATE UNIQUE INDEX ORG09_PrivacyRequestStatusChange_UX ON ORG09_PrivacyRequestStatusChange (CASE WHEN IsCurrent = 1 THEN PrivacyRequestKey END);
-
--- Przykładowe wiersze: w słownikach to warianty, o które pytaliśmy („jakie mogą być warianty?”).
-INSERT INTO ORG09_Role (RoleKey, RoleName, RoleDescription) VALUES (1, 'Administrator', 'Zarządza kontami i ustawieniami systemu');
-INSERT INTO ORG09_Role (RoleKey, RoleName, RoleDescription) VALUES (2, 'Moderator', 'Rozstrzyga zgłoszenia, alerty i powiązania kont');
-INSERT INTO ORG09_Role (RoleKey, RoleName, RoleDescription) VALUES (3, 'Analityk danych', 'Przegląda dane i wyniki, bez prawa zmian');
-INSERT INTO ORG09_Role (RoleKey, RoleName, RoleDescription) VALUES (4, 'Inspektor ochrony danych', 'Obsługuje wnioski RODO');
-INSERT INTO ORG09_Role (RoleKey, RoleName, RoleDescription) VALUES (5, 'Przedstawiciel firmy', 'Osoba z firmy, która może się odwołać od oceny');
-INSERT INTO ORG09_AppealReason (AppealReasonKey, AppealReasonName) VALUES (1, 'Błąd w danych');
-INSERT INTO ORG09_AppealReason (AppealReasonKey, AppealReasonName) VALUES (2, 'Stanowisko już obsadzone');
-INSERT INTO ORG09_AppealReason (AppealReasonKey, AppealReasonName) VALUES (3, 'To nie nasze ogłoszenie');
-INSERT INTO ORG09_AppealReason (AppealReasonKey, AppealReasonName) VALUES (4, 'Inny powód');
-INSERT INTO ORG09_DecisionType (DecisionTypeKey, DecisionTypeName) VALUES (1, 'Uznano za zasadne');
-INSERT INTO ORG09_DecisionType (DecisionTypeKey, DecisionTypeName) VALUES (2, 'Uznano częściowo');
-INSERT INTO ORG09_DecisionType (DecisionTypeKey, DecisionTypeName) VALUES (3, 'Uznano za bezzasadne');
-INSERT INTO ORG09_PrivacyRequestType (PrivacyRequestTypeKey, PrivacyRequestTypeName) VALUES (1, 'Dostęp do danych (art. 15)');
-INSERT INTO ORG09_PrivacyRequestType (PrivacyRequestTypeKey, PrivacyRequestTypeName) VALUES (2, 'Sprostowanie danych (art. 16)');
-INSERT INTO ORG09_PrivacyRequestType (PrivacyRequestTypeKey, PrivacyRequestTypeName) VALUES (3, 'Usunięcie danych (art. 17)');
-INSERT INTO ORG09_PrivacyRequestType (PrivacyRequestTypeKey, PrivacyRequestTypeName) VALUES (4, 'Ograniczenie przetwarzania (art. 18)');
-INSERT INTO ORG09_PrivacyRequestType (PrivacyRequestTypeKey, PrivacyRequestTypeName) VALUES (5, 'Przeniesienie danych (art. 20)');
-INSERT INTO ORG09_PrivacyRequestType (PrivacyRequestTypeKey, PrivacyRequestTypeName) VALUES (6, 'Sprzeciw (art. 21)');
-INSERT INTO ORG09_PrivacyRequestStatus (PrivacyRequestStatusKey, PrivacyRequestStatusName) VALUES (1, 'Przyjęty');
-INSERT INTO ORG09_PrivacyRequestStatus (PrivacyRequestStatusKey, PrivacyRequestStatusName) VALUES (2, 'W realizacji');
-INSERT INTO ORG09_PrivacyRequestStatus (PrivacyRequestStatusKey, PrivacyRequestStatusName) VALUES (3, 'Zrealizowany');
-INSERT INTO ORG09_PrivacyRequestStatus (PrivacyRequestStatusKey, PrivacyRequestStatusName) VALUES (4, 'Odrzucony');
-INSERT INTO ORG09_DataCategory (DataCategoryKey, DataCategoryName) VALUES (1, 'Pseudonim');
-INSERT INTO ORG09_DataCategory (DataCategoryKey, DataCategoryName) VALUES (2, 'Aplikacje');
-INSERT INTO ORG09_DataCategory (DataCategoryKey, DataCategoryName) VALUES (3, 'Zgody');
-INSERT INTO ORG09_DataCategory (DataCategoryKey, DataCategoryName) VALUES (4, 'Przypomnienia');
-INSERT INTO ORG09_DataCategory (DataCategoryKey, DataCategoryName) VALUES (5, 'Zgłoszenia wyniku rekrutacji');
-INSERT INTO ORG09_DataCategory (DataCategoryKey, DataCategoryName) VALUES (6, 'Skrót cech urządzenia');
-INSERT INTO ORG09_PrivacyActionType (PrivacyActionTypeKey, PrivacyActionTypeName) VALUES (1, 'Wydano kopię danych');
-INSERT INTO ORG09_PrivacyActionType (PrivacyActionTypeKey, PrivacyActionTypeName) VALUES (2, 'Usunięto dane');
-INSERT INTO ORG09_PrivacyActionType (PrivacyActionTypeKey, PrivacyActionTypeName) VALUES (3, 'Zanonimizowano dane');
-INSERT INTO ORG09_PrivacyActionType (PrivacyActionTypeKey, PrivacyActionTypeName) VALUES (4, 'Poprawiono dane');
-INSERT INTO ORG09_PrivacyActionType (PrivacyActionTypeKey, PrivacyActionTypeName) VALUES (5, 'Wstrzymano przetwarzanie');
-COMMIT;

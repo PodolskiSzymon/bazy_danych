@@ -27,7 +27,7 @@ CREATE TABLE ORG10_ParameterValue (
     ValidFrom           TIMESTAMP     NOT NULL,
     ValidTo             TIMESTAMP,
     IsCurrent           NUMBER(1)     NOT NULL,
-    SystemUserKey       NUMBER(7)
+    AppUserKey          NUMBER(8)
 );
 
 CREATE TABLE ORG10_JobSchedule (
@@ -90,7 +90,7 @@ CREATE TABLE ORG10_SystemAlert (
     JobRunKey           NUMBER(9),
     RaisedAt            TIMESTAMP      NOT NULL,
     ResolvedAt          TIMESTAMP,
-    SystemUserKey       NUMBER(7),
+    AppUserKey          NUMBER(8),
     AlertNote           VARCHAR2(300)
 );
 
@@ -170,15 +170,6 @@ CREATE TABLE ORG10_AuditedObjectType (
     ObjectTableName        VARCHAR2(128)  NOT NULL
 );
 
-CREATE TABLE ORG10_UserSession (
-    UserSessionKey  NUMBER(9)     NOT NULL,
-    SystemUserKey   NUMBER(7)     NOT NULL,
-    StartedAt       TIMESTAMP     NOT NULL,
-    EndedAt         TIMESTAMP,
-    IsSuccessful    NUMBER(1)     NOT NULL,
-    ClientHash      VARCHAR2(64)  NOT NULL
-);
-
 CREATE TABLE ORG10_AuditEntry (
     AuditEntryKey         NUMBER(12)      NOT NULL,
     OccurredAt            TIMESTAMP       NOT NULL,
@@ -212,7 +203,7 @@ COMMENT ON COLUMN ORG10_ParameterValue.NumericValue IS 'Wartość';
 COMMENT ON COLUMN ORG10_ParameterValue.ValidFrom IS 'Od kiedy obowiązuje';
 COMMENT ON COLUMN ORG10_ParameterValue.ValidTo IS 'Do kiedy (puste = nadal)';
 COMMENT ON COLUMN ORG10_ParameterValue.IsCurrent IS '1 = wartość aktualna';
-COMMENT ON COLUMN ORG10_ParameterValue.SystemUserKey IS 'Kto ustawił (puste = wartość startowa)';
+COMMENT ON COLUMN ORG10_ParameterValue.AppUserKey IS 'Kto ustawił (puste = wartość startowa)';
 
 COMMENT ON TABLE ORG10_JobSchedule IS 'Harmonogram programu: kiedy uruchamiać.';
 COMMENT ON COLUMN ORG10_JobSchedule.JobScheduleKey IS 'Klucz główny – numer wiersza';
@@ -267,7 +258,7 @@ COMMENT ON COLUMN ORG10_SystemAlert.SystemProgramKey IS 'Którego programu dotyc
 COMMENT ON COLUMN ORG10_SystemAlert.JobRunKey IS 'Którego uruchomienia dotyczy';
 COMMENT ON COLUMN ORG10_SystemAlert.RaisedAt IS 'Kiedy podniesiono';
 COMMENT ON COLUMN ORG10_SystemAlert.ResolvedAt IS 'Kiedy zamknięto (puste = otwarty)';
-COMMENT ON COLUMN ORG10_SystemAlert.SystemUserKey IS 'Kto zamknął';
+COMMENT ON COLUMN ORG10_SystemAlert.AppUserKey IS 'Kto zamknął';
 COMMENT ON COLUMN ORG10_SystemAlert.AlertNote IS 'Opis';
 
 COMMENT ON TABLE ORG10_AIProvider IS 'Dostawca modeli AI.';
@@ -337,14 +328,6 @@ COMMENT ON COLUMN ORG10_AuditedObjectType.AuditedObjectTypeKey IS 'Klucz główn
 COMMENT ON COLUMN ORG10_AuditedObjectType.AuditedObjectTypeName IS 'Nazwa rodzaju obiektu';
 COMMENT ON COLUMN ORG10_AuditedObjectType.ObjectTableName IS 'Tabela, w której leży obiekt';
 
-COMMENT ON TABLE ORG10_UserSession IS 'Sesja logowania – także nieudana próba (flaga 0).';
-COMMENT ON COLUMN ORG10_UserSession.UserSessionKey IS 'Klucz główny – numer wiersza';
-COMMENT ON COLUMN ORG10_UserSession.SystemUserKey IS 'Kto się logował';
-COMMENT ON COLUMN ORG10_UserSession.StartedAt IS 'Początek';
-COMMENT ON COLUMN ORG10_UserSession.EndedAt IS 'Koniec (puste = trwa)';
-COMMENT ON COLUMN ORG10_UserSession.IsSuccessful IS '1 = zalogowano, 0 = nieudana próba';
-COMMENT ON COLUMN ORG10_UserSession.ClientHash IS 'Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy';
-
 COMMENT ON TABLE ORG10_AuditEntry IS 'Wpis w dzienniku audytu – tylko dopisujemy, nikt go nie poprawia.';
 COMMENT ON COLUMN ORG10_AuditEntry.AuditEntryKey IS 'Klucz główny – numer wiersza';
 COMMENT ON COLUMN ORG10_AuditEntry.OccurredAt IS 'Kiedy';
@@ -387,7 +370,7 @@ ALTER TABLE ORG10_SystemAlertType ADD CONSTRAINT ORG10_SystemAlertType_PK PRIMAR
 ALTER TABLE ORG10_SystemAlertType ADD CONSTRAINT ORG10_SystemAlertType_SystemAlertTypeName_UN UNIQUE (SystemAlertTypeName);
 ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_PK PRIMARY KEY (SystemAlertKey);
 ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK1 CHECK (ResolvedAt IS NULL OR ResolvedAt >= RaisedAt);
-ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK2 CHECK (ResolvedAt IS NULL OR SystemUserKey IS NOT NULL);
+ALTER TABLE ORG10_SystemAlert ADD CONSTRAINT ORG10_SystemAlert_CK2 CHECK (ResolvedAt IS NULL OR AppUserKey IS NOT NULL);
 ALTER TABLE ORG10_AIProvider ADD CONSTRAINT ORG10_AIProvider_PK PRIMARY KEY (AIProviderKey);
 ALTER TABLE ORG10_AIProvider ADD CONSTRAINT ORG10_AIProvider_AIProviderName_UN UNIQUE (AIProviderName);
 ALTER TABLE ORG10_AIModel ADD CONSTRAINT ORG10_AIModel_PK PRIMARY KEY (AIModelKey);
@@ -419,9 +402,6 @@ ALTER TABLE ORG10_AuditActionType ADD CONSTRAINT ORG10_AuditActionType_PK PRIMAR
 ALTER TABLE ORG10_AuditActionType ADD CONSTRAINT ORG10_AuditActionType_AuditActionTypeName_UN UNIQUE (AuditActionTypeName);
 ALTER TABLE ORG10_AuditedObjectType ADD CONSTRAINT ORG10_AuditedObjectType_PK PRIMARY KEY (AuditedObjectTypeKey);
 ALTER TABLE ORG10_AuditedObjectType ADD CONSTRAINT ORG10_AuditedObjectType_AuditedObjectTypeName_UN UNIQUE (AuditedObjectTypeName);
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_PK PRIMARY KEY (UserSessionKey);
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_IsSuccessful_CK CHECK (IsSuccessful IN (0, 1));
-ALTER TABLE ORG10_UserSession ADD CONSTRAINT ORG10_UserSession_CK1 CHECK (EndedAt IS NULL OR EndedAt >= StartedAt);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_PK PRIMARY KEY (AuditEntryKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_CK1 CHECK (NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_CK2 CHECK ((AuditedObjectTypeKey IS NULL AND ObjectKey IS NULL) OR (AuditedObjectTypeKey IS NOT NULL AND ObjectKey IS NOT NULL));
@@ -450,7 +430,6 @@ ALTER TABLE ORG10_AIUsageLog ADD CONSTRAINT ORG10_AIUsageLog_PromptVersion_FK FO
 ALTER TABLE ORG10_AIUsageLog ADD CONSTRAINT ORG10_AIUsageLog_AIResponseCache_FK FOREIGN KEY (AIResponseCacheKey) REFERENCES ORG10_AIResponseCache (AIResponseCacheKey);
 ALTER TABLE ORG10_AIBudget ADD CONSTRAINT ORG10_AIBudget_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG10_SystemProgram (SystemProgramKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_AuditActionType_FK FOREIGN KEY (AuditActionTypeKey) REFERENCES ORG10_AuditActionType (AuditActionTypeKey);
-ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_UserSession_FK FOREIGN KEY (UserSessionKey) REFERENCES ORG10_UserSession (UserSessionKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_SystemProgram_FK FOREIGN KEY (SystemProgramKey) REFERENCES ORG10_SystemProgram (SystemProgramKey);
 ALTER TABLE ORG10_AuditEntry ADD CONSTRAINT ORG10_AuditEntry_AuditedObjectType_FK FOREIGN KEY (AuditedObjectTypeKey) REFERENCES ORG10_AuditedObjectType (AuditedObjectTypeKey);
 
@@ -497,20 +476,20 @@ INSERT INTO ORG10_SystemProgram (SystemProgramKey, SystemProgramName, ProgramFil
 INSERT INTO ORG10_SystemProgram (SystemProgramKey, SystemProgramName, ProgramFile, DatabaseAccount, LayerNumber, IsActive) VALUES (35, 'Zapisywacz dziennika audytu', 'audit_logger', 'ZAPISYWACZ_AUDYTU', 6, 1);
 INSERT INTO ORG10_SystemProgram (SystemProgramKey, SystemProgramName, ProgramFile, DatabaseAccount, LayerNumber, IsActive) VALUES (36, 'Usuwacz przeterminowanych danych', 'retention_cleaner.py', 'USUWACZ_DANYCH', 6, 1);
 INSERT INTO ORG10_SystemProgram (SystemProgramKey, SystemProgramName, ProgramFile, DatabaseAccount, LayerNumber, IsActive) VALUES (37, 'Twórca kopii zapasowych', 'backup_job', 'TWORCA_KOPII', 6, 1);
-INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (1, 'Dni od aplikacji do przypomnienia', 'Po ilu dniach bez odpowiedzi prosimy platformę o przypomnienie', 2, 17);
+INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (1, 'Dni od aplikacji do przypomnienia', 'Po ilu dniach od aplikacji wysyłamy użytkownikowi przypomnienie', 2, 17);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (2, 'Próg pewności do publikacji wyniku', 'Poniżej tej pewności pokazujemy „za mało danych”', 3, 22);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (3, 'Okno czasowe fali zgłoszeń', 'W ilu godzinach liczymy zgłoszenia o jednej firmie', 5, 15);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (4, 'Liczba zgłoszeń tworząca falę', 'Od ilu zgłoszeń w oknie czasowym podnosimy alert', 3, 15);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (5, 'Dni przechowywania skrótu urządzenia', 'Po ilu dniach usuwamy skrót cech urządzenia', 2, 36);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (6, 'Najmniejsza liczba firm w liczbie publicznej', 'Z ilu firm co najmniej musi pochodzić liczba w raporcie', 3, 29);
 INSERT INTO ORG10_SystemParameter (SystemParameterKey, SystemParameterName, ParameterDescription, MeasureUnitKey, SystemProgramKey) VALUES (7, 'Dni na rozpatrzenie sprawy', 'Termin dla moderatora od wpłynięcia sprawy', 2, 27);
-INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, SystemUserKey) VALUES (1, 1, 30, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
-INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, SystemUserKey) VALUES (2, 2, 0.6, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
-INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, SystemUserKey) VALUES (3, 3, 3, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
-INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, SystemUserKey) VALUES (4, 4, 10, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
-INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, SystemUserKey) VALUES (5, 5, 90, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
-INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, SystemUserKey) VALUES (6, 6, 5, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
-INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, SystemUserKey) VALUES (7, 7, 14, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
+INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, AppUserKey) VALUES (1, 1, 30, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
+INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, AppUserKey) VALUES (2, 2, 0.6, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
+INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, AppUserKey) VALUES (3, 3, 3, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
+INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, AppUserKey) VALUES (4, 4, 10, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
+INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, AppUserKey) VALUES (5, 5, 90, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
+INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, AppUserKey) VALUES (6, 6, 5, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
+INSERT INTO ORG10_ParameterValue (ParameterValueKey, SystemParameterKey, NumericValue, ValidFrom, ValidTo, IsCurrent, AppUserKey) VALUES (7, 7, 14, TIMESTAMP '2026-11-01 00:00:00', NULL, 1, NULL);
 INSERT INTO ORG10_JobRunStatus (JobRunStatusKey, JobRunStatusName) VALUES (1, 'W toku');
 INSERT INTO ORG10_JobRunStatus (JobRunStatusKey, JobRunStatusName) VALUES (2, 'Zakończone');
 INSERT INTO ORG10_JobRunStatus (JobRunStatusKey, JobRunStatusName) VALUES (3, 'Zakończone z błędami');
@@ -518,7 +497,7 @@ INSERT INTO ORG10_JobRunStatus (JobRunStatusKey, JobRunStatusName) VALUES (4, 'P
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (1, 'Sprawdź firmę w rejestrach');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (2, 'Porównaj ogłoszenie z poprzednimi');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (3, 'Przelicz sygnały firmy');
-INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (4, 'Poproś platformę o przypomnienie');
+INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (4, 'Wyślij przypomnienie użytkownikowi');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (5, 'Zbierz dane osoby (RODO)');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (6, 'Usuń dane osoby (RODO)');
 INSERT INTO ORG10_TaskType (TaskTypeKey, TaskTypeName) VALUES (7, 'Przygotuj teczkę sprawy');
@@ -544,5 +523,5 @@ INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName
 INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (3, 'Decyzja moderatora', 'ORG09_ModeratorDecision');
 INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (4, 'Wniosek RODO', 'ORG09_PrivacyRequest');
 INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (5, 'Wartość parametru', 'ORG10_ParameterValue');
-INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (6, 'Konto użytkownika', 'ORG09_SystemUser');
+INSERT INTO ORG10_AuditedObjectType (AuditedObjectTypeKey, AuditedObjectTypeName, ObjectTableName) VALUES (6, 'Konto użytkownika', 'ORG06_AppUser');
 COMMIT;

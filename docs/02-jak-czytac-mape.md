@@ -1,5 +1,8 @@
 # Jak czytać mapę Ghost-Job Scanner
 
+> **Uwaga (grudzień 2026):** ten dokument opisuje wcześniejszą wersję – mapę warstw. W obecnym modelu tabel użytkownik nakładki ma konto z imieniem, nazwiskiem i e-mailem (zamiast pseudonimu od platformy), przypomnienie po 30 dniach wysyłamy sami, a platforma potwierdza aplikację skrótem e-maila. Aktualny opis: [04-jak-to-dziala.md](04-jak-to-dziala.md) i `web/jak_to_dziala.html`.
+
+
 1. **Co pokazuje mapa.** To diagram przepływu danych naszego systemu (DFD): kto korzysta z infrastruktury, jakie programy przetwarzają dane i w jakich zbiorach te dane lądują. Zgodnie z poleceniem traktujemy programy jak ludzi: każdy ma jedno zadanie, tak jak pracownik w firmie.
 
 2. **Kolory mówią, czym jest kafelek.**

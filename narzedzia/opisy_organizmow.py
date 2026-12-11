@@ -28,8 +28,8 @@ WSTEP = {
     ],
     "przyklad": "W każdym opisie wracamy do tego samego zmyślonego przykładu. Firma „Przykład Logistyka sp. z o.o.” z "
                 "Krakowa co miesiąc publikuje na pracuj.pl to samo ogłoszenie „Magazynier/ka”, a agencja „Kadry Przykład” "
-                "publikuje je też na OLX. Jedna osoba aplikuje, przez miesiąc nie dostaje odpowiedzi i zgłasza to przez "
-                "nasz widżet. Nazwy firm są zmyślone. pracuj.pl i OLX to prawdziwe serwisy, ale umowy z nimi i wszystkie "
+                "publikuje je też na OLX. Katarzyna Wójcik, która korzysta z naszej nakładki, wysyła CV, przez miesiąc "
+                "nie dostaje odpowiedzi i zgłasza to w odpowiedzi na nasz e-mail. Nazwy firm i osób są zmyślone. pracuj.pl i OLX to prawdziwe serwisy, ale umowy z nimi i wszystkie "
                 "liczby w przykładach są wymyślone.",
 }
 
@@ -74,10 +74,15 @@ SLOWNICZEK = [
     ("API", "Zestaw adresów internetowych dla programów, a nie dla ludzi. Program wysyła pod taki adres zapytanie i "
      "dostaje dane w ustalonym formacie."),
     ("Endpoint", "Jeden adres w API, pod który wysyła się jeden rodzaj zapytania, np. „podaj nowe ogłoszenia”."),
-    ("Widżet", "Okienko z oceną firmy, które platforma wyświetla przy ogłoszeniu. Przez widżet kandydat może też "
-     "zgłosić, co stało się po aplikacji."),
-    ("Pseudonim", "Ciąg znaków, który platforma nadaje kandydatowi zamiast imienia i nazwiska. Tożsamość kandydata zna "
-     "tylko platforma."),
+    ("Nakładka", "Dodatek do przeglądarki od Ghost-Job Scanner. Gdy użytkownik ogląda ogłoszenie na portalu, nakładka "
+     "pokazuje obok kartę firmy z Trust Score. Przez nakładkę użytkownik zaznacza, że wysłał CV, i zgłasza, co stało "
+     "się po aplikacji."),
+    ("Użytkownik nakładki", "Osoba szukająca pracy, która ma u nas konto (imię, nazwisko, e-mail) i korzysta z "
+     "nakładki."),
+    ("Karta firmy", "Jeden wiersz w tabeli zbiorczej EmployerScoreCard ze wszystkim, co nakładka pokazuje o firmie: "
+     "Trust Score, odznaka, status w rejestrze, powtórki, odsetek odpowiedzi."),
+    ("Tabela zbiorcza", "Tabela, którą program przelicza z innych tabel (np. co noc), żeby nie trzeba było za każdym "
+     "razem łączyć kilkunastu tabel. Ma dużo kolumn, ale czyta się ją jednym zapytaniem."),
     ("Skrót (hash)", "Krótki ciąg znaków obliczany z dłuższej treści. Ta sama treść daje zawsze ten sam skrót, ale ze "
      "skrótu nie da się odtworzyć treści."),
     ("Ghost job", "Ogłoszenie o pracę, za którym nie stoi prawdziwa chęć zatrudnienia, np. firma zbiera CV na zapas."),
@@ -138,7 +143,7 @@ WNIOSKI = [
     ("Użytkownicy i role",
      "Prowadzący poprawiał tabelę użytkowników z rolą wpisywaną tekstem. Dodaliśmy organizm 9: konta użytkowników, role "
      "z listy, role przypisane w czasie (jedna osoba ma kilka ról) i przedstawicieli firm. Decyzje moderatorów mają teraz "
-     "autora.", ["SystemUser", "Role", "UserRole", "EmployerRepresentative", "AlertStatusChange"]),
+     "autora.", ["AppUser", "Role", "UserRole", "EmployerRepresentative", "AlertStatusChange"]),
     ("Spójne nazewnictwo",
      "Wszystkie tabele po angielsku, w liczbie pojedynczej (nie „pacjenci” obok „lekarz”), klucze z końcówką Key.", []),
 ]
@@ -240,8 +245,8 @@ OPISY = {
              "Jedna platforma działa pod kilkoma adresami, np. pracuj.pl i it.pracuj.pl; jeden jest główny. Adres może "
              "przestać działać albo przejść do innej platformy, więc go nie usuwamy, tylko zamykamy: zapisujemy datę od, "
              "datę do i flagę „aktualny” (1 albo 0). Baza pilnuje, żeby ten sam adres był aktualny tylko w jednym "
-             "wierszu i żeby platforma miała najwyżej jeden aktualny adres główny. Adresy są potrzebne, bo nasz widżet "
-             "sprawdza, na jakiej stronie go otwarto – po adresie rozpoznajemy platformę."),
+             "wierszu i żeby platforma miała najwyżej jeden aktualny adres główny. Adresy są potrzebne, bo nasza nakładka "
+             "sprawdza, na jakiej stronie ją otwarto – po adresie rozpoznajemy platformę."),
             ("Country", "Kraje",
              "Lista krajów z dwuliterowym kodem, np. PL – Polska, DE – Niemcy. Kod jest tekstem i nie jest numerem "
              "wiersza. Z tej samej listy korzystają organizm 3 (kraj, w którym firma jest zarejestrowana) i organizm 4 "
@@ -629,7 +634,7 @@ OPISY = {
              "niż data początku ani dwóch trwających współprac tej samej pary."),
         ],
         "skrot": "AccountEmployerLink jako przypisanie w czasie (EmployerAccount z ORG02 ↔ Employer z ORG03) z pewnością, "
-                 "dowodami 1:N i dziennikiem zmian z autorem (SystemUser z ORG09); AgencyClient jako relacja "
+                 "dowodami 1:N i dziennikiem zmian z autorem (AppUser z ORG09); AgencyClient jako relacja "
                  "Employer–Employer w czasie (dwa klucze do tej samej tabeli).",
         "decyzje": [
             ("Powiązanie z `MatchConfidence` (0–1) i `MatchMethod`",
@@ -638,7 +643,7 @@ OPISY = {
             ("Cofnięcie przez `UnlinkedAt` i `IsActive = 0` zamiast DELETE",
              "historia powiązań zostaje; jedno obowiązujące powiązanie na konto pilnuje indeks `CASE WHEN IsActive = 1 "
              "THEN EmployerAccountKey END`."),
-            ("`LinkChange` jako osobny dziennik z `SystemUserKey`",
+            ("`LinkChange` jako osobny dziennik z `AppUserKey`",
              "audyt decyzji z autorem; „przeniesienie” to dwa wiersze AccountEmployerLink (stary z `IsActive = 0` i "
              "nowy) plus wpis w LinkChange."),
             ("`AgencyClient`: AgencyEmployerKey i ClientEmployerKey → Employer, CHECK agencja <> klient, flaga `IsActive`",
@@ -650,7 +655,7 @@ OPISY = {
         "luki": [
             "Okresy tej samej pary agencja–klient nie powinny na siebie nachodzić – wyzwalacz (jedną trwającą wymusza "
             "indeks).",
-            "Klucz do SystemUser (ORG09) jest w pliku 99 – do czasu połączenia organizmów baza nie sprawdza, czy autor "
+            "Klucz do AppUser (ORG09) jest w pliku 99 – do czasu połączenia organizmów baza nie sprawdza, czy autor "
             "istnieje.",
         ],
     },
@@ -899,14 +904,14 @@ OPISY = {
              "to para „wersja – znaleziony fragment”."),
         ],
         "skrot": "Oś czasu ogłoszenia: PostingEvent (dziennik zdarzeń, tylko INSERT, opcjonalnie z DataDelivery z ORG02 i "
-                 "SystemUser z ORG09) i PostingVersion (wersje treści w CLOB ze skrótem, okresami i flagą aktualnej); "
+                 "AppUser z ORG09) i PostingVersion (wersje treści w CLOB ze skrótem, okresami i flagą aktualnej); "
                  "powtarzalne fragmenty przez BoilerplatePattern (ogólny albo firmowy – Employer z ORG03) i "
                  "VersionBoilerplate (M:N).",
         "decyzje": [
             ("PostingEvent tylko do dopisywania",
              "pełna oś czasu dla sygnałów (odświeżenia, zniknięcia, powroty); stan bieżący w "
              "`JobPosting.PostingStatusKey` (ORG04) trzeba aktualizować razem z dopisaniem zdarzenia."),
-            ("`EventSource` i `SystemUserKey` w zdarzeniu",
+            ("`EventSource` i `AppUserKey` w zdarzeniu",
              "odróżniamy zdarzenia od platformy, wykryte przez nas i wpisane ręcznie – z autorem; mają różną "
              "wiarygodność."),
             ("PostingVersion z UQ(JobPostingKey, VersionNumber), `TextHash`, `CleanText` i `IsCurrent`",
@@ -1001,137 +1006,155 @@ OPISY = {
     },
     13: {
         "o_czym": [
-            "Kandydat to osoba, której nie znamy i nie chcemy znać. System walczy z wyłudzaniem CV, więc sam nie "
-            "przechowuje CV, imion, e-maili ani numerów telefonów. Kandydata znamy tylko jako pseudonim – ciąg znaków "
-            "nadany przez platformę. Tożsamość zna wyłącznie platforma.",
-            "Ten organizm zapisuje pseudonimy, aplikacje potwierdzone przez platformę i ich kolejne stany oraz zgody "
-            "kandydatów. Aplikacja to fakt potwierdzony przez platformę – na jej podstawie sprawdzamy później, czy "
-            "osoba, która zgłasza wynik rekrutacji, naprawdę aplikowała. Zgoda to warunek, bez którego nie wolno nam "
-            "np. wysyłać przypomnień.",
+            "Użytkownik nakładki to osoba, która szuka pracy i korzysta z Ghost-Job Scanner. Instaluje naszą nakładkę "
+            "(dodatek do przeglądarki), zakłada konto – imię, nazwisko, e-mail, hasło – i loguje się. Od tej chwili przy "
+            "każdym ogłoszeniu na pracuj.pl, OLX czy justjoin.it widzi kartę firmy: Trust Score, odznakę zaufania, ile "
+            "razy firma powtarzała to ogłoszenie i ile osób dostało od niej odpowiedź.",
+            "Ten organizm zapisuje konta, logowania i zgody. Adres e-mail jest potrzebny, bo 30 dni po wysłaniu CV pytamy "
+            "użytkownika e-mailem, czy firma odpowiedziała. Zgoda to warunek, bez którego nie wolno nam wysłać "
+            "przypomnienia. W tej samej tabeli kont są też pracownicy Ghost-Job Scanner i przedstawiciele firm – kto jest "
+            "kim, mówią role w organizmie 9.",
         ],
-        "przyklad": "Platforma pracuj.pl przekazuje nam pseudonim „c3f9a7e1…” – tak widzimy osobę, która 4 listopada "
-                    "zaaplikowała na ogłoszenie „Magazynier/ka”. Informacja o aplikacji przyszła w dostawie z "
-                    "4 listopada. Aplikacja ma dwa stany: „Wysłana” (4 listopada, flaga 0) i „Wyświetlona przez firmę” "
-                    "(6 listopada, flaga 1 – stan aktualny). 4 listopada osoba zgodziła się też na przypomnienia o "
-                    "wyniku rekrutacji – zapisujemy, że widziała treść zgody w wersji 1.2. Gdyby później wycofała zgodę, "
-                    "powstałby nowy wiersz „wycofana”, a stary zostałby bez zmian.",
+        "przyklad": "4 listopada o 18:12 Katarzyna Wójcik instaluje nakładkę i zakłada konto k.wojcik@poczta.example. "
+                    "Akceptuje regulamin, zgadza się na przypomnienia e-mailem (treść zgody w wersji 1.2) i loguje się – "
+                    "to pierwsza sesja. 5 grudnia loguje się drugi raz, żeby odpowiedzieć na przypomnienie, i zgadza się "
+                    "na zapisanie skrótu cech urządzenia. Gdyby później wycofała zgodę, powstałby nowy wiersz "
+                    "„wycofana”, a stary zostałby bez zmian.",
         "tabele": [
-            ("CandidatePseudonym", "Kandydaci (pseudonimy)",
-             "Jeden wiersz to jeden pseudonim nadany przez jedną platformę (platforma z organizmu 1) i data, kiedy "
-             "pierwszy raz się pojawił. Ta sama osoba na dwóch platformach to dla nas dwa różne pseudonimy – celowo ich "
-             "nie łączymy. Na jednej platformie pseudonim nie może się powtórzyć."),
-            ("Application", "Aplikacje",
-             "Jeden wiersz to jedna aplikacja jednego pseudonimu na jedno ogłoszenie (ogłoszenie z organizmu 4), "
-             "potwierdzona przez platformę: kiedy wysłano aplikację i w której dostawie przyszła ta informacja "
-             "(organizm 2). Ten sam pseudonim może zaaplikować na jedno ogłoszenie tylko raz. Aplikacja ma własny numer, "
-             "bo odwołują się do niej przypomnienia – jak wizyta do lekarza w konkretnej placówce."),
-            ("ApplicationStatusChange", "Historia stanów aplikacji",
-             "Każda zmiana stanu aplikacji to nowy wiersz: nowy stan, data i flaga „aktualny”. Stan aktualny ma flagę 1 i "
-             "baza pilnuje, żeby w jednej aplikacji był tylko jeden taki wiersz – dlatego nie trzeba go powtarzać przy "
-             "aplikacji (pytanie do prowadzącego)."),
-            ("ApplicationStatus", "Stany aplikacji",
-             "Siedem wariantów: wysłana, wyświetlona przez firmę, odrzucona automatycznie, zaproszenie na rozmowę, "
-             "oferta pracy, zatrudnienie i wycofana przez kandydata – jeśli platforma je zna."),
+            ("AppUser", "Konta użytkowników",
+             "Jeden wiersz to jedno konto: imię, nazwisko, e-mail (login i adres przypomnień – nie może się powtórzyć), "
+             "telefon, jeśli ktoś go poda, skrót hasła (samego hasła nigdy nie zapisujemy; przy logowaniu kontem Google "
+             "skrótu nie ma), data założenia i flaga „aktywne”. Kont nie kasujemy – wyłączamy je flagą i datą, a na "
+             "wniosek RODO anonimizujemy (organizm 9). To jedna tabela dla wszystkich: osób szukających pracy, "
+             "pracowników i przedstawicieli firm."),
+            ("UserSession", "Logowania",
+             "Każde logowanie to wiersz: kto, kiedy zaczął i skończył i czy się udało (nieudana próba to flaga 0). Adresu "
+             "IP nie zapisujemy – tylko skrót przeglądarki i adresu, żeby widzieć, że próby były z tego samego miejsca. "
+             "Do sesji odwołuje się dziennik audytu (organizm 10)."),
             ("Consent", "Decyzje o zgodach",
-             "Jeden wiersz to jedna decyzja kandydata: udzielenie albo wycofanie zgody (flaga 1 albo 0), z datą i wersją "
-             "treści zgody, którą kandydat widział. Każda decyzja to nowy wiersz, więc zawsze da się wykazać, na co i "
-             "kiedy kandydat się zgodził – tego wymaga RODO."),
+             "Jeden wiersz to jedna decyzja użytkownika: udzielenie albo wycofanie zgody (flaga 1 albo 0), z datą i "
+             "wersją treści zgody, którą widział. Każda decyzja to nowy wiersz, więc zawsze da się wykazać, na co i "
+             "kiedy ktoś się zgodził – tego wymaga RODO."),
             ("ConsentTextVersion", "Wersje treści zgód",
              "Pełna treść zgody w konkretnej wersji (np. 1.2), z datą od, datą do i flagą „pokazywana teraz”. Gdy "
              "zmieniamy treść, powstaje nowa wersja, a stara zostaje. W jednym rodzaju zgody oznaczenie wersji nie może "
              "się powtórzyć, a pokazywana jest jedna wersja."),
             ("ConsentType", "Rodzaje zgód",
-             "Na co kandydat się zgadza: przypomnienia o wyniku rekrutacji albo zbieranie cech urządzenia (potrzebne do "
-             "sprawdzenia zgłoszenia w organizmie 7)."),
+             "Na co użytkownik się zgadza: przypomnienia e-mailem o wyniku rekrutacji, zbieranie cech urządzenia "
+             "(potrzebne do sprawdzenia zgłoszenia w organizmie 7) i regulamin nakładki."),
         ],
-        "skrot": "Minimum danych: kandydat tylko jako CandidatePseudonym (UQ w obrębie SourcePlatform z ORG01); "
-                 "Application (N:1 JobPosting z ORG04, opcjonalnie DataDelivery z ORG02) z historią stanów i flagą "
-                 "aktualnego; zgody jako dziennik decyzji wskazujący wersję tekstu.",
+        "skrot": "AppUser – jedna tabela kont (UQ Email, CHECK formatu e-maila, skrót hasła, IsActive z DeactivatedAt) dla "
+                 "użytkowników nakładki, personelu i przedstawicieli firm; rola z UserRole (ORG09). UserSession 1:N "
+                 "z AppUser; zgody jako dziennik decyzji (Consent) wskazujący wersję tekstu (ConsentTextVersion z "
+                 "jedną aktualną na rodzaj).",
         "decyzje": [
-            ("Brak danych osobowych – tylko pseudonim od platformy",
-             "mniejsze ryzyko RODO i mniej do usuwania na wniosek; ta sama osoba na dwóch platformach to dwa pseudonimy "
-             "– świadomie."),
-            ("UQ(CandidatePseudonymKey, JobPostingKey) w Application",
-             "jedna aplikacja osoby na ogłoszenie; ponowna aplikacja na to samo ogłoszenie po „Opublikowano ponownie” "
-             "się nie zmieści – trzeba zdecydować, czy to potrzebne."),
-            ("Stan aplikacji tylko w historii, z `IsCurrent` i indeksem „jeden aktualny na aplikację”",
-             "stan bieżący to `IsCurrent = 1`, bez `ROW_NUMBER()`; program przy nowym stanie zmienia flagę poprzedniego "
-             "na 0."),
+            ("Dane osobowe w koncie: imię, nazwisko, e-mail, telefon",
+             "możemy sami wysłać przypomnienie i potwierdzić tożsamość; koszt: pełne obowiązki RODO – wnioski "
+             "(ORG09), zgody, anonimizacja zamiast usuwania."),
+            ("Jedna tabela kont dla wszystkich, rola w UserRole",
+             "jedno logowanie i jeden dziennik sesji; ta sama osoba może być np. użytkownikiem nakładki i "
+             "przedstawicielem firmy."),
+            ("UQ(Email) i `REGEXP_LIKE` na format adresu",
+             "dwa konta na ten sam adres baza odrzuci; literówka typu brak „@” też."),
             ("Consent → ConsentTextVersion z `IsCurrent`",
              "rozliczalność RODO: wiadomo, na jaką treść wyrażono zgodę; wycofanie to nowy wiersz `IsGranted = 0`; "
              "pokazywaną wersję tekstu pilnuje indeks „jedna na rodzaj zgody”."),
-            ("`Application.DataDeliveryKey`",
-             "pochodzenie potwierdzenia aplikacji – podstawa sprawdzenia „Dowód aplikacji” w ORG07."),
         ],
         "luki": [
-            "Pseudonim aplikacji powinien pochodzić z tej samej platformy co ogłoszenie (platforma ogłoszenia jest dwa "
-            "kroki dalej: JobPosting → EmployerAccount → SourcePlatform) – wymaga wyzwalacza.",
-            "Wysyłanie przypomnień tylko przy aktualnej zgodzie to reguła programu (ORG06) – baza jej nie sprawdza.",
+            "Wysyłanie przypomnień tylko przy aktualnej zgodzie to reguła programu – baza jej nie sprawdza.",
+            "Potwierdzenia adresu e-mail (kliknięcie w link) nie zapisujemy – można dodać kolumnę z datą potwierdzenia.",
         ],
     },
     14: {
         "o_czym": [
-            "Zgłoszenie to informacja od kandydata o tym, co stało się po aplikacji: cisza, odmowa, rozmowa, oferta "
-            "albo zatrudnienie. Kandydat wysyła je przez nasz widżet – sam z siebie albo w odpowiedzi na "
-            "przypomnienie. Ten organizm zapisuje zgłoszenia i przypomnienia.",
-            "Pojedyncze zgłoszenie nie jest jeszcze dowodem – to jedna, niesprawdzona informacja. Dowodem staje się "
-            "dopiero wiele zgłoszeń po sprawdzeniu w organizmie 7. Zbieramy też sukcesy: każda firma komuś odmawia, "
-            "więc liczy się odsetek, a nie same porażki.",
+            "Aplikacja to wysłane CV. Użytkownik wysyła je przez portal, tak jak zawsze, i klika w nakładce „wysłałem "
+            "CV”. Gdy portal jest naszym partnerem, potwierdza to w swoim logu – wtedy wiemy na pewno, że aplikacja "
+            "była. Jeśli portal prowadzi rekrutację firmy, przysyła też stany: wyświetlona, zaproszenie, odmowa…",
+            "30 dni po aplikacji, jeśli nic się nie wydarzyło, wysyłamy e-mail: „Czy firma odpowiedziała?”. Odpowiedź "
+            "– cisza, odmowa, rozmowa, oferta albo zatrudnienie – to zgłoszenie wyniku. Pojedyncze zgłoszenie nie jest "
+            "jeszcze dowodem; dowodem staje się dopiero wiele zgłoszeń po sprawdzeniu w organizmie 7. Z nich liczymy "
+            "Trust Score firmy (organizm 8): odsetek ciszy i zatrudnień na 100 aplikacji.",
         ],
-        "przyklad": "30 dni po aplikacji, 4 grudnia, prosimy platformę o wysłanie przypomnienia numer 1 do osoby z "
-                    "pseudonimem „c3f9a7e1…”. Przypomnienie zostaje dostarczone, a osoba odpowiada. 5 grudnia "
-                    "przychodzi zgłoszenie: wynik „Brak odpowiedzi (cisza)”, etap „Po wysłaniu CV”, kanał „Odpowiedź na "
-                    "przypomnienie”. Przy zgłoszeniu zapisujemy, po którym przypomnieniu przyszło, a stan przypomnienia "
-                    "zmienia się na „Kandydat odpowiedział”.",
+        "przyklad": "4 listopada Katarzyna Wójcik wysyła CV na „Magazynier/ka – praca od zaraz” i zaznacza to w "
+                    "nakładce. Wieczorem pracuj.pl potwierdza aplikację w logu (dostawa 3). 6 listopada firma ją "
+                    "wyświetla – i na tym koniec. 4 grudnia, po 30 dniach, wysyłamy e-mail z przypomnieniem numer 1. "
+                    "5 grudnia Katarzyna odpowiada: „Brak odpowiedzi (cisza)”, etap „Po wysłaniu CV”, 31 dni od "
+                    "aplikacji. Stan przypomnienia zmienia się na „Użytkownik odpowiedział”.",
         "tabele": [
+            ("Application", "Aplikacje (wysłane CV)",
+             "Jeden wiersz to jedna aplikacja jednego użytkownika (organizm 6) na jedno ogłoszenie (organizm 4): skąd o "
+             "niej wiemy, kiedy wysłał CV, kiedy platforma ją potwierdziła i w której dostawie przyszło potwierdzenie "
+             "(organizm 2). Ta sama osoba może zaaplikować na jedno ogłoszenie tylko raz. Do aplikacji odwołują się "
+             "stany, przypomnienia i zgłoszenia wyniku."),
+            ("ApplicationSource", "Skąd wiemy o aplikacji",
+             "Trzy warianty: zaznaczona przez użytkownika w nakładce, potwierdzona przez platformę albo dopisana ręcznie "
+             "przez użytkownika."),
+            ("ApplicationStatusChange", "Historia stanów aplikacji",
+             "Każda zmiana stanu aplikacji w systemie rekrutacyjnym firmy to nowy wiersz: nowy stan, data i flaga "
+             "„aktualny”. Stan aktualny ma flagę 1 i baza pilnuje, żeby w jednej aplikacji był tylko jeden taki wiersz."),
+            ("ApplicationStatus", "Stany aplikacji",
+             "Siedem wariantów: wysłana, wyświetlona przez firmę, odrzucona automatycznie, zaproszenie na rozmowę, "
+             "oferta pracy, zatrudnienie i wycofana przez kandydata – jeśli platforma je zna."),
+            ("Reminder", "Przypomnienia",
+             "Jeden wiersz to jedno przypomnienie do jednej aplikacji: jego numer (od 1), kanał (e-mail albo "
+             "powiadomienie w nakładce), stan, kiedy je zaplanowaliśmy (dzień aplikacji + 30 dni, godzina 10:00), "
+             "kiedy wysłaliśmy i kiedy użytkownik odpowiedział. Ta sama aplikacja nie może mieć dwóch przypomnień o tym "
+             "samym numerze."),
+            ("ReminderChannel", "Kanały przypomnienia",
+             "Dwa warianty: e-mail i powiadomienie w nakładce."),
+            ("ReminderStatus", "Stany przypomnienia",
+             "Pięć wariantów: zaplanowane, wysłane, otwarte, „użytkownik odpowiedział” i bez odpowiedzi."),
             ("RecruitmentReport", "Zgłoszenia wyniku rekrutacji",
-             "Jeden wiersz to jedno zgłoszenie: kto zgłasza (pseudonim z organizmu 6), którego ogłoszenia dotyczy "
-             "(organizm 4), jaki był wynik, na którym etapie rekrutacja się skończyła, jak przyszło zgłoszenie, po "
-             "którym przypomnieniu (jeśli po przypomnieniu) i kiedy. Zgłoszeń tylko przybywa – niczego nie poprawiamy. "
-             "Jeśli kandydat zmieni zdanie, przychodzi nowe zgłoszenie."),
+             "Jeden wiersz to jedno zgłoszenie: której aplikacji dotyczy (czyli kto i na jakie ogłoszenie), jaki był "
+             "wynik, na którym etapie rekrutacja się skończyła, jak przyszło zgłoszenie, po którym przypomnieniu (jeśli "
+             "po przypomnieniu), kiedy i po ilu dniach od aplikacji. Zgłoszeń tylko przybywa – jeśli użytkownik zmieni "
+             "zdanie, przychodzi nowe zgłoszenie."),
             ("ReportOutcome", "Wyniki rekrutacji",
              "Sześć wariantów: brak odpowiedzi (cisza), automatyczna odmowa, odmowa po rozmowie, oferta wycofana, "
-             "zatrudnienie i „ogłoszenie było nieaktualne”."),
+             "zatrudnienie i „ogłoszenie było nieaktualne”. Flaga przy każdym mówi, czy firma odpowiedziała – z niej "
+             "liczymy odsetek odpowiedzi na karcie firmy."),
             ("RecruitmentStage", "Etapy rekrutacji",
              "Pięć etapów w kolejności: po wysłaniu CV, po zadaniu lub teście, po pierwszej rozmowie, po kolejnej "
              "rozmowie i po otrzymaniu oferty. Numer kolejności pozwala policzyć, na którym etapie firmy najczęściej "
              "przestają odpowiadać."),
             ("ReportChannel", "Kanały zgłoszenia",
-             "Dwa warianty: formularz w widżecie (kandydat zgłasza sam z siebie) i odpowiedź na przypomnienie."),
-            ("Reminder", "Przypomnienia",
-             "Przypomnienie wysyła platforma na naszą prośbę – my nie znamy danych kontaktowych kandydata. Jeden wiersz "
-             "to jedno przypomnienie do jednej aplikacji (organizm 6), czyli do pary „kandydat – ogłoszenie”: jego "
-             "numer (od 1), stan i data zlecenia. Ta sama aplikacja nie może mieć dwóch przypomnień o tym samym numerze."),
-            ("ReminderStatus", "Stany przypomnienia",
-             "Cztery warianty: zlecone platformie, dostarczone, bez odpowiedzi i „kandydat odpowiedział”."),
+             "Dwa warianty: formularz w nakładce (użytkownik zgłasza sam z siebie) i odpowiedź na przypomnienie."),
         ],
-        "skrot": "RecruitmentReport – zdarzenie od kandydata (CandidatePseudonym z ORG06) o ogłoszeniu (JobPosting z "
-                 "ORG04) z wynikiem, etapem i kanałem, opcjonalnie powiązane z Reminder; Reminder (N:1 Application z "
-                 "ORG06 – para kandydat i ogłoszenie) z numerem i stanem.",
+        "skrot": "Application (N:1 AppUser z ORG06, N:1 JobPosting z ORG04, UQ para) ze źródłem, `PlatformConfirmedAt` i "
+                 "opcjonalnym DataDelivery z ORG02 jako dowodem; ApplicationStatusChange z jednym aktualnym; Reminder "
+                 "1:N z Application (UQ numer, kanał, stan, `PlannedAt` ≤ `SentAt` ≤ `AnsweredAt`); RecruitmentReport "
+                 "N:1 Application z wynikiem, "
+                 "etapem, kanałem, opcjonalnym Reminder i `DaysSinceApplication`.",
         "decyzje": [
+            ("Zgłoszenie wskazuje aplikację (`ApplicationKey`), a nie osobę i ogłoszenie osobno",
+             "krótsza droga po kluczach: zgłoszenie → aplikacja → użytkownik i ogłoszenie; zgłoszenie bez aplikacji "
+             "jest niemożliwe."),
+            ("`Application.PlatformConfirmedAt` i `DataDeliveryKey`",
+             "aplikację zaznacza użytkownik, ale dowodem jest potwierdzenie platformy – podstawa sprawdzenia „Dowód "
+             "aplikacji” w ORG07; fałszywe konta nie mają potwierdzenia."),
+            ("Przypomnienie wysyłamy sami – e-mailem (`ReminderChannel`)",
+             "nie zależymy od platformy; `AnsweredAt` pokazuje, po ilu dniach użytkownik odpowiedział."),
+            ("`Reminder.PlannedAt` zapisany od razu przy zaznaczeniu aplikacji",
+             "program codziennie o 10:00 wysyła przypomnienia, których termin minął; widać, które czekają, a zmiana "
+             "ustawienia „30 dni” nie przesuwa już zaplanowanych."),
+            ("`RecruitmentReport.DaysSinceApplication` liczone przy zapisie",
+             "zestawienia „po ilu dniach firmy milkną” bez złączeń z datami aplikacji."),
+            ("`ReportOutcome.IsEmployerResponse`",
+             "odsetek odpowiedzi na karcie firmy liczony jedną flagą, a nie listą nazw wyników w programie."),
             ("Zgłoszenia tylko do dopisywania",
-             "zmiana zdania to nowy wiersz; do oceny bierzemy ostatnie zgłoszenie pary (pseudonim, ogłoszenie) albo "
-             "wszystkie – pytanie do prowadzącego."),
-            ("Zgłoszenie wskazuje pseudonim i ogłoszenie, a nie Application",
-             "zgłoszenie może przyjść, zanim platforma potwierdzi aplikację (ORG07: wynik „Za wcześnie”) albo bez niej "
-             "(ORG07 je odrzuci); powiązanie z aplikacją to złączenie po (pseudonim, ogłoszenie)."),
-            ("`RecruitmentStage.StageRank`",
-             "zestawienia typu „na którym etapie firmy milkną” bez porównywania tekstów."),
-            ("Reminder z UQ(ApplicationKey, ReminderNumber) i CHECK `ReminderNumber >= 1`",
-             "kolejne przypomnienia ponumerowane bez duplikatów; wysyła je platforma, więc nie przechowujemy kontaktu."),
+             "zmiana zdania to nowy wiersz; do oceny bierzemy ostatnie zgłoszenie aplikacji – pytanie do prowadzącego."),
         ],
         "luki": [
-            "Przypomnienie wolno zlecić tylko przy aktualnej zgodzie na przypomnienia (ORG06) – reguła programu.",
-            "`ReminderKey` zgłoszenia powinien należeć do aplikacji tego samego pseudonimu i ogłoszenia – wymaga "
-            "wyzwalacza.",
+            "Przypomnienie wolno wysłać tylko przy aktualnej zgodzie na przypomnienia – reguła programu.",
+            "`ReminderKey` zgłoszenia powinien należeć do tej samej aplikacji – wymaga wyzwalacza.",
             "Zasada „tylko dopisujemy” do wymuszenia uprawnieniami, jak w ORG05.",
         ],
     },
     15: {
         "o_czym": [
             "Każde zgłoszenie od kandydata sprawdzamy kilkoma niezależnymi sprawdzeniami: czy wysłał je człowiek, a nie "
-            "program (bot), czy ta osoba naprawdę aplikowała, czy z tego samego urządzenia nie przyszło wiele zgłoszeń "
-            "z różnych pseudonimów i czy zgłoszenie nie jest częścią nagłej fali zgłoszeń o tej firmie. Każde "
+            "program (bot), czy ta osoba naprawdę aplikowała (czy platforma potwierdziła aplikację), czy z tego samego "
+            "urządzenia nie przyszło wiele zgłoszeń z różnych kont i czy zgłoszenie nie jest częścią nagłej fali zgłoszeń o tej firmie. Każde "
             "sprawdzenie daje swój wynik.",
             "Na końcu zgłoszenie dostaje ocenę: przyjęte, do moderacji albo odrzucone, z wagą od 0 do 1, według "
             "konkretnej wersji reguł. Ocenę wydaje program albo moderator. Tylko przyjęte zgłoszenia liczą się do Trust "
@@ -1151,7 +1174,7 @@ OPISY = {
             ("CheckType", "Rodzaje sprawdzeń",
              "Cztery warianty: człowiek czy bot (sprawdza to usługa Cloudflare), dowód aplikacji (czy platforma "
              "potwierdziła aplikację), odcisk urządzenia (czy z tego urządzenia nie przyszło wiele zgłoszeń z różnych "
-             "pseudonimów) i fala zgłoszeń (czy nie przyszło nagle bardzo dużo zgłoszeń o jednej firmie)."),
+             "kont) i fala zgłoszeń (czy nie przyszło nagle bardzo dużo zgłoszeń o jednej firmie)."),
             ("CheckResult", "Wyniki sprawdzenia",
              "Cztery warianty: pozytywny (zgłoszenie przeszło sprawdzenie), negatywny (nie przeszło), „nie dało się "
              "sprawdzić” (np. usługa nie działała) i „za wcześnie” (np. platforma jeszcze nie przesłała potwierdzenia "
@@ -1187,13 +1210,13 @@ OPISY = {
             ("Słownik `VerdictRuleSet` zamiast wpisywanej z palca wersji reguł",
              "wersja reguł bez literówek, z okresem obowiązywania; „jedna używana wersja” pilnuje indeks `CASE WHEN "
              "IsCurrent = 1 THEN 1 END`."),
-            ("`ReportVerdict.SystemUserKey` (opcjonalny)",
+            ("`ReportVerdict.AppUserKey` (opcjonalny)",
              "wiadomo, czy ocenił program (NULL), czy moderator – i który."),
             ("`DeviceFingerprint` tylko jako skrót z `ExpiresAt`",
              "nie przechowujemy cech urządzenia; usuwanie po terminie wymaga zadania okresowego (`DBMS_SCHEDULER`), a "
              "przed usunięciem urządzenia trzeba usunąć jego wiersze ReportDevice (albo dodać `ON DELETE CASCADE`)."),
             ("UNIQUE na `ReportDevice.RecruitmentReportKey`",
-             "urządzenie 1:N zgłoszenia – podstawa wzorca „jedno urządzenie, wiele pseudonimów” w ORG07."),
+             "urządzenie 1:N zgłoszenia – podstawa wzorca „jedno urządzenie, wiele kont” w ORG07."),
         ],
         "luki": [
             "Ocena „Przyjęte” powinna wymagać kompletu sprawdzeń – reguła programu, baza tego nie sprawdza.",
@@ -1210,8 +1233,8 @@ OPISY = {
             "zgłoszeń.",
         ],
         "przyklad": "8 grudnia między 20:00 a 23:00 przychodzi 12 negatywnych zgłoszeń o Przykład Logistyka z jednego "
-                    "urządzenia, ale od 12 różnych pseudonimów. Program tworzy alert „Jedno urządzenie, wiele "
-                    "pseudonimów” z okresem 20:00–23:00 i liczbą 12 zgłoszeń, a w historii stanów – wpis „Nowy” (bez "
+                    "urządzenia, ale od 12 różnych kont założonych tego wieczoru. Program tworzy alert „Jedno "
+                    "urządzenie, wiele kont” z okresem 20:00–23:00 i liczbą 12 zgłoszeń, a w historii stanów – wpis „Nowy” (bez "
                     "autora, bo zrobił to program). Wszystkie 12 zgłoszeń zapisujemy przy alercie. Moderator przejmuje "
                     "alert (wpis „W moderacji” z jego kontem) i potwierdza nadużycie (wpis „Potwierdzone nadużycie” – "
                     "teraz to on ma flagę „aktualny”). Te 12 zgłoszeń dostaje w organizmie 7 nową ocenę „Odrzucone”, "
@@ -1223,7 +1246,7 @@ OPISY = {
              "jest w historii stanów. Baza pilnuje, żeby koniec okresu nie był przed jego początkiem."),
             ("AlertType", "Rodzaje podejrzanych wzorców",
              "Cztery warianty: fala negatywnych zgłoszeń o jednej firmie, fala pozytywnych zgłoszeń od samej firmy, "
-             "jedno urządzenie z wieloma pseudonimami i zgłoszenia od pseudonimów bez aplikacji."),
+             "jedno urządzenie z wieloma kontami i zgłoszenia od kont, których aplikacji platforma nie potwierdziła."),
             ("AlertStatus", "Stany alertu",
              "Cztery warianty: nowy, w moderacji, potwierdzone nadużycie i fałszywy alarm."),
             ("AlertStatusChange", "Historia stanów alertu",
@@ -1239,7 +1262,7 @@ OPISY = {
             ("Alert zawsze dotyczy firmy (`EmployerKey` wymagany)",
              "proste zestawienia dla firmy; wzorce na poziomie platformy albo samego urządzenia nie mają gdzie trafić – "
              "pytanie do prowadzącego."),
-            ("Stan alertu jako historia `AlertStatusChange` z `SystemUserKey` i `IsCurrent`",
+            ("Stan alertu jako historia `AlertStatusChange` z `AppUserKey` i `IsCurrent`",
              "wiadomo, kto i kiedy zmienił stan i dlaczego; aktualny stan pilnuje indeks „jeden na alert”."),
             ("`AlertReport` M:N z UQ(AbuseAlertKey, RecruitmentReportKey)",
              "to samo zgłoszenie może należeć do kilku alertów (ten sam atak wykryty dwoma wzorcami)."),
@@ -1381,29 +1404,28 @@ OPISY = {
     },
     19: {
         "o_czym": [
-            "Do Ghost-Job Scanner logują się ludzie: moderatorzy, administratorzy, analitycy, inspektor ochrony danych i "
-            "przedstawiciele firm. Ten organizm zapisuje ich konta, role i to, którą firmę reprezentuje dana osoba.",
-            "Konto służy nie tylko do logowania. Przy decyzjach w innych organizmach – połączeniu konta z firmą, ocenie "
-            "zgłoszenia, zmianie stanu alertu, ręcznie wpisanym zdarzeniu – zapisujemy, kto je podjął. Rola decyduje, co "
-            "wolno danej osobie. Kandydaci nie mają tu kont – znamy ich tylko z pseudonimów (organizm 6).",
+            "Do Ghost-Job Scanner logują się różni ludzie: osoby szukające pracy (użytkownicy nakładki), moderatorzy, "
+            "administratorzy, analitycy, inspektor ochrony danych i przedstawiciele firm. Wszystkie konta są w jednej "
+            "tabeli (organizm 6), a ten organizm mówi, kto jest kim: jakie role ma każde konto i którą firmę "
+            "reprezentuje dana osoba.",
+            "Rola decyduje, co wolno danej osobie: użytkownik nakładki ogląda karty firm i zgłasza wyniki rekrutacji, "
+            "moderator rozstrzyga sprawy, przedstawiciel firmy może się odwołać od oceny. Przy decyzjach w innych "
+            "organizmach – połączeniu konta z firmą, ocenie zgłoszenia, zmianie stanu alertu – zapisujemy, kto je "
+            "podjął.",
         ],
-        "przyklad": "Konto „moderator1@ghostjob.example” należy do osoby z zespołu moderacji. Od 1 listopada ma rolę "
-                    "„Moderator”, a od 1 grudnia także „Analityk danych” – dwa wiersze ról, oba aktualne. To konto "
+        "przyklad": "Anna Nowak pracuje w zespole moderacji. Od 1 listopada ma rolę „Moderator”, a od 1 grudnia także "
+                    "„Analityk danych” – dwa wiersze ról, oba aktualne. Katarzyna Wójcik dostała przy zakładaniu konta "
+                    "rolę „Użytkownik nakładki”. To konto "
                     "zapisujemy przy przeniesieniu konta OLX do agencji (organizm 3) i przy potwierdzeniu nadużycia "
-                    "(organizm 7). Osoba z działu HR firmy Przykład Logistyka zakłada konto, żeby odwołać się od "
-                    "oceny: dostaje rolę „Przedstawiciel firmy”, a w tabeli przedstawicieli – wiersz „reprezentuje "
+                    "(organizm 7). Ewa Kowalska z działu HR firmy Przykład Logistyka zakłada konto, żeby odwołać się "
+                    "od oceny: dostaje rolę „Przedstawiciel firmy”, a w tabeli przedstawicieli – wiersz „reprezentuje "
                     "Przykład Logistyka od 10 grudnia”, z datą, kiedy to potwierdziliśmy. Gdy ta osoba przestanie tam "
                     "pracować, wiersz dostanie datę końca i flagę 0 – nie usuwamy go, bo jej odwołanie musi zostać w "
                     "historii.",
         "tabele": [
-            ("SystemUser", "Konta użytkowników",
-             "Jeden wiersz to jedno konto osoby, która loguje się do systemu: login (np. służbowy e-mail – nie może się "
-             "powtórzyć), nazwa wyświetlana, skrót hasła, data założenia, flaga „aktywne” i data wyłączenia. Samego hasła "
-             "nigdy nie zapisujemy – tylko jego skrót. Konta nie usuwamy, bo są z nim związane decyzje w innych tabelach; "
-             "wyłączone konto ma flagę 0 i datę wyłączenia."),
             ("Role", "Role",
-             "Pięć ról z opisem, co im wolno: administrator, moderator, analityk danych, inspektor ochrony danych i "
-             "przedstawiciel firmy. Rolę wybieramy z listy, a nie wpisujemy – inaczej, jak mówił prowadzący, literówka "
+             "Sześć ról z opisem, co im wolno: administrator, moderator, analityk danych, inspektor ochrony danych, "
+             "przedstawiciel firmy i użytkownik nakładki. Rolę wybieramy z listy, a nie wpisujemy – inaczej, jak mówił prowadzący, literówka "
              "zrobiłaby z jednej roli dwie. Nowa rola, np. „audytor”, to jeden nowy wiersz."),
             ("UserRole", "Role użytkowników",
              "Jedna osoba ma kilka ról naraz, a rola może się skończyć. Dlatego to przypisanie w czasie: para "
@@ -1415,21 +1437,16 @@ OPISY = {
              "datą, kiedy potwierdziliśmy, że ta osoba naprawdę reprezentuje firmę. Gdy przestaje, nie usuwamy wiersza, "
              "tylko go zamykamy – tak jak lekarz, który odchodzi z kliniki."),
         ],
-        "skrot": "Nowy organizm z uwag prowadzącego o tabeli użytkowników: SystemUser (konto z flagą aktywności) ↔ Role "
-                 "przez UserRole (przypisanie w czasie) i SystemUser ↔ Employer (ORG03) przez EmployerRepresentative. "
-                 "SystemUser wskazują ORG03 (LinkChange), ORG05 (PostingEvent), ORG07 (ReportVerdict) i ORG07 "
-                 "(AlertStatusChange).",
+        "skrot": "Organizm z uwag prowadzącego o tabeli użytkowników: AppUser (ORG06) ↔ Role przez UserRole "
+                 "(przypisanie w czasie) i AppUser ↔ Employer (ORG03) przez EmployerRepresentative. Autorów decyzji "
+                 "(AppUser) wskazują ORG03 (LinkChange), ORG05 (PostingEvent), ORG07 (ReportVerdict, "
+                 "AlertStatusChange) i ORG09 (sprawy moderatora, wnioski RODO).",
         "decyzje": [
             ("Rola jako słownik i M:N `UserRole` zamiast kolumny tekstowej „rola” w koncie",
              "nowa rola bez zmiany schematu, bez literówek; jedna osoba ma kilka ról, a ich historia zostaje."),
-            ("Personel i przedstawiciele firm w jednej tabeli `SystemUser`",
+            ("Użytkownicy nakładki, personel i przedstawiciele firm w jednej tabeli `AppUser` (ORG06)",
              "jedno logowanie i jeden klucz autora decyzji w całym modelu; rodzaj osoby wynika z roli (pytanie do "
              "prowadzącego)."),
-            ("`PasswordHash` zamiast hasła, puste przy logowaniu zewnętrznym",
-             "wyciek tabeli nie ujawnia haseł; gdy zespół wybierze logowanie przez zewnętrzny system, kolumna zostaje "
-             "pusta."),
-            ("Wyłączanie kont flagą `IsActive` i `DeactivatedAt` zamiast DELETE",
-             "klucze obce z decyzji w ORG03, ORG05, ORG07 dalej wskazują istniejące konto."),
             ("`EmployerRepresentative.VerifiedAt`",
              "przedstawiciel niepotwierdzony nie powinien móc składać odwołań – reguła panelu firmy (moderacja i "
              "odwołania, organizm 9)."),
@@ -1498,7 +1515,7 @@ OPISY = {
              "sprawy to nowa kolumna w łuku, czyli zmiana schematu."),
             ("Bez tabeli stanów sprawy – kolejka to sprawy bez aktualnej decyzji",
              "nie ma drugiej informacji o tym samym, która mogłaby się nie zgadzać z decyzjami."),
-            ("`ModeratorDecision.SystemUserKey` NOT NULL",
+            ("`ModeratorDecision.AppUserKey` NOT NULL",
              "decyzji moderatora nie podejmuje program – zawsze wiadomo, kto zdecydował."),
             ("Pliki odwołań poza bazą, w bazie skrót `FileHash`",
              "baza nie rośnie od plików PDF, a skrót dowodzi, że plik się nie zmienił."),
@@ -1518,23 +1535,25 @@ OPISY = {
     21: {
         "o_czym": [
             "RODO daje każdemu prawo zapytać, co o nim wiemy, poprawić dane, kazać je usunąć albo sprzeciwić się ich "
-            "użyciu. U nas wniosek składa kandydat przez platformę, a my znamy go tylko z pseudonimu. Ten organizm "
-            "zapisuje wnioski, ich zakres, stany i to, co zrobiliśmy – bez kopii samych danych.",
+            "użyciu. U nas wniosek składa użytkownik nakładki – w nakładce albo e-mailem – a my mamy jego imię, "
+            "nazwisko, e-mail, aplikacje, zgody i zgłoszenia. Ten organizm zapisuje wnioski, ich zakres, stany i to, co "
+            "zrobiliśmy – bez kopii samych danych.",
             "Na odpowiedź mamy miesiąc od wpływu, który można przedłużyć najwyżej o dwa miesiące. Wniosek obsługuje "
             "inspektor ochrony danych (rola z organizmu 9), a samą pracę – zebranie albo usunięcie danych – robią "
             "programy, które są właścicielami tych danych: dostają zlecenia w kolejce (organizm 10).",
         ],
-        "przyklad": "11 grudnia osoba z pseudonimem „c3f9a7e1…” pyta przez platformę, jakie dane o niej mamy. Wniosek "
-                    "dostaje termin 11 stycznia i zakres: aplikacje i zgody. Realizator wniosków RODO wysyła dwa "
-                    "zlecenia: Importerowi logu aplikacji i Rejestratorowi zgód kandydatów. 15 grudnia oba wydają kopię "
-                    "(1 aplikacja, 2 zgody), a inspektor ochrony danych zmienia stan na „Zrealizowany”. 12 grudnia druga "
-                    "osoba prosi o usunięcie danych: zlecenia usunięcia czekają w kolejce, a wniosek jest „W realizacji”.",
+        "przyklad": "11 grudnia Katarzyna Wójcik pyta w nakładce, jakie dane o niej mamy. Wniosek dostaje termin "
+                    "11 stycznia i zakres: aplikacje i zgody. Realizator wniosków RODO wysyła dwa zlecenia: Importerowi "
+                    "logu aplikacji i Rejestratorowi zgód kandydatów. 15 grudnia oba wydają kopię (1 aplikacja, 3 zgody), "
+                    "a inspektor ochrony danych Marta Wiśniewska zmienia stan na „Zrealizowany”. 12 grudnia Michał "
+                    "Kamiński prosi o usunięcie danych: zlecenia anonimizacji czekają w kolejce, a wniosek jest „W "
+                    "realizacji”.",
         "tabele": [
             ("PrivacyRequestType", "Rodzaje wniosków",
              "Sześć praw z RODO, każde z numerem artykułu: dostęp do danych, sprostowanie, usunięcie, ograniczenie "
              "przetwarzania, przeniesienie danych i sprzeciw."),
             ("PrivacyRequest", "Wnioski",
-             "Jeden wiersz to jeden wniosek jednej osoby: rodzaj, pseudonim osoby (organizm 6), kiedy wpłynął i do kiedy "
+             "Jeden wiersz to jeden wniosek jednej osoby: rodzaj, konto osoby (organizm 6), kiedy wpłynął i do kiedy "
              "musimy odpowiedzieć. Gdy termin przedłużamy, zapisujemy nowy termin w osobnej kolumnie – baza nie przyjmie "
              "przedłużenia, które kończy się wcześniej niż pierwszy termin."),
             ("PrivacyRequestStatusChange", "Stany wniosków",
@@ -1543,8 +1562,9 @@ OPISY = {
              "że zdążyliśmy w terminie."),
             ("PrivacyRequestStatus", "Stany", "Cztery stany wniosku: przyjęty, w realizacji, zrealizowany, odrzucony."),
             ("DataCategory", "Kategorie danych",
-             "Rodzaje danych, które naprawdę mamy o kandydacie: pseudonim, aplikacje, zgody, przypomnienia, zgłoszenia "
-             "wyniku i skrót cech urządzenia. Nie ma tu imion ani e-maili, bo ich nie zbieramy."),
+             "Rodzaje danych, które naprawdę mamy o użytkowniku: dane konta (imię, nazwisko, e-mail, telefon), "
+             "aplikacje, zgody, przypomnienia, zgłoszenia wyniku, skrót cech urządzenia i historia logowań. Nie ma tu "
+             "CV, bo plików CV nie przechowujemy."),
             ("PrivacyRequestScope", "Zakres wniosku",
              "Tabela łącząca wniosek z kategoriami danych: jeden wniosek może dotyczyć kilku kategorii, a jedna kategoria "
              "– wielu wniosków. Ta sama kategoria może być we wniosku tylko raz."),
@@ -1556,8 +1576,8 @@ OPISY = {
              "Pięć rodzajów działania: wydano kopię danych, usunięto, zanonimizowano, poprawiono, wstrzymano "
              "przetwarzanie."),
         ],
-        "skrot": "PrivacyRequest → ORG06 CandidatePseudonym; stan jako historia PrivacyRequestStatusChange (IsCurrent, "
-                 "autor → ORG09 SystemUser, NULL = program); zakres M:N PrivacyRequestScope (wniosek × DataCategory, "
+        "skrot": "PrivacyRequest → ORG06 AppUser; stan jako historia PrivacyRequestStatusChange (IsCurrent, "
+                 "autor → ORG09 AppUser, NULL = program); zakres M:N PrivacyRequestScope (wniosek × DataCategory, "
                  "UNIQUE); PrivacyAction na pozycji zakresu, z opcjonalnym FK do ORG10 TaskQueueItem. CHECK: DueDate >= "
                  "TRUNC(ReceivedAt), ExtendedDueDate > DueDate.",
         "decyzje": [
@@ -1565,7 +1585,8 @@ OPISY = {
              "dla każdej kategorii danych widać osobno, co i kiedy zrobiono; wniosek jest wykonany, gdy każda pozycja "
              "zakresu ma działanie."),
             ("Usuwanie przez anonimizację tam, gdzie wiersz liczy się do statystyk",
-             "pseudonim znika, a zgłoszenia i aplikacje zostają jako liczby; klucze obce dalej się zgadzają."),
+             "z konta znikają imię, nazwisko, e-mail i telefon, a zgłoszenia i aplikacje zostają jako liczby w "
+             "statystykach firm; klucze obce dalej się zgadzają."),
             ("Bez kopii danych w tabelach wniosku",
              "dowód wykonania to liczba wierszy, data i zlecenie, a nie same dane – inaczej usunięte dane zostałyby w "
              "bazie."),
@@ -1576,25 +1597,43 @@ OPISY = {
             "Baza nie sprawdza, że wniosek ma stan „Zrealizowany” dopiero wtedy, gdy każda pozycja zakresu ma działanie "
             "– zrobi to program.",
             "Termin miesiąca od wpływu wpisuje program; baza pilnuje tylko, żeby termin nie był przed dniem wpływu.",
-            "Wnioski personelu i przedstawicieli firm (konta z organizmu 9) nie są jeszcze obsłużone – pytanie do "
-            "prowadzącego.",
+            "Wnioski personelu i przedstawicieli firm obsługujemy tak samo jak wnioski użytkowników nakładki – czy to "
+            "wystarczy, czy potrzebna jest osobna ścieżka? – pytanie do prowadzącego.",
         ],
     },
     22: {
         "o_czym": [
-            "Wynik firmy ma sens tylko wtedy, gdy ktoś go zobaczy. Przy ofercie pracy platforma pokazuje odznakę "
-            "zaufania – poziom wynikający z Trust Score. Ten organizm zapisuje poziomy odznaki i to, ile razy dziennie ją "
-            "pokazano przy każdej ofercie.",
+            "Wynik firmy ma sens tylko wtedy, gdy ktoś go zobaczy. Gdy użytkownik nakładki otwiera ogłoszenie, nakładka "
+            "pokazuje obok kartę firmy: Trust Score, odznakę zaufania, status w rejestrze, ile ogłoszeń to powtórki, ile "
+            "osób dostało odpowiedź – i kartę ogłoszenia: ile razy publikowano to stanowisko i co spotkało osoby, które "
+            "na nie aplikowały. Obie karty to tabele zbiorcze: program przelicza je co noc z kilkunastu tabel "
+            "szczegółowych, a nakładka czyta tylko jeden wiersz każdej z nich.",
+            "Ten organizm zapisuje też poziomy odznaki i to, ile razy dziennie ją pokazano przy każdej ofercie.",
             "Drugi sposób publikacji to raporty: miesięczne o całym rynku, branżowe i regionalne – dla mediów, inspekcji "
             "pracy i badaczy. Raport zawiera tylko liczby zbiorcze, każdą z co najmniej 5 firm, a poprawiony raport "
             "dostaje nową wersję zamiast nadpisania.",
         ],
-        "przyklad": "Przykład Logistyka ma wynik 41, więc przy jej ofercie „Magazynier/ka” widać odznakę „Średnie "
-                    "zaufanie”. 1 grudnia pokazano ją 412 razy, a 37 osób kliknęło, żeby zobaczyć powody. Ogłoszenie "
+        "przyklad": "Katarzyna Wójcik otwiera na pracuj.pl ogłoszenie „Magazynier/ka – praca od zaraz”. Nakładka czyta "
+                    "kartę ogłoszenia (publikowane 7 razy od 2 marca, 160 dni widoczne, 2 osoby aplikowały przez "
+                    "nakładkę, żadna nie dostała odpowiedzi) i kartę firmy Przykład Logistyka (Trust Score 41, odznaka "
+                    "„Średnie zaufanie”, firma w likwidacji, 38% ogłoszeń to powtórki, połowa z 410 aplikacji bez "
+                    "odpowiedzi). 1 grudnia pokazano ją 412 razy, a 37 osób kliknęło, żeby zobaczyć powody. Ogłoszenie "
                     "agencji na OLX ma odznakę „Za mało danych”. 3 grudnia publikujemy raport „Ogłoszenia-widma w "
                     "listopadzie 2026”, a 5 grudnia poprawiamy w nim jedną liczbę – powstaje wersja 2. W raporcie jest "
                     "m.in. średni odsetek powtórek: 21,5% z 1840 firm.",
         "tabele": [
+            ("EmployerScoreCard", "Karta firmy",
+             "Jeden wiersz na firmę ze wszystkim, co nakładka pokazuje użytkownikowi: nazwa i NIP, status w rejestrze, "
+             "aktualny Trust Score z pewnością i odznaką (puste przy „za mało danych”), na ilu platformach firma "
+             "publikuje, ile ma ogłoszeń i jaki ich odsetek to powtórki albo podaje widełki, ile aplikacji użytkowników "
+             "do niej trafiło, ile dostało odpowiedź, po ilu dniach (mediana), ile zgłoszeń ciszy, odmów i zatrudnień. "
+             "To tabela zbiorcza – liczby powtarzają to, co jest w tabelach szczegółowych, ale nakładka nie musi ich "
+             "łączyć. Każda firma ma jedną kartę."),
+            ("PostingCard", "Karta ogłoszenia",
+             "Jeden wiersz na ogłoszenie: firma, platforma, rodzina ogłoszeń (to samo stanowisko), ile razy "
+             "publikowano to stanowisko i od kiedy, ile dni było widoczne, czy podaje widełki, ile osób aplikowało przez "
+             "nakładkę, ile z nich dostało odpowiedź, ile zgłosiło ciszę i jaką odznakę pokazujemy przy ofercie. Też "
+             "tabela zbiorcza, przeliczana co noc."),
             ("BadgeLevel", "Poziomy odznaki",
              "Cztery poziomy: wysokie zaufanie (wynik 70–100), średnie (40–69), niskie (0–39) i „za mało danych”. Przy "
              "każdym poziomie jest przedział wyniku; poziom „za mało danych” go nie ma. Gdy zmienimy progi, wystarczy "
@@ -1616,11 +1655,19 @@ OPISY = {
              "z liczbą firm, z których ją policzono. Baza nie przyjmie liczby z mniej niż 5 firm – wtedy dałoby się "
              "rozpoznać jedną firmę."),
         ],
-        "skrot": "BadgeLevel ze słownikowym przedziałem MinScore–MaxScore (CHECK: oba albo żaden). BadgeViewDaily → "
+        "skrot": "Tabele zbiorcze dla nakładki: EmployerScoreCard 1:1 Employer (UQ EmployerKey) z FK do PublishedScore, "
+                 "BadgeLevel, EmployerStatus (ORG03) i licznikami; PostingCard 1:1 JobPosting (ORG04) z FK do Employer, "
+                 "SourcePlatform (ORG01), PostingFamily (ORG05) i BadgeLevel. BadgeLevel ze słownikowym przedziałem "
+                 "MinScore–MaxScore (CHECK: oba albo żaden). BadgeViewDaily → "
                  "ORG04 JobPosting, UNIQUE(oferta, dzień, poziom) – liczby dzienne bez danych osób. PublicReport → "
                  "opcjonalnie ORG03 PKDCode i ORG04 Region; PublicReportVersion z IsCurrent i autorem (ORG09); "
                  "ReportFigure → ORG08 SignalType, CHECK EmployerCount >= 5.",
         "decyzje": [
+            ("Karty jako tabele zbiorcze (świadoma nadmiarowość)",
+             "nakładka i panel czytają jeden wiersz zamiast złączeń przez 10+ tabel; koszt: liczby trzeba przeliczać "
+             "(co noc) i mogą być do jednej doby nieaktualne – źródłem prawdy zostają tabele szczegółowe."),
+            ("CHECK na kartach (odsetki 0–100, odpowiedzi ≤ aplikacje, liczniki ≥ 0)",
+             "błąd w programie przeliczającym nie zapisze liczb bez sensu."),
             ("Poziom odznaki z przedziałem wyniku w słowniku",
              "zmiana progów to poprawka dwóch liczb, bez zmiany programu i schematu."),
             ("Wyświetlenia jako liczby dzienne, bez danych oglądających",
@@ -1632,6 +1679,8 @@ OPISY = {
              "baza."),
         ],
         "luki": [
+            "Zgodności kart z tabelami szczegółowymi baza nie sprawdza – pilnuje jej program, który je przelicza (można "
+            "to zastąpić widokiem zmaterializowanym, MATERIALIZED VIEW).",
             "Baza nie sprawdza, że raport branżowy ma kod PKD, a regionalny – województwo (to zależy od rodzaju "
             "raportu).",
             "Nie zapisujemy, z jakich dokładnie firm policzono liczbę – tylko ile ich było.",
@@ -1690,7 +1739,7 @@ OPISY = {
                  "celem kluczy obcych z ORG10. SystemParameter → ORG08 MeasureUnit; ParameterValue jako "
                  "historia (IsCurrent, autor → ORG09, NULL = wartość startowa). JobRun → JobSchedule (NULL = ręcznie). "
                  "TaskQueueItem: dwa FK do SystemProgram (CreatedByProgramKey, AssignedProgramKey), ReferenceKey bez FK, "
-                 "CHECK kolejności dat. SystemAlert: CHECK ResolvedAt IS NULL OR SystemUserKey IS NOT NULL.",
+                 "CHECK kolejności dat. SystemAlert: CHECK ResolvedAt IS NULL OR AppUserKey IS NOT NULL.",
         "decyzje": [
             ("Programy jako tabela z kontami w bazie",
              "zasada z mapy „program = osoba = konto” jest zapisana w danych; autorem wpisu w dzienniku audytu może być "
@@ -1794,18 +1843,13 @@ OPISY = {
             ("AuditedObjectType", "Rodzaje obiektów",
              "Czego dotyczy wpis: publikacji wyniku, oceny zgłoszenia, decyzji moderatora, wniosku RODO, wartości "
              "ustawienia albo konta użytkownika. Przy każdym rodzaju jest nazwa tabeli, w której leży obiekt."),
-            ("UserSession", "Sesje logowania",
-             "Jedno logowanie osoby z organizmu 9: początek, koniec i to, czy się udało. Nieudana próba też jest sesją, "
-             "z flagą 0. Zamiast adresu IP zapisujemy skrót przeglądarki i adresu – po nim widać powtarzające się próby, "
-             "ale samego adresu nie przechowujemy."),
             ("AuditEntry", "Wpisy w dzienniku",
              "Jeden wpis: kiedy, jakie działanie, kto (sesja człowieka albo program – zawsze dokładnie jedno), czego "
              "dotyczy (rodzaj obiektu i numer wiersza – oba albo żadne) i krótki opis. Wpisów tylko przybywa."),
         ],
-        "skrot": "AuditEntry z łukiem: UserSession (→ ORG09 SystemUser) albo ORG10 SystemProgram – CHECK "
+        "skrot": "AuditEntry z łukiem: UserSession (ORG06, → AppUser) albo ORG10 SystemProgram – CHECK "
                  "NVL2(UserSessionKey, 1, 0) + NVL2(SystemProgramKey, 1, 0) = 1. Obiekt jako para AuditedObjectType + "
-                 "ObjectKey bez FK (CHECK: oba albo żadne) – wpis przetrwa usunięcie obiektu. UserSession z flagą "
-                 "IsSuccessful i ClientHash zamiast adresu IP.",
+                 "ObjectKey bez FK (CHECK: oba albo żadne) – wpis przetrwa usunięcie obiektu.",
         "decyzje": [
             ("Obiekt bez klucza obcego (rodzaj + numer wiersza)",
              "dziennik przetrwa usunięcie obiektu, np. po wniosku RODO, i obejmuje wszystkie tabele jedną kolumną; koszt: "

@@ -130,7 +130,7 @@ def program(klucz):
 
 # Ustawienia systemu: (nazwa, opis, jednostka z MeasureUnit, program, wartość startowa).
 _USTAWIENIA = [
-    ("Dni od aplikacji do przypomnienia", "Po ilu dniach bez odpowiedzi prosimy platformę o przypomnienie", 2,
+    ("Dni od aplikacji do przypomnienia", "Po ilu dniach od aplikacji wysyłamy użytkownikowi przypomnienie", 2,
      "wysylacz-przypomnien", 30),
     ("Próg pewności do publikacji wyniku", "Poniżej tej pewności pokazujemy „za mało danych”", 3,
      "publikator-trust-score", 0.6),
@@ -396,7 +396,8 @@ ORGANIZMY = [
              "zostaje.", ["AccountStatus", "EmployerAccountVersion"]),
             ("Dane konta zmieniają się w czasie – firma może zmienić nazwę, żeby uciec od złych opinii. Każda zmiana to "
              "nowy wiersz z datami, a aktualny jest jeden (flaga).", ["EmployerAccountVersion"]),
-            ("Numer konta jest unikalny tylko w obrębie jednej platformy, dlatego klucz unikalny to platforma + numer.",
+            ("Numer konta jest unikalny tylko w obrębie jednej platformy, dlatego klucz unikalny to platforma + numer. "
+             "Konto wskazuje wprost firmę, do której należy – tak widać, na jakich platformach firma publikuje.",
              ["EmployerAccount"]),
         ],
         "Czy historię zmian konta trzymać jako wersje całego wiersza – tak jest teraz – czy jako dziennik zmian "
@@ -408,8 +409,10 @@ ORGANIZMY = [
                     opis_nazwy="Nazwa rodzaju konta"),
             slownik("AccountStatus", 20, "Stan konta na platformie.", ["Aktywne", "Zawieszone przez platformę", "Usunięte"],
                     (0, 2), opis_nazwy="Nazwa stanu"),
-            tabela("EmployerAccount", 5000000, "Konto na jednej platformie – to, co się nie zmienia.", [
+            tabela("EmployerAccount", 5000000, "Konto firmy na jednej platformie – łączy firmę z platformą.", [
                 fk("SourcePlatform", "Platforma"),
+                fk("Employer", "Firma, do której należy konto – aktualne powiązanie (dowody i historia: "
+                   "AccountEmployerLink); puste, dopóki nie ustalimy firmy", pusta=True),
                 kol("ExternalAccountId", "VARCHAR2(50)", "Numer konta w serwisie"),
                 fk("AccountType", "Kto prowadzi konto"),
                 kol("FirstSeenAt", "TIMESTAMP", "Kiedy pierwszy raz dostaliśmy to konto"),
@@ -430,7 +433,7 @@ ORGANIZMY = [
                    warunki=[po_kolei("ValidFrom", "ValidTo", ostro=True), zamkniety("IsCurrent", "ValidTo")],
                    unikalne_gdy=[("IsCurrent = 1", ("EmployerAccountKey",))]),
         ],
-        zewnetrzne={"SourcePlatform": (1, 0), "RawRecord": (2, 2)},
+        zewnetrzne={"SourcePlatform": (1, 0), "Employer": (2, 1), "RawRecord": (2, 2)},
     ),
     organizm(
         6, "B", "Firma w rejestrach publicznych",
@@ -586,13 +589,13 @@ ORGANIZMY = [
                 fk("LinkChangeType", "Co zmieniono"),
                 kol("ChangedAt", "TIMESTAMP", "Kiedy"),
                 kol("ChangeReason", "VARCHAR2(300)", "Dlaczego", pusta=True),
-                fk("SystemUser", "Kto zmienił (puste = program)", pusta=True),
+                fk("AppUser", "Kto zmienił (puste = program)", pusta=True),
             ], (1, 2), rodzaj="zdarzenia"),
             slownik("LinkChangeType", 20, "Rodzaj zmiany powiązania.",
                     ["Połączono", "Rozłączono", "Przeniesiono do innej firmy", "Zmieniono pewność"], (2, 2),
                     opis_nazwy="Nazwa rodzaju zmiany"),
         ],
-        zewnetrzne={"EmployerAccount": (0, 0), "Employer": (2, 0), "SystemUser": (1, 3)},
+        zewnetrzne={"EmployerAccount": (0, 0), "Employer": (2, 0), "AppUser": (1, 3)},
     ),
     # ───────────── C. OGŁOSZENIE ─────────────
     organizm(
@@ -830,7 +833,7 @@ ORGANIZMY = [
                 fk("EventSource", "Skąd wiemy"),
                 kol("OccurredAt", "TIMESTAMP", "Kiedy"),
                 fk("DataDelivery", "W której dostawie przyszła informacja", pusta=True),
-                fk("SystemUser", "Kto wpisał zdarzenie ręcznie (puste = platforma albo program)", pusta=True),
+                fk("AppUser", "Kto wpisał zdarzenie ręcznie (puste = platforma albo program)", pusta=True),
             ], (1, 1), rodzaj="zdarzenia"),
             tabela("PostingVersion", 300000000, "Wersja treści ogłoszenia – każda edycja to nowy wiersz, aktualna jest jedna.", [
                 fk("JobPosting", "Ogłoszenie"),
@@ -858,7 +861,7 @@ ORGANIZMY = [
                     ["Stopka „O nas”", "Klauzula RODO", "Zgoda na przyszłe rekrutacje", "Formatowanie HTML"], (3, 2),
                     opis_nazwy="Nazwa rodzaju fragmentu"),
         ],
-        zewnetrzne={"DataDelivery": (1, 0), "JobPosting": (2, 0), "Employer": (3, 0), "SystemUser": (1, 2)},
+        zewnetrzne={"DataDelivery": (1, 0), "JobPosting": (2, 0), "Employer": (3, 0), "AppUser": (1, 2)},
     ),
     organizm(
         12, "C", "Podobne ogłoszenia i rodziny",
@@ -940,115 +943,167 @@ ORGANIZMY = [
         ],
         zewnetrzne={"JobPosting": (1, 1), "Employer": (3, 0)},
     ),
-    # ───────────── D. KANDYDAT I ZGŁOSZENIA ─────────────
+    # ───────────── D. UŻYTKOWNIK NAKŁADKI I JEGO APLIKACJE ─────────────
     organizm(
-        13, "D", "Kandydat, aplikacje i zgody",
-        "Osoba znana tylko z pseudonimu, jej aplikacje potwierdzone przez platformę i jej zgody.",
-        "Kandydat to w szerszym kontekście osoba, której nie znamy i nie chcemy znać – zapisujemy tylko to, co "
-        "potrzebne, żeby potwierdzić, że naprawdę aplikowała. Aplikacja to fakt potwierdzony przez platformę, a zgoda "
-        "to warunek, bez którego nie wolno nam np. wysyłać przypomnień.",
+        13, "D", "Użytkownik nakładki: konto, logowanie i zgody",
+        "Osoba, która korzysta z naszej nakładki na portalach z ofertami pracy: jej konto (imię, nazwisko, e-mail), "
+        "logowania i zgody.",
+        "Użytkownik nakładki to w szerszym kontekście osoba szukająca pracy. Instaluje naszą nakładkę (dodatek do "
+        "przeglądarki), zakłada konto i loguje się. Odtąd przy każdym ogłoszeniu na pracuj.pl, OLX czy justjoin.it "
+        "widzi kartę firmy z Trust Score, a gdy wyśle CV, zaznacza to w nakładce – po kilkunastu dniach pytamy ją "
+        "e-mailem, czy firma odpowiedziała. W tej samej tabeli kont są też pracownicy Ghost-Job Scanner (moderatorzy, "
+        "administratorzy) i przedstawiciele firm – rozróżnia ich rola (organizm 9).",
         [
-            ("Kandydata znamy tylko jako pseudonim nadany przez platformę; ta sama osoba na dwóch platformach to dla nas "
-             "dwa różne pseudonimy.", ["CandidatePseudonym"]),
-            ("Aplikacja przechodzi przez stany: wysłana, wyświetlona, odrzucona automatycznie, zaproszenie na rozmowę, "
-             "oferta, zatrudnienie, wycofana – jeśli platforma je zna. Aktualny stan oznacza flaga w historii.",
-             ["ApplicationStatus", "ApplicationStatusChange"]),
-            ("Zgoda dotyczy konkretnej rzeczy (przypomnienia, cechy urządzenia) i konkretnej wersji tekstu; można ją "
-             "wycofać – każda decyzja to nowy wiersz, a aktualna wersja tekstu jest jedna.",
+            ("Konto ma imię, nazwisko i adres e-mail – adres jest loginem i adresem, na który wysyłamy przypomnienia, "
+             "więc nie może się powtórzyć. Hasło zapisujemy tylko jako skrót.", ["AppUser"]),
+            ("Każde logowanie (także nieudane) to nowy wiersz z czasem początku i końca – widać, kiedy ktoś korzystał "
+             "z nakładki albo z panelu.", ["UserSession"]),
+            ("Zgoda dotyczy konkretnej rzeczy (przypomnienia e-mailem, cechy urządzenia, regulamin) i konkretnej wersji "
+             "tekstu; można ją wycofać – każda decyzja to nowy wiersz.",
              ["ConsentType", "ConsentTextVersion", "Consent"]),
         ],
-        "Czy aktualny stan aplikacji oznaczać flagą w historii stanów (tak jest teraz), czy osobną kolumną w Application?",
+        "Czy konta użytkowników nakładki i konta personelu mają być w jednej tabeli (tak jest teraz – rozróżnia je "
+        "rola), czy w dwóch osobnych?",
         [(3, "zbiory application_log, consents")],
         [
-            tabela("CandidatePseudonym", 100000000, "Kandydat znany tylko z pseudonimu nadanego przez platformę.", [
-                fk("SourcePlatform", "Platforma, która nadała pseudonim"),
-                kol("PseudonymValue", "VARCHAR2(64)", "Ciąg znaków od platformy"),
-                kol("FirstSeenAt", "TIMESTAMP", "Kiedy pierwszy raz się pojawił"),
-            ], (0, 1), unikalne=[("SourcePlatformKey", "PseudonymValue")]),
-            tabela("Application", 1000000000, "Aplikacja kandydata na ogłoszenie, potwierdzona przez platformę.", [
-                fk("CandidatePseudonym", "Kandydat"),
-                fk("JobPosting", "Ogłoszenie"),
-                kol("AppliedAt", "TIMESTAMP", "Kiedy aplikował"),
-                fk("DataDelivery", "W której dostawie przyszła informacja", pusta=True),
-            ], (1, 1), unikalne=[("CandidatePseudonymKey", "JobPostingKey")]),
-            tabela("Consent", 300000000, "Decyzja kandydata o zgodzie – udzielenie albo wycofanie to nowy wiersz.", [
-                fk("CandidatePseudonym", "Kandydat"),
+            tabela("AppUser", 20000000, "Konto osoby, która loguje się do nakładki albo do panelu: użytkownik "
+                   "szukający pracy, pracownik Ghost-Job Scanner albo przedstawiciel firmy.", [
+                       kol("FirstName", "VARCHAR2(60)", "Imię"),
+                       kol("LastName", "VARCHAR2(80)", "Nazwisko"),
+                       kol("Email", "VARCHAR2(200)", "Adres e-mail – login i adres, na który wysyłamy przypomnienia",
+                           unikalna=True),
+                       kol("PhoneNumber", "VARCHAR2(20)", "Telefon (podaje, kto chce)", pusta=True),
+                       kol("PasswordHash", "VARCHAR2(100)", "Skrót hasła (np. bcrypt) – nigdy samo hasło; puste przy "
+                           "logowaniu kontem Google", pusta=True),
+                       kol("CreatedAt", "TIMESTAMP", "Kiedy założono konto"),
+                       flaga("IsActive", "1 = konto aktywne, 0 = wyłączone"),
+                       kol("DeactivatedAt", "TIMESTAMP", "Kiedy wyłączono (puste = aktywne)", pusta=True),
+                   ], (1, 0), warunki=[po_kolei("CreatedAt", "DeactivatedAt"), zamkniety("IsActive", "DeactivatedAt"),
+                                       "REGEXP_LIKE(Email, '^[^@ ]+@[^@ ]+[.][^@ ]+$')"]),
+            tabela("UserSession", 100000000, "Sesja logowania do nakładki albo panelu – także nieudana próba (flaga 0).", [
+                fk("AppUser", "Kto się logował"),
+                kol("StartedAt", "TIMESTAMP", "Początek"),
+                kol("EndedAt", "TIMESTAMP", "Koniec (puste = trwa)", pusta=True),
+                flaga("IsSuccessful", "1 = zalogowano, 0 = nieudana próba"),
+                kol("ClientHash", "VARCHAR2(64)", "Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy"),
+            ], (2, 0), rodzaj="zdarzenia", warunki=[po_kolei("StartedAt", "EndedAt")]),
+            tabela("Consent", 300000000, "Decyzja użytkownika o zgodzie – udzielenie albo wycofanie to nowy wiersz.", [
+                fk("AppUser", "Użytkownik"),
                 fk("ConsentTextVersion", "Treść zgody, którą widział"),
                 flaga("IsGranted", "1 = zgoda udzielona, 0 = wycofana"),
                 kol("DecidedAt", "TIMESTAMP", "Kiedy"),
-            ], (0, 2), rodzaj="historia"),
-            tabela("ApplicationStatusChange", 5000000000, "Zmiana stanu aplikacji – historia; aktualny stan jest jeden.", [
-                fk("Application", "Aplikacja"),
-                fk("ApplicationStatus", "Nowy stan"),
-                kol("ChangedAt", "TIMESTAMP", "Kiedy"),
-                flaga("IsCurrent", "1 = stan aktualny"),
-            ], (1, 2), rodzaj="historia", unikalne_gdy=[("IsCurrent = 1", ("ApplicationKey",))]),
-            slownik("ApplicationStatus", 20, "Stan aplikacji.",
-                    ["Wysłana", "Wyświetlona przez firmę", "Odrzucona automatycznie", "Zaproszenie na rozmowę",
-                     "Oferta pracy", "Zatrudnienie", "Wycofana przez kandydata"], (2, 2), opis_nazwy="Nazwa stanu"),
-            tabela("ConsentTextVersion", 200, "Wersja treści zgody, którą kandydat zobaczył; aktualna jest jedna na rodzaj "
-                   "zgody.", [
+            ], (0, 1), rodzaj="historia"),
+            tabela("ConsentTextVersion", 200, "Wersja treści zgody, którą użytkownik zobaczył; aktualna jest jedna na "
+                   "rodzaj zgody.", [
                        fk("ConsentType", "Na co jest zgoda"),
                        kol("VersionLabel", "VARCHAR2(10)", "Oznaczenie wersji, np. 1.2"),
                        kol("ConsentText", "CLOB", "Pełna treść zgody"),
                        kol("ValidFrom", "DATE", "Od kiedy pokazywana"),
                        kol("ValidTo", "DATE", "Do kiedy (puste = nadal)", pusta=True),
                        flaga("IsCurrent", "1 = wersja pokazywana teraz"),
-                   ], (0, 3), rodzaj="historia", unikalne=[("ConsentTypeKey", "VersionLabel")],
+                   ], (0, 2), rodzaj="historia", unikalne=[("ConsentTypeKey", "VersionLabel")],
                    warunki=[po_kolei("ValidFrom", "ValidTo"), zamkniety("IsCurrent", "ValidTo")],
                    unikalne_gdy=[("IsCurrent = 1", ("ConsentTypeKey",))]),
-            slownik("ConsentType", 20, "Na co kandydat się zgadza.",
-                    ["Przypomnienia o wyniku rekrutacji", "Zbieranie cech urządzenia"], (1, 3), opis_nazwy="Nazwa zgody"),
+            slownik("ConsentType", 20, "Na co użytkownik się zgadza.",
+                    ["Przypomnienia o wyniku rekrutacji (e-mail)", "Zbieranie cech urządzenia", "Regulamin nakładki"],
+                    (0, 3), dlugosc=60, opis_nazwy="Nazwa zgody"),
         ],
-        zewnetrzne={"SourcePlatform": (0, 0), "JobPosting": (1, 0), "DataDelivery": (2, 0)},
     ),
     organizm(
-        14, "D", "Zgłoszenie wyniku rekrutacji",
-        "Relacja kandydata o tym, co stało się po aplikacji, i przypomnienia, które go o to pytają.",
-        "Zgłoszenie to w szerszym kontekście informacja od kandydata: co stało się po aplikacji. To pojedyncza, "
-        "niesprawdzona informacja – dowodem staje się dopiero wiele zgłoszeń po weryfikacji (organizm 7).",
+        14, "D", "Aplikacje, przypomnienia i odpowiedzi firm",
+        "Aplikacje użytkownika na ogłoszenia, przypomnienie e-mailem po 30 dniach i zgłoszenia, czy firma "
+        "odpowiedziała.",
+        "Aplikacja to w szerszym kontekście wysłane CV: użytkownik zaznacza w nakładce „wysłałem CV”, a platforma – gdy "
+        "jest naszym partnerem – potwierdza to w swoim logu. Po 30 dniach bez wiadomości wysyłamy e-mail: „Czy firma "
+        "odpowiedziała?”. Odpowiedź użytkownika (cisza, odmowa, rozmowa, zatrudnienie) to zgłoszenie wyniku – "
+        "pojedyncza, niesprawdzona informacja; dowodem staje się dopiero wiele zgłoszeń po weryfikacji (organizm 7), "
+        "a z nich liczymy Trust Score firmy (organizm 8).",
         [
+            ("Aplikację zaznacza użytkownik w nakładce albo potwierdza ją platforma – skąd wiemy o aplikacji, mówi "
+             "słownik; data potwierdzenia przez platformę jest dowodem, że aplikacja naprawdę była.",
+             ["Application", "ApplicationSource"]),
+            ("Aplikacja przechodzi przez stany: wysłana, wyświetlona, odrzucona automatycznie, zaproszenie na rozmowę, "
+             "oferta, zatrudnienie, wycofana – jeśli platforma je zna. Aktualny stan oznacza flaga w historii.",
+             ["ApplicationStatus", "ApplicationStatusChange"]),
+            ("Przypomnienie planujemy na 30 dni po aplikacji (liczba dni jest w ustawieniach), wysyłamy sami – "
+             "e-mailem albo powiadomieniem w nakładce – i zapisujemy, czy użytkownik odpowiedział.",
+             ["Reminder", "ReminderChannel", "ReminderStatus"]),
             ("Wynik bywa różny: cisza, automatyczna odmowa, odmowa po rozmowie, wycofana oferta, zatrudnienie, "
-             "nieaktualne ogłoszenie.", ["ReportOutcome"]),
-            ("Ważne jest, na którym etapie rekrutacja się skończyła: po CV, po teście, po rozmowie, po ofercie.",
-             ["RecruitmentStage"]),
-            ("Kandydat zgłasza sam z siebie albo w odpowiedzi na przypomnienie; przypomnienie dotyczy aplikacji – pary "
-             "kandydat i ogłoszenie – tak jak wizyta dotyczy lekarza w konkretnej placówce.",
-             ["ReportChannel", "Reminder", "ReminderStatus"]),
+             "nieaktualne ogłoszenie; ważny jest też etap, na którym rekrutacja się skończyła, i to, czy zgłoszenie "
+             "przyszło samo, czy jako odpowiedź na przypomnienie.",
+             ["RecruitmentReport", "ReportOutcome", "RecruitmentStage", "ReportChannel"]),
         ],
-        "Czy kandydat może zmienić swoje zgłoszenie (np. najpierw „cisza”, potem „zatrudnienie”) i czy to ma być nowy "
-        "wiersz, czy poprawka starego?",
-        [(3, "zbiory reports, reminders_sent")],
         [
-            slownik("ReportOutcome", 20, "Wynik rekrutacji według kandydata.",
-                    ["Brak odpowiedzi (cisza)", "Automatyczna odmowa", "Odmowa po rozmowie", "Oferta wycofana",
-                     "Zatrudnienie", "Ogłoszenie było nieaktualne"], (0, 1), opis_nazwy="Nazwa wyniku"),
-            tabela("RecruitmentReport", 500000000, "Zgłoszenie wyniku rekrutacji – tylko dopisujemy, nie poprawiamy.", [
-                fk("CandidatePseudonym", "Kto zgłasza"),
-                fk("JobPosting", "Którego ogłoszenia dotyczy"),
-                fk("ReportOutcome", "Wynik"),
-                fk("RecruitmentStage", "Na którym etapie się skończyło"),
-                fk("ReportChannel", "Jak zgłoszono"),
-                fk("Reminder", "Przypomnienie, po którym przyszło zgłoszenie", pusta=True),
-                kol("ReportedAt", "TIMESTAMP", "Kiedy zgłoszono"),
-            ], (1, 1), rodzaj="zdarzenia"),
-            tabela("Reminder", 1000000000, "Przypomnienie wysłane kandydatowi przez platformę na naszą prośbę.", [
+            "Czy użytkownik może zmienić swoje zgłoszenie (np. najpierw „cisza”, potem „zatrudnienie”) i czy to ma być "
+            "nowy wiersz, czy poprawka starego?",
+            "Po ilu dniach wysyłać pierwsze przypomnienie – 30 dni (tak jest teraz), czy krócej?",
+        ],
+        [(3, "zbiory application_log, reports, reminders_sent")],
+        [
+            slownik("ApplicationSource", 9, "Skąd wiemy o aplikacji.",
+                    ["Zaznaczona przez użytkownika w nakładce", "Potwierdzona przez platformę",
+                     "Dopisana ręcznie przez użytkownika"], (0, 0), dlugosc=60, opis_nazwy="Nazwa źródła"),
+            tabela("Application", 1000000000, "Aplikacja użytkownika na ogłoszenie – wysłane CV.", [
+                fk("AppUser", "Kto aplikował"),
+                fk("JobPosting", "Na które ogłoszenie"),
+                fk("ApplicationSource", "Skąd wiemy o aplikacji"),
+                kol("AppliedAt", "TIMESTAMP", "Kiedy wysłał CV"),
+                kol("PlatformConfirmedAt", "TIMESTAMP", "Kiedy platforma potwierdziła aplikację (puste = "
+                    "niepotwierdzona)", pusta=True),
+                fk("DataDelivery", "Dostawa, w której przyszło potwierdzenie od platformy", pusta=True),
+            ], (1, 1), unikalne=[("AppUserKey", "JobPostingKey")],
+                warunki=[po_kolei("AppliedAt", "PlatformConfirmedAt")]),
+            tabela("ApplicationStatusChange", 5000000000, "Zmiana stanu aplikacji w systemie rekrutacyjnym firmy – "
+                   "historia; aktualny stan jest jeden.", [
+                       fk("Application", "Aplikacja"),
+                       fk("ApplicationStatus", "Nowy stan"),
+                       kol("ChangedAt", "TIMESTAMP", "Kiedy"),
+                       flaga("IsCurrent", "1 = stan aktualny"),
+                   ], (2, 1), rodzaj="historia", unikalne_gdy=[("IsCurrent = 1", ("ApplicationKey",))]),
+            slownik("ApplicationStatus", 20, "Stan aplikacji w systemie rekrutacyjnym firmy.",
+                    ["Wysłana", "Wyświetlona przez firmę", "Odrzucona automatycznie", "Zaproszenie na rozmowę",
+                     "Oferta pracy", "Zatrudnienie", "Wycofana przez kandydata"], (3, 1), opis_nazwy="Nazwa stanu"),
+            tabela("Reminder", 1000000000, "Przypomnienie, które wysyłamy użytkownikowi: „Czy firma odpowiedziała?”.", [
                 fk("Application", "Aplikacja, o którą pytamy"),
-                fk("ReminderStatus", "Co się stało z przypomnieniem"),
                 kol("ReminderNumber", "NUMBER(1)", "Które to przypomnienie (1, 2…)"),
-                kol("SentAt", "TIMESTAMP", "Kiedy zlecono"),
-            ], (2, 1), unikalne=[("ApplicationKey", "ReminderNumber")], warunki=["ReminderNumber >= 1"]),
+                fk("ReminderChannel", "Jak wysłano"),
+                fk("ReminderStatus", "Co się stało z przypomnieniem"),
+                kol("PlannedAt", "TIMESTAMP", "Kiedy wysłać: dzień aplikacji + liczba dni z ustawień (teraz 30), "
+                    "godzina 10:00"),
+                kol("SentAt", "TIMESTAMP", "Kiedy wysłano (puste = jeszcze czeka)", pusta=True),
+                kol("AnsweredAt", "TIMESTAMP", "Kiedy użytkownik odpowiedział (puste = jeszcze nie)", pusta=True),
+            ], (1, 2), unikalne=[("ApplicationKey", "ReminderNumber")],
+                warunki=["ReminderNumber >= 1", po_kolei("PlannedAt", "SentAt"), po_kolei("SentAt", "AnsweredAt"),
+                         "AnsweredAt IS NULL OR SentAt IS NOT NULL"]),
+            slownik("ReminderChannel", 9, "Jak wysyłamy przypomnienie.", ["E-mail", "Powiadomienie w nakładce"], (0, 2),
+                    opis_nazwy="Nazwa kanału"),
+            slownik("ReminderStatus", 20, "Los przypomnienia.",
+                    ["Zaplanowane", "Wysłane", "Otwarte", "Użytkownik odpowiedział", "Bez odpowiedzi"], (2, 2),
+                    opis_nazwy="Nazwa stanu przypomnienia"),
+            tabela("RecruitmentReport", 500000000, "Zgłoszenie wyniku rekrutacji: co stało się po aplikacji – tylko "
+                   "dopisujemy, nie poprawiamy.", [
+                       fk("Application", "Której aplikacji dotyczy (kto i na jakie ogłoszenie)"),
+                       fk("ReportOutcome", "Wynik"),
+                       fk("RecruitmentStage", "Na którym etapie się skończyło"),
+                       fk("ReportChannel", "Jak zgłoszono"),
+                       fk("Reminder", "Przypomnienie, po którym przyszło zgłoszenie", pusta=True),
+                       kol("ReportedAt", "TIMESTAMP", "Kiedy zgłoszono"),
+                       kol("DaysSinceApplication", "NUMBER(4)", "Ile dni minęło od aplikacji – liczone przy zapisie"),
+                   ], (1, 3), rodzaj="zdarzenia", warunki=["DaysSinceApplication >= 0"]),
+            slownik("ReportOutcome", 20, "Wynik rekrutacji według użytkownika.",
+                    [("Brak odpowiedzi (cisza)", 0), ("Automatyczna odmowa", 1), ("Odmowa po rozmowie", 1),
+                     ("Oferta wycofana", 1), ("Zatrudnienie", 1), ("Ogłoszenie było nieaktualne", 0)], (0, 3),
+                    opis_nazwy="Nazwa wyniku",
+                    kolumny=[flaga("IsEmployerResponse", "1 = firma odpowiedziała (liczy się do odsetka odpowiedzi)")]),
             slownik("RecruitmentStage", 20, "Etap rekrutacji.",
                     [("Po wysłaniu CV", 1), ("Po zadaniu lub teście", 2), ("Po pierwszej rozmowie", 3),
-                     ("Po kolejnej rozmowie", 4), ("Po otrzymaniu oferty", 5)], (0, 2), opis_nazwy="Nazwa etapu",
+                     ("Po kolejnej rozmowie", 4), ("Po otrzymaniu oferty", 5)], (2, 3), opis_nazwy="Nazwa etapu",
                     kolumny=[kol("StageRank", "NUMBER(2)", "Kolejność etapów")]),
-            slownik("ReportChannel", 9, "Jak przyszło zgłoszenie.", ["Formularz w widżecie", "Odpowiedź na przypomnienie"],
-                    (1, 2), opis_nazwy="Nazwa kanału"),
-            slownik("ReminderStatus", 20, "Los przypomnienia.",
-                    ["Zlecone platformie", "Dostarczone", "Bez odpowiedzi", "Kandydat odpowiedział"], (2, 2),
-                    opis_nazwy="Nazwa stanu przypomnienia"),
+            slownik("ReportChannel", 9, "Jak przyszło zgłoszenie.", ["Formularz w nakładce",
+                                                                     "Odpowiedź na przypomnienie"],
+                    (3, 3), opis_nazwy="Nazwa kanału"),
         ],
-        zewnetrzne={"CandidatePseudonym": (0, 0), "JobPosting": (1, 0), "Application": (2, 0)},
+        zewnetrzne={"JobPosting": (1, 0), "DataDelivery": (2, 0)},
     ),
     organizm(
         15, "D", "Weryfikacja zgłoszenia",
@@ -1061,8 +1116,8 @@ ORGANIZMY = [
              "w fali zgłoszeń. Nowy rodzaj sprawdzenia to nowy wiersz, a nie nowa tabela.", ["CheckType", "ReportCheck"]),
             ("Sprawdzenie wychodzi pozytywnie albo negatywnie, może się nie udać (usługa nie działa) albo być "
              "przedwczesne.", ["CheckResult"]),
-            ("Z jednego urządzenia przychodzą zgłoszenia z wielu pseudonimów; samo urządzenie zapisujemy tylko jako "
-             "skrót i krótko.", ["DeviceFingerprint", "ReportDevice"]),
+            ("Z jednego urządzenia przychodzą zgłoszenia z wielu kont; samo urządzenie zapisujemy tylko jako skrót "
+             "i krótko.", ["DeviceFingerprint", "ReportDevice"]),
             ("Ocena kończy się różnie: przyjęte, do moderacji, odrzucone; zgłoszenie można ocenić ponownie – każda ocena "
              "to nowy wiersz, aktualna jest jedna, a ocenę wydaje program albo moderator.",
              ["ReportVerdict", "VerdictDecision"]),
@@ -1091,7 +1146,7 @@ ORGANIZMY = [
                 kol("ReportWeight", "NUMBER(3,2)", "Waga od 0 do 1"),
                 kol("DecidedAt", "TIMESTAMP", "Kiedy oceniono"),
                 flaga("IsCurrent", "1 = ocena aktualna"),
-                fk("SystemUser", "Kto ocenił (puste = program)", pusta=True),
+                fk("AppUser", "Kto ocenił (puste = program)", pusta=True),
             ], (2, 1), rodzaj="historia", warunki=["ReportWeight BETWEEN 0 AND 1"],
                 unikalne_gdy=[("IsCurrent = 1", ("RecruitmentReportKey",))]),
             tabela("VerdictRuleSet", 200, "Wersja reguł oceny zgłoszeń – wybierana z listy; aktualna jest jedna.", [
@@ -1115,17 +1170,18 @@ ORGANIZMY = [
                 kol("ExpiresAt", "DATE", "Kiedy usunąć – dane osobowe trzymamy krótko"),
             ], (1, 3)),
         ],
-        zewnetrzne={"RecruitmentReport": (1, 1), "SystemUser": (2, 2)},
+        zewnetrzne={"RecruitmentReport": (1, 1), "AppUser": (2, 2)},
     ),
     organizm(
         16, "D", "Wykrywanie nadużyć",
         "Wzorce wielu podejrzanych zgłoszeń naraz – podejrzenie, które potwierdza albo odrzuca człowiek.",
         "Nadużycie to w szerszym kontekście nie jedno zgłoszenie, tylko wzorzec wielu zgłoszeń: atak konkurencji, firma "
-        "chwaląca samą siebie, jedna osoba udająca wielu kandydatów. Alert to podejrzenie, które musi potwierdzić albo "
+        "chwaląca samą siebie, jedna osoba z wieloma kontami. Alert to podejrzenie, które musi potwierdzić albo "
         "odrzucić człowiek.",
         [
             ("Wzorce są różne: fala negatywnych zgłoszeń na jedną firmę, fala pozytywnych zgłoszeń od samej firmy, jedno "
-             "urządzenie z wieloma pseudonimami, zgłoszenia od pseudonimów bez aplikacji.", ["AlertType"]),
+             "urządzenie z wieloma kontami, zgłoszenia od kont, których aplikacji platforma nie potwierdziła.",
+             ["AlertType"]),
             ("Alert przechodzi przez stany: nowy, w moderacji, potwierdzone nadużycie, fałszywy alarm. Każda zmiana stanu "
              "to wpis w historii z autorem – aktualny stan jest jeden.", ["AlertStatus", "AlertStatusChange"]),
             ("Jeden alert obejmuje wiele zgłoszeń, a jedno zgłoszenie może trafić do kilku alertów – relacja wiele do "
@@ -1136,7 +1192,7 @@ ORGANIZMY = [
         [
             slownik("AlertType", 20, "Rodzaj podejrzanego wzorca.",
                     ["Fala negatywnych zgłoszeń", "Fala pozytywnych zgłoszeń od samej firmy",
-                     "Jedno urządzenie, wiele pseudonimów", "Zgłoszenia bez aplikacji"], (0, 0), dlugosc=50,
+                     "Jedno urządzenie, wiele kont", "Zgłoszenia bez potwierdzonej aplikacji"], (0, 0), dlugosc=50,
                     opis_nazwy="Nazwa wzorca"),
             slownik("AlertStatus", 20, "Stan alertu.", ["Nowy", "W moderacji", "Potwierdzone nadużycie", "Fałszywy alarm"],
                     (3, 1), dlugosc=30, opis_nazwy="Nazwa stanu"),
@@ -1153,7 +1209,7 @@ ORGANIZMY = [
                 fk("AlertStatus", "Nowy stan"),
                 kol("ChangedAt", "TIMESTAMP", "Kiedy"),
                 kol("ChangeComment", "VARCHAR2(300)", "Uzasadnienie", pusta=True),
-                fk("SystemUser", "Kto zmienił (puste = program)", pusta=True),
+                fk("AppUser", "Kto zmienił (puste = program)", pusta=True),
                 flaga("IsCurrent", "1 = stan aktualny"),
             ], (2, 1), rodzaj="historia", unikalne_gdy=[("IsCurrent = 1", ("AbuseAlertKey",))]),
             tabela("AlertReport", 50000000, "Zgłoszenie objęte alertem – tabela łącząca.", [
@@ -1161,7 +1217,7 @@ ORGANIZMY = [
                 fk("RecruitmentReport", "Zgłoszenie"),
             ], (1, 2), rodzaj="łącząca", unikalne=[("AbuseAlertKey", "RecruitmentReportKey")]),
         ],
-        zewnetrzne={"Employer": (1, 0), "RecruitmentReport": (0, 2), "SystemUser": (2, 2)},
+        zewnetrzne={"Employer": (1, 0), "RecruitmentReport": (0, 2), "AppUser": (2, 2)},
     ),
     # ───────────── E. OCENA FIRMY ─────────────
     organizm(
@@ -1175,7 +1231,8 @@ ORGANIZMY = [
              "dla innych gorzej. Jednostkę wybieramy z listy, a nie wpisujemy.", ["SignalType", "MeasureUnit"]),
             ("Nowy rodzaj sygnału nie może wymagać zmiany tabel – dlatego wartości są w wierszach, a nie w osobnych "
              "kolumnach.", ["SignalValue"]),
-            ("Sygnał z 2 zgłoszeń jest mniej wiarygodny niż z 200 – zapisujemy, na ilu danych się opiera.",
+            ("Sygnał z 2 zgłoszeń jest mniej wiarygodny niż z 200 – zapisujemy, na ilu danych się opiera. Przy każdej "
+             "wartości są też punkty od 0 do 100, policzone wzorem z rodzaju sygnału – z nich składa się Trust Score.",
              ["SignalValue"]),
             ("Sygnały liczymy wiele razy; każdy stan to nowy wiersz z datą.", ["SignalSnapshot"]),
             ("Sygnały dzielą się na grupy: powtórki ogłoszeń, odpowiedzi firmy, przejrzystość ogłoszeń, dane z rejestrów.",
@@ -1197,20 +1254,37 @@ ORGANIZMY = [
                 fk("SignalType", "Rodzaj sygnału"),
                 kol("SignalNumericValue", "NUMBER(12,4)", "Wartość"),
                 kol("BasedOnCount", "NUMBER(7)", "Na ilu danych opiera się wartość", pusta=True),
-            ], (1, 1), unikalne=[("SignalSnapshotKey", "SignalTypeKey")]),
+                kol("PointsValue", "NUMBER(5,2)", "Punkty od 0 do 100 – wartość przeliczona wzorem z SignalType"),
+            ], (1, 1), unikalne=[("SignalSnapshotKey", "SignalTypeKey")], warunki=["PointsValue BETWEEN 0 AND 100"]),
             tabela("SignalType", 200, "Rodzaj sygnału z jednostką i kierunkiem.", [
                 kol("SignalTypeName", "VARCHAR2(80)", "Nazwa sygnału", unikalna=True),
                 fk("SignalGroup", "Grupa"),
                 fk("MeasureUnit", "Jednostka"),
                 flaga("HigherIsBetter", "1 = im więcej, tym lepiej dla firmy"),
-                kol("SignalDescription", "VARCHAR2(300)", "Jak liczymy", pusta=True),
+                kol("SignalDescription", "VARCHAR2(300)", "Jak liczymy wartość", pusta=True),
+                kol("PointsFormula", "VARCHAR2(120)", "Jak zamieniamy wartość na punkty od 0 do 100"),
             ], (2, 1), rodzaj="słownik",
-                wartosci=[("Odsetek ogłoszeń będących powtórkami", 1, 1, 0, None),
-                          ("Średnia liczba publikacji jednego stanowiska", 1, 3, 0, None),
-                          ("Zatrudnienia na 100 aplikacji", 2, 4, 1, None),
-                          ("Zgłoszenia ciszy na 100 aplikacji", 2, 4, 0, None),
-                          ("Odsetek ogłoszeń z widełkami", 3, 1, 1, None),
-                          ("Wiek firmy w rejestrze", 4, 2, 1, None)]),
+                wartosci=[("Odsetek ogłoszeń będących powtórkami", 1, 1, 0,
+                           "Ogłoszenia z ostatnich 12 miesięcy, które wróciły po przerwie (to samo stanowisko wystawione "
+                           "znowu po wygaśnięciu poprzedniego ogłoszenia), przez wszystkie ogłoszenia firmy z tego "
+                           "okresu, razy 100", "100 − 2 × wartość"),
+                          ("Średnia liczba publikacji jednego stanowiska", 1, 3, 0,
+                           "Ogłoszenia firmy z ostatnich 12 miesięcy (ze wszystkich platform) przez liczbę różnych "
+                           "stanowisk, czyli rodzin ogłoszeń; ogłoszenie bez rodziny to osobne stanowisko",
+                           "100 − 25 × (wartość − 1)"),
+                          ("Zatrudnienia na 100 aplikacji", 2, 4, 1,
+                           "Suma wag przyjętych zgłoszeń „zatrudnienie” (waga z oceny zgłoszenia, od 0 do 1) przez "
+                           "liczbę aplikacji użytkowników nakładki, razy 100",
+                           "25 × wartość"),
+                          ("Zgłoszenia ciszy na 100 aplikacji", 2, 4, 0,
+                           "Suma wag przyjętych zgłoszeń „brak odpowiedzi” (waga z oceny zgłoszenia, od 0 do 1) przez "
+                           "liczbę aplikacji użytkowników nakładki, razy 100",
+                           "100 − wartość"),
+                          ("Odsetek ogłoszeń z widełkami", 3, 1, 1,
+                           "Ogłoszenia z kwotą od–do przez wszystkie ogłoszenia firmy z ostatnich 12 miesięcy, razy 100",
+                           "wartość"),
+                          ("Wiek firmy w rejestrze", 4, 2, 1, "Dni od wpisu do rejestru do dnia liczenia",
+                           "wartość / 3650 × 100")]),
             slownik("MeasureUnit", 20, "Jednostka sygnału – wybierana z listy, a nie wpisywana.",
                     [("procent", "%"), ("dzień", "dni"), ("liczba", None), ("liczba na 100 aplikacji", "/100"),
                      ("godzina", "h")], (2, 2),
@@ -1250,7 +1324,7 @@ ORGANIZMY = [
             ], (1, 0), rodzaj="historia", unikalne=[("ScoringMethodTypeKey", "MethodVersion")],
                 warunki=[po_kolei("ValidFrom", "ValidTo"), zamkniety("IsCurrent", "ValidTo")],
                 unikalne_gdy=[("IsCurrent = 1", ())],
-                wartosci=[(1, "1.0", "2026-12-01", None, 1)]),
+                wartosci=[(1, "1.0", "2026-11-01", None, 1)]),
             tabela("ScoringWeight", 50000, "Waga sygnału w danej metodzie – tabela łącząca z wartością.", [
                 fk("ScoringMethod", "Metoda"),
                 fk("SignalType", "Sygnał"),
@@ -1259,10 +1333,15 @@ ORGANIZMY = [
             tabela("TrustScore", 2000000000, "Wynik roboczy – każde przeliczenie to nowy wiersz.", [
                 fk("SignalSnapshot", "Na jakich danych liczono"),
                 fk("ScoringMethod", "Jaką metodą"),
-                kol("ScoreValue", "NUMBER(3)", "Wynik od 0 do 100"),
-                kol("ScoreConfidence", "NUMBER(3,2)", "Pewność od 0 do 1"),
+                kol("ScoreValue", "NUMBER(3)", "Wynik od 0 do 100 – suma: punkty sygnału × waga"),
+                kol("ScoreConfidence", "NUMBER(3,2)", "Pewność od 0 do 1 – z liczby aplikacji, ogłoszeń i sygnałów"),
+                kol("ApplicationCountUsed", "NUMBER(8)", "Z ilu aplikacji użytkowników liczono"),
+                kol("PostingCountUsed", "NUMBER(7)", "Z ilu ogłoszeń liczono"),
+                kol("SignalCountUsed", "NUMBER(2)", "Ile sygnałów miało wartość"),
                 kol("CalculatedAt", "TIMESTAMP", "Kiedy policzono"),
-            ], (1, 1), rodzaj="historia", warunki=["ScoreValue BETWEEN 0 AND 100", "ScoreConfidence BETWEEN 0 AND 1"]),
+            ], (1, 1), rodzaj="historia", warunki=["ScoreValue BETWEEN 0 AND 100", "ScoreConfidence BETWEEN 0 AND 1",
+                                                    "ApplicationCountUsed >= 0 AND PostingCountUsed >= 0",
+                                                    "SignalCountUsed BETWEEN 0 AND 99"]),
             tabela("ScoreReason", 6000000000, "Powód wyniku pokazywany kandydatowi i firmie.", [
                 fk("TrustScore", "Wynik"),
                 fk("SignalType", "Którego sygnału dotyczy"),
@@ -1288,12 +1367,13 @@ ORGANIZMY = [
     ),
     # ───────────── F. ZAPLECZE SYSTEMU ─────────────
     organizm(
-        19, "F", "Użytkownicy systemu i role",
-        "Kto pracuje w systemie: konta użytkowników, ich role i firmy, które reprezentują – z historią.",
-        "Użytkownik systemu to w szerszym kontekście każda osoba, która loguje się do Ghost-Job Scanner: moderator, "
-        "administrator, analityk, inspektor ochrony danych albo przedstawiciel firmy. Konto służy nie tylko do "
-        "logowania: przy decyzjach (powiązania kont, alerty, oceny zgłoszeń) zapisujemy, kto je podjął, a przy firmie – "
-        "kto może ją reprezentować, np. przy odwołaniu od oceny.",
+        19, "F", "Role i przedstawiciele firm",
+        "Co wolno każdemu kontu: role w czasie (użytkownik nakładki, moderator, administrator…) i firmy, które "
+        "reprezentują przedstawiciele.",
+        "Rola to w szerszym kontekście uprawnienie: to samo konto (organizm 6) może należeć do osoby szukającej pracy, "
+        "do moderatora albo do przedstawiciela firmy – o tym, co wolno mu zrobić, decydują role. Przy decyzjach "
+        "(powiązania kont, alerty, oceny zgłoszeń) zapisujemy, kto je podjął, a przy firmie – kto może ją reprezentować, "
+        "np. przy odwołaniu od oceny.",
         [
             ("Rola jest wybierana z listy, a nie wpisywana – nowa rola (np. „audytor”) to nowy wiersz, a literówka nie "
              "stworzy drugiej roli.", ["Role"]),
@@ -1301,11 +1381,9 @@ ORGANIZMY = [
              "„aktualne”.", ["UserRole"]),
             ("Przedstawiciel może reprezentować kilka firm, a firma ma kilku przedstawicieli; gdy współpraca się kończy, "
              "nic nie usuwamy – zamykamy przypisanie datą i flagą.", ["EmployerRepresentative"]),
-            ("Konta nie kasujemy – wyłączamy je flagą i datą, bo z kontem są związane decyzje, które muszą zostać w "
-             "historii.", ["SystemUser"]),
         ],
-        "Czy przedstawiciele firm mają być w tej samej tabeli użytkowników co personel (tak jest teraz, rozróżnia ich "
-        "rola), czy w osobnej?",
+        "Czy rola „użytkownik nakładki” ma być nadawana automatycznie przy zakładaniu konta (tak jest teraz), czy "
+        "dopiero po potwierdzeniu adresu e-mail?",
         [(5, "panel firmy, moderacja i wnioski"), (6, "zbiór staff_accounts")],
         [
             slownik("Role", 20, "Rola użytkownika – decyduje, co wolno mu robić w systemie.",
@@ -1313,29 +1391,21 @@ ORGANIZMY = [
                      ("Moderator", "Rozstrzyga zgłoszenia, alerty i powiązania kont"),
                      ("Analityk danych", "Przegląda dane i wyniki, bez prawa zmian"),
                      ("Inspektor ochrony danych", "Obsługuje wnioski RODO"),
-                     ("Przedstawiciel firmy", "Osoba z firmy, która może się odwołać od oceny")], (0, 0),
-                    opis_nazwy="Nazwa roli",
+                     ("Przedstawiciel firmy", "Osoba z firmy, która może się odwołać od oceny"),
+                     ("Użytkownik nakładki", "Ogląda karty firm, zaznacza aplikacje i odpowiada na przypomnienia")],
+                    (0, 0), opis_nazwy="Nazwa roli",
                     kolumny=[kol("RoleDescription", "VARCHAR2(200)", "Co wolno tej roli")]),
-            tabela("UserRole", 2000000, "Rola użytkownika – przypisanie w czasie; jedna osoba ma kilka ról.", [
-                fk("SystemUser", "Użytkownik"),
+            tabela("UserRole", 20000000, "Rola użytkownika – przypisanie w czasie; jedna osoba ma kilka ról.", [
+                fk("AppUser", "Użytkownik"),
                 fk("Role", "Rola"),
                 kol("ValidFrom", "DATE", "Od kiedy"),
                 kol("ValidTo", "DATE", "Do kiedy (puste = nadal)", pusta=True),
                 flaga("IsCurrent", "1 = rola aktualna"),
             ], (0, 1), rodzaj="przypisanie",
                 warunki=[po_kolei("ValidFrom", "ValidTo"), zamkniety("IsCurrent", "ValidTo")],
-                unikalne_gdy=[("IsCurrent = 1", ("SystemUserKey", "RoleKey"))]),
-            tabela("SystemUser", 1000000, "Konto osoby, która loguje się do systemu – personel albo przedstawiciel firmy.", [
-                kol("UserLogin", "VARCHAR2(100)", "Login, np. służbowy adres e-mail", unikalna=True),
-                kol("DisplayName", "VARCHAR2(100)", "Imię i nazwisko albo nazwa wyświetlana"),
-                kol("PasswordHash", "VARCHAR2(100)", "Skrót hasła (np. bcrypt) – nigdy samo hasło; puste przy logowaniu "
-                    "przez zewnętrzny system", pusta=True),
-                kol("CreatedAt", "TIMESTAMP", "Kiedy założono konto"),
-                flaga("IsActive", "1 = konto aktywne, 0 = wyłączone"),
-                kol("DeactivatedAt", "TIMESTAMP", "Kiedy wyłączono (puste = aktywne)", pusta=True),
-            ], (1, 1), warunki=[po_kolei("CreatedAt", "DeactivatedAt"), zamkniety("IsActive", "DeactivatedAt")]),
+                unikalne_gdy=[("IsCurrent = 1", ("AppUserKey", "RoleKey"))]),
             tabela("EmployerRepresentative", 2000000, "Przedstawiciel firmy – przypisanie w czasie użytkownika do firmy.", [
-                fk("SystemUser", "Użytkownik"),
+                fk("AppUser", "Użytkownik"),
                 fk("Employer", "Firma, którą reprezentuje"),
                 kol("ValidFrom", "DATE", "Od kiedy"),
                 kol("ValidTo", "DATE", "Do kiedy (puste = nadal)", pusta=True),
@@ -1343,9 +1413,9 @@ ORGANIZMY = [
                 kol("VerifiedAt", "TIMESTAMP", "Kiedy potwierdziliśmy, że ta osoba reprezentuje firmę", pusta=True),
             ], (2, 1), rodzaj="przypisanie",
                 warunki=[po_kolei("ValidFrom", "ValidTo"), zamkniety("IsCurrent", "ValidTo")],
-                unikalne_gdy=[("IsCurrent = 1", ("SystemUserKey", "EmployerKey"))]),
+                unikalne_gdy=[("IsCurrent = 1", ("AppUserKey", "EmployerKey"))]),
         ],
-        zewnetrzne={"Employer": (2, 0)},
+        zewnetrzne={"AppUser": (1, 0), "Employer": (2, 0)},
     ),
     # ───────────── F. OBSŁUGA I ZAPLECZE SYSTEMU (cd.) ─────────────
     organizm(
@@ -1411,7 +1481,7 @@ ORGANIZMY = [
                    ], (1, 3), rodzaj="historia", unikalne_gdy=[("IsCurrent = 1", ("ModerationCaseKey",))]),
             tabela("CaseAssignment", 2000000, "Który moderator prowadzi sprawę – przypisanie w czasie.", [
                 fk("ModerationCase", "Sprawa"),
-                fk("SystemUser", "Moderator"),
+                fk("AppUser", "Moderator"),
                 kol("AssignedAt", "TIMESTAMP", "Od kiedy prowadzi"),
                 kol("UnassignedAt", "TIMESTAMP", "Do kiedy (puste = nadal)", pusta=True),
                 flaga("IsCurrent", "1 = prowadzi teraz"),
@@ -1422,7 +1492,7 @@ ORGANIZMY = [
                    "decyzja zastępuje starą.", [
                        fk("ModerationCase", "Sprawa"),
                        fk("DecisionType", "Rodzaj decyzji"),
-                       fk("SystemUser", "Moderator, który zdecydował"),
+                       fk("AppUser", "Moderator, który zdecydował"),
                        kol("Justification", "VARCHAR2(2000)", "Uzasadnienie – widzi je też firma"),
                        kol("DecidedAt", "TIMESTAMP", "Kiedy zdecydowano"),
                        flaga("IsCurrent", "1 = decyzja obowiązująca"),
@@ -1432,11 +1502,11 @@ ORGANIZMY = [
                     opis_nazwy="Nazwa rodzaju decyzji"),
         ],
         zewnetrzne={"EmployerRepresentative": (1, 0), "PublishedScore": (2, 0), "AbuseAlert": (3, 1),
-                    "RecruitmentReport": (3, 2), "SystemUser": (2, 4)},
+                    "RecruitmentReport": (3, 2), "AppUser": (2, 4)},
     ),
     organizm(
         21, "F", "Wnioski RODO",
-        "Wnioski kandydatów o dostęp do danych albo ich usunięcie: zakres, terminy, stan i to, co zrobiliśmy.",
+        "Wnioski użytkowników o dostęp do danych albo ich usunięcie: zakres, terminy, stan i to, co zrobiliśmy.",
         "Wniosek RODO to w szerszym kontekście prawo osoby do kontroli nad swoimi danymi: może zapytać, co o niej wiemy, "
         "poprawić je, kazać je usunąć albo sprzeciwić się ich użyciu. Mamy na odpowiedź miesiąc (z możliwością "
         "przedłużenia) i musimy umieć pokazać, że wniosek wykonaliśmy – bez przechowywania samych usuniętych danych.",
@@ -1450,8 +1520,8 @@ ORGANIZMY = [
              "który jest właścicielem danych.", ["PrivacyAction", "PrivacyActionType"]),
         ],
         [
-            "Czy wnioski mogą składać tylko kandydaci (tak jest teraz), czy też przedstawiciele firm i personel?",
-            "Czy usunięcie danych robimy przez anonimizację (wiersz zostaje, znika pseudonim), żeby nie psuć statystyk?",
+            "Czy usunięcie konta robimy przez anonimizację (wiersz zostaje, znikają imię, nazwisko i e-mail), żeby "
+            "nie psuć statystyk firm?",
         ],
         [(5, "zbiór privacy_requests i program Realizator wniosków RODO")],
         [
@@ -1459,9 +1529,9 @@ ORGANIZMY = [
                     ["Dostęp do danych (art. 15)", "Sprostowanie danych (art. 16)", "Usunięcie danych (art. 17)",
                      "Ograniczenie przetwarzania (art. 18)", "Przeniesienie danych (art. 20)", "Sprzeciw (art. 21)"],
                     (0, 0), dlugosc=50, opis_nazwy="Nazwa rodzaju wniosku"),
-            tabela("PrivacyRequest", 1000000, "Wniosek RODO jednej osoby, przekazany przez platformę.", [
+            tabela("PrivacyRequest", 1000000, "Wniosek RODO jednej osoby – złożony w nakładce albo e-mailem.", [
                 fk("PrivacyRequestType", "Rodzaj wniosku"),
-                fk("CandidatePseudonym", "Kto składa wniosek – znamy go tylko z pseudonimu"),
+                fk("AppUser", "Kto składa wniosek"),
                 kol("ReceivedAt", "TIMESTAMP", "Kiedy wniosek wpłynął"),
                 kol("DueDate", "DATE", "Termin odpowiedzi – miesiąc od wpływu"),
                 kol("ExtendedDueDate", "DATE", "Termin przedłużony (najwyżej o dwa miesiące)", pusta=True),
@@ -1471,16 +1541,17 @@ ORGANIZMY = [
                    "jeden.", [
                        fk("PrivacyRequest", "Wniosek"),
                        fk("PrivacyRequestStatus", "Stan"),
-                       fk("SystemUser", "Kto zmienił stan (puste = program)", pusta=True),
+                       fk("AppUser", "Kto zmienił stan (puste = program)", pusta=True),
                        kol("ChangedAt", "TIMESTAMP", "Kiedy"),
                        flaga("IsCurrent", "1 = stan aktualny"),
                    ], (2, 1), rodzaj="historia", unikalne_gdy=[("IsCurrent = 1", ("PrivacyRequestKey",))]),
             slownik("PrivacyRequestStatus", 20, "Stan wniosku.", ["Przyjęty", "W realizacji", "Zrealizowany",
                                                                    "Odrzucony"], (3, 1), dlugosc=30,
                     opis_nazwy="Nazwa stanu"),
-            slownik("DataCategory", 50, "Kategoria danych o kandydacie – na liście są tylko te, które naprawdę mamy.",
-                    ["Pseudonim", "Aplikacje", "Zgody", "Przypomnienia", "Zgłoszenia wyniku rekrutacji",
-                     "Skrót cech urządzenia"], (0, 2), opis_nazwy="Nazwa kategorii"),
+            slownik("DataCategory", 50, "Kategoria danych o użytkowniku – na liście są tylko te, które naprawdę mamy.",
+                    ["Dane konta (imię, nazwisko, e-mail, telefon)", "Aplikacje", "Zgody", "Przypomnienia",
+                     "Zgłoszenia wyniku rekrutacji", "Skrót cech urządzenia", "Historia logowań"], (0, 2), dlugosc=60,
+                    opis_nazwy="Nazwa kategorii"),
             tabela("PrivacyRequestScope", 5000000, "Zakres wniosku – których kategorii danych dotyczy; tabela łącząca.", [
                 fk("PrivacyRequest", "Wniosek"),
                 fk("DataCategory", "Kategoria danych"),
@@ -1496,15 +1567,19 @@ ORGANIZMY = [
                     ["Wydano kopię danych", "Usunięto dane", "Zanonimizowano dane", "Poprawiono dane",
                      "Wstrzymano przetwarzanie"], (0, 3), opis_nazwy="Nazwa działania"),
         ],
-        zewnetrzne={"CandidatePseudonym": (1, 0), "SystemUser": (3, 0), "TaskQueueItem": (2, 3)},
+        zewnetrzne={"AppUser": (1, 0), "TaskQueueItem": (2, 3)},
     ),
     organizm(
-        22, "E", "Odznaka przy ofercie i raporty publiczne",
-        "Co widzi świat: odznaka zaufania przy ofercie z dzienną liczbą wyświetleń i raporty z liczbami zbiorczymi.",
+        22, "E", "Karta firmy, odznaka przy ofercie i raporty publiczne",
+        "Co widzi użytkownik nakładki: karta firmy i karta ogłoszenia (tabele zbiorcze), odznaka zaufania z liczbą "
+        "wyświetleń i raporty z liczbami zbiorczymi.",
         "Publikacja to w szerszym kontekście wszystko, co z naszych danych wychodzi na zewnątrz: odznaka przy ofercie "
         "pracy, którą widzi kandydat, i raporty dla mediów, inspekcji pracy i badaczy. Odznaka pokazuje poziom zaufania "
         "do firmy, a raport – wyłącznie liczby zbiorcze, z których nie da się rozpoznać jednej osoby ani jednej firmy.",
         [
+            ("Nakładka nie przechodzi po kilkunastu tabelach: czyta jeden wiersz karty firmy i jeden wiersz karty "
+             "ogłoszenia. Karty to tabele zbiorcze – program przelicza je co noc z tabel szczegółowych.",
+             ["EmployerScoreCard", "PostingCard"]),
             ("Odznaka ma kilka poziomów, a każdy odpowiada przedziałowi wyniku; osobny poziom to „za mało danych”.",
              ["BadgeLevel"]),
             ("Wyświetlenia liczymy na dzień i ofertę – bez danych osób, które oglądały.", ["BadgeViewDaily"]),
@@ -1520,6 +1595,56 @@ ORGANIZMY = [
         ],
         [(5, "zbiory badge_view_stats i public_reports")],
         [
+            tabela("EmployerScoreCard", 5000000, "Karta firmy – jeden wiersz na firmę ze wszystkim, co nakładka pokazuje "
+                   "użytkownikowi. Tabela zbiorcza: program przelicza ją co noc z tabel szczegółowych.", [
+                       fk("Employer", "Firma", unikalna=True),
+                       kol("DisplayName", "VARCHAR2(250)", "Nazwa pokazywana w nakładce (z rejestru)"),
+                       kol("NIP", "VARCHAR2(10)", "NIP firmy (z EmployerIdentifier)", pusta=True),
+                       fk("EmployerStatus", "Status firmy w rejestrze, np. w likwidacji", nazwa="RegistryStatusKey"),
+                       fk("PublishedScore", "Aktualna publikacja wyniku (puste = jeszcze nie liczono)", pusta=True),
+                       kol("TrustScoreValue", "NUMBER(3)", "Trust Score pokazywany użytkownikom (puste = za mało danych)",
+                           pusta=True),
+                       kol("ScoreConfidence", "NUMBER(3,2)", "Pewność wyniku od 0 do 1", pusta=True),
+                       fk("BadgeLevel", "Odznaka pokazywana przy ofertach firmy"),
+                       kol("PlatformCount", "NUMBER(3)", "Na ilu platformach firma ma konta"),
+                       kol("ActivePostingCount", "NUMBER(6)", "Aktywne ogłoszenia teraz"),
+                       kol("PostingCount12M", "NUMBER(7)", "Ogłoszenia z ostatnich 12 miesięcy"),
+                       kol("RepostPercent", "NUMBER(5,2)", "Odsetek ogłoszeń będących powtórkami"),
+                       kol("SalaryRangePercent", "NUMBER(5,2)", "Odsetek ogłoszeń z widełkami"),
+                       kol("TrackedApplicationCount", "NUMBER(8)", "Aplikacje użytkowników nakładki do tej firmy"),
+                       kol("ResponseCount", "NUMBER(8)", "Ile z nich dostało odpowiedź firmy"),
+                       kol("ResponseRatePercent", "NUMBER(5,2)", "Odsetek aplikacji z odpowiedzią (puste = brak "
+                           "aplikacji)", pusta=True),
+                       kol("MedianDaysToResponse", "NUMBER(4)", "Mediana dni od aplikacji do odpowiedzi", pusta=True),
+                       kol("SilenceCount", "NUMBER(8)", "Zgłoszenia „brak odpowiedzi (cisza)”"),
+                       kol("RejectionCount", "NUMBER(8)", "Zgłoszenia odmowy (automatycznej i po rozmowie)"),
+                       kol("HireCount", "NUMBER(8)", "Zgłoszenia „zatrudnienie”"),
+                       kol("LastReportAt", "TIMESTAMP", "Ostatnie przyjęte zgłoszenie", pusta=True),
+                       kol("CardUpdatedAt", "TIMESTAMP", "Kiedy przeliczono kartę"),
+                   ], (4, 0), rodzaj="zbiorcza",
+                   warunki=["TrustScoreValue BETWEEN 0 AND 100", "ScoreConfidence BETWEEN 0 AND 1",
+                            "RepostPercent BETWEEN 0 AND 100 AND SalaryRangePercent BETWEEN 0 AND 100",
+                            "ResponseRatePercent BETWEEN 0 AND 100", "ResponseCount <= TrackedApplicationCount",
+                            "PlatformCount >= 0 AND ActivePostingCount >= 0 AND PostingCount12M >= 0",
+                            "SilenceCount >= 0 AND RejectionCount >= 0 AND HireCount >= 0"]),
+            tabela("PostingCard", 100000000, "Karta ogłoszenia – jeden wiersz na ogłoszenie z tym, co nakładka pokazuje "
+                   "przy ofercie. Tabela zbiorcza: program przelicza ją co noc.", [
+                       fk("JobPosting", "Ogłoszenie", unikalna=True),
+                       fk("Employer", "Firma, do której należy ogłoszenie (przez konto)", pusta=True),
+                       fk("SourcePlatform", "Platforma, na której jest ogłoszenie"),
+                       fk("PostingFamily", "Rodzina ogłoszeń – to samo stanowisko", pusta=True),
+                       kol("PublicationCount", "NUMBER(4)", "Ile razy publikowano to stanowisko"),
+                       kol("FirstPublishedDate", "DATE", "Pierwsza publikacja stanowiska"),
+                       kol("DaysVisible", "NUMBER(5)", "Ile dni łącznie stanowisko było widoczne"),
+                       flaga("HasSalaryRange", "1 = ogłoszenie podaje widełki"),
+                       kol("TrackedApplicationCount", "NUMBER(7)", "Aplikacje użytkowników nakładki na to ogłoszenie"),
+                       kol("ResponseCount", "NUMBER(7)", "Ile z nich dostało odpowiedź firmy"),
+                       kol("SilenceCount", "NUMBER(7)", "Ile zgłosiło brak odpowiedzi"),
+                       fk("BadgeLevel", "Odznaka pokazywana przy ogłoszeniu"),
+                       kol("CardUpdatedAt", "TIMESTAMP", "Kiedy przeliczono kartę"),
+                   ], (4, 1), rodzaj="zbiorcza",
+                   warunki=["PublicationCount >= 1", "DaysVisible >= 0", "ResponseCount <= TrackedApplicationCount",
+                            "SilenceCount <= TrackedApplicationCount"]),
             slownik("BadgeLevel", 9, "Poziom odznaki zaufania – przedział wyniku, który mu odpowiada.",
                     [("Wysokie zaufanie", 70, 100), ("Średnie zaufanie", 40, 69), ("Niskie zaufanie", 0, 39),
                      ("Za mało danych", None, None)], (2, 0), opis_nazwy="Nazwa poziomu",
@@ -1553,7 +1678,7 @@ ORGANIZMY = [
                        kol("VersionNumber", "NUMBER(2)", "Numer wersji (1, 2…)"),
                        kol("PublishedAt", "TIMESTAMP", "Kiedy opublikowano"),
                        kol("DocumentURL", "VARCHAR2(300)", "Adres pliku z raportem"),
-                       fk("SystemUser", "Kto zatwierdził publikację"),
+                       fk("AppUser", "Kto zatwierdził publikację"),
                        flaga("IsCurrent", "1 = wersja aktualna"),
                    ], (1, 3), rodzaj="historia", unikalne=[("PublicReportKey", "VersionNumber")],
                    warunki=["VersionNumber >= 1"], unikalne_gdy=[("IsCurrent = 1", ("PublicReportKey",))]),
@@ -1564,8 +1689,9 @@ ORGANIZMY = [
                 kol("EmployerCount", "NUMBER(7)", "Z ilu firm policzono"),
             ], (1, 4), unikalne=[("PublicReportVersionKey", "SignalTypeKey")], warunki=["EmployerCount >= 5"]),
         ],
-        zewnetrzne={"JobPosting": (0, 0), "PKDCode": (0, 1), "Region": (2, 1), "SystemUser": (2, 3),
-                    "SignalType": (2, 4)},
+        zewnetrzne={"JobPosting": (0, 0), "PKDCode": (0, 1), "Region": (2, 1), "AppUser": (2, 3),
+                    "SignalType": (2, 4), "Employer": (3, 0), "EmployerStatus": (3, 1), "SourcePlatform": (3, 2),
+                    "PostingFamily": (3, 3)},
     ),
     organizm(
         23, "F", "Programy, parametry i kolejka zleceń",
@@ -1612,7 +1738,7 @@ ORGANIZMY = [
                        kol("ValidFrom", "TIMESTAMP", "Od kiedy obowiązuje"),
                        kol("ValidTo", "TIMESTAMP", "Do kiedy (puste = nadal)", pusta=True),
                        flaga("IsCurrent", "1 = wartość aktualna"),
-                       fk("SystemUser", "Kto ustawił (puste = wartość startowa)", pusta=True),
+                       fk("AppUser", "Kto ustawił (puste = wartość startowa)", pusta=True),
                    ], (2, 0), rodzaj="historia", wartosci=_WARTOSCI_PARAMETROW,
                    warunki=[po_kolei("ValidFrom", "ValidTo", ostro=True), zamkniety("IsCurrent", "ValidTo")],
                    unikalne_gdy=[("IsCurrent = 1", ("SystemParameterKey",))]),
@@ -1638,7 +1764,7 @@ ORGANIZMY = [
                    warunki=[po_kolei("StartedAt", "FinishedAt"), "ProcessedCount >= 0 AND ErrorCount >= 0"]),
             slownik("TaskType", 50, "Rodzaj zlecenia między programami.",
                     ["Sprawdź firmę w rejestrach", "Porównaj ogłoszenie z poprzednimi", "Przelicz sygnały firmy",
-                     "Poproś platformę o przypomnienie", "Zbierz dane osoby (RODO)", "Usuń dane osoby (RODO)",
+                     "Wyślij przypomnienie użytkownikowi", "Zbierz dane osoby (RODO)", "Usuń dane osoby (RODO)",
                      "Przygotuj teczkę sprawy"], (3, 2), opis_nazwy="Nazwa rodzaju zlecenia"),
             slownik("TaskStatus", 9, "Stan zlecenia.", ["Czeka", "W toku", "Wykonane", "Błąd"], (2, 3), dlugosc=20,
                     opis_nazwy="Nazwa stanu"),
@@ -1666,12 +1792,12 @@ ORGANIZMY = [
                 fk("JobRun", "Którego uruchomienia dotyczy", pusta=True),
                 kol("RaisedAt", "TIMESTAMP", "Kiedy podniesiono"),
                 kol("ResolvedAt", "TIMESTAMP", "Kiedy zamknięto (puste = otwarty)", pusta=True),
-                fk("SystemUser", "Kto zamknął", pusta=True),
+                fk("AppUser", "Kto zamknął", pusta=True),
                 kol("AlertNote", "VARCHAR2(300)", "Opis", pusta=True),
             ], (2, 1), rodzaj="zdarzenia",
-                warunki=[po_kolei("RaisedAt", "ResolvedAt"), "ResolvedAt IS NULL OR SystemUserKey IS NOT NULL"]),
+                warunki=[po_kolei("RaisedAt", "ResolvedAt"), "ResolvedAt IS NULL OR AppUserKey IS NOT NULL"]),
         ],
-        zewnetrzne={"MeasureUnit": (0, 0), "SystemUser": (3, 0)},
+        zewnetrzne={"MeasureUnit": (0, 0), "AppUser": (3, 0)},
     ),
     organizm(
         24, "F", "Zapytania do AI: pamięć i koszty",
@@ -1786,16 +1912,9 @@ ORGANIZMY = [
             slownik("AuditedObjectType", 50, "Rodzaj obiektu, którego dotyczy wpis, i tabela, w której leży.",
                     [("Publikacja wyniku firmy", "ORG08_PublishedScore"), ("Ocena zgłoszenia", "ORG07_ReportVerdict"),
                      ("Decyzja moderatora", "ORG09_ModeratorDecision"), ("Wniosek RODO", "ORG09_PrivacyRequest"),
-                     ("Wartość parametru", "ORG10_ParameterValue"), ("Konto użytkownika", "ORG09_SystemUser")],
+                     ("Wartość parametru", "ORG10_ParameterValue"), ("Konto użytkownika", "ORG06_AppUser")],
                     (1, 2), opis_nazwy="Nazwa rodzaju obiektu",
                     kolumny=[kol("ObjectTableName", "VARCHAR2(128)", "Tabela, w której leży obiekt")]),
-            tabela("UserSession", 100000000, "Sesja logowania – także nieudana próba (flaga 0).", [
-                fk("SystemUser", "Kto się logował"),
-                kol("StartedAt", "TIMESTAMP", "Początek"),
-                kol("EndedAt", "TIMESTAMP", "Koniec (puste = trwa)", pusta=True),
-                flaga("IsSuccessful", "1 = zalogowano, 0 = nieudana próba"),
-                kol("ClientHash", "VARCHAR2(64)", "Skrót przeglądarki i adresu IP – samego adresu nie zapisujemy"),
-            ], (0, 1), rodzaj="zdarzenia", warunki=[po_kolei("StartedAt", "EndedAt")]),
             tabela("AuditEntry", 100000000000, "Wpis w dzienniku audytu – tylko dopisujemy, nikt go nie poprawia.", [
                 kol("OccurredAt", "TIMESTAMP", "Kiedy"),
                 fk("AuditActionType", "Rodzaj działania"),
@@ -1809,7 +1928,7 @@ ORGANIZMY = [
                          "(AuditedObjectTypeKey IS NULL AND ObjectKey IS NULL) OR "
                          "(AuditedObjectTypeKey IS NOT NULL AND ObjectKey IS NOT NULL)"]),
         ],
-        zewnetrzne={"SystemUser": (0, 0), "SystemProgram": (2, 1)},
+        zewnetrzne={"UserSession": (0, 0), "SystemProgram": (2, 1)},
     ),
 ]
 
